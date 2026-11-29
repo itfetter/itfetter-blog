@@ -5,7 +5,7 @@ import secrets
 import sqlite3
 from contextlib import contextmanager
 from copy import deepcopy
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 SEED = ROOT / "content.js"
 DATA = Path(os.environ.get("BLOG_DATA_DIR", ROOT)) / "blog-data.json"
 COLLECTIONS = ("posts", "notes", "projects")
+BLOG_TIMEZONE = timezone(timedelta(hours=8))
 
 
 def legacy_content():
@@ -85,10 +86,32 @@ def update_content(data, change):
     current = next((item for item in items if item["id"] == item_id), None)
     if item_id and current is None:
         raise ValueError("该内容不存在，请刷新后台后重试。")
+    scheduled_at = current.get("scheduledAt") if current else None
+    if "expectedSchedule" in change and change["expectedSchedule"] != scheduled_at:
+        raise ValueError("定时发布状态已改变，请刷新后重试。")
+    action = change.get("action")
+    if action == "cancel_schedule":
+        if not scheduled_at:
+            raise ValueError("该内容没有待发布计划，请刷新后重试。")
+        current.pop("scheduledAt")
+        return
+    scheduling = action == "schedule"
+    if scheduling:
+        if collection not in ("posts", "notes") or not isinstance(values, dict) or (current and current["status"] != "draft"):
+            raise ValueError("只有草稿可以设置定时发布。")
+        scheduled_at = change.get("scheduledAt")
+        try:
+            scheduled_time = datetime.strptime(scheduled_at, "%Y-%m-%dT%H:%M").replace(tzinfo=BLOG_TIMEZONE)
+        except (TypeError, ValueError):
+            raise ValueError("请选择有效的计划发布时间。") from None
+        if scheduled_time.isoformat(timespec="minutes")[:16] != scheduled_at or scheduled_time <= datetime.now(BLOG_TIMEZONE):
+            raise ValueError("请选择晚于当前时间的计划发布时间（北京时间）。")
     if change.get("action") == "withdraw":
         if collection != "posts" or not current or current["status"] != "published":
             raise ValueError("只能撤回已发布的文章。")
-        items[items.index(current)] = current.get("draft", {**current, "status": "draft"})
+        first_date = current.get("firstPublishedDate") or current["date"]
+        draft = current.get("draft", {**current, "status": "draft"})
+        items[items.index(current)] = {**draft, "date": first_date, "firstPublishedDate": first_date}
         if data["settings"]["featured"] == item_id:
             data["settings"]["featured"] = ""
         return
@@ -105,7 +128,7 @@ def update_content(data, change):
     elif isinstance(values, dict):
         common = {"title": 150, "status": 12}
         if collection == "posts":
-            fields = text_fields(values, {**common, "topic": 20, "date": 10, "summary": 350, "body": 180000, "cover": 500, "coverAlt": 150}, ("summary", "body", "cover", "coverAlt"))
+            fields = text_fields(values, {**common, "topic": 20, "summary": 350, "body": 180000, "cover": 500, "coverAlt": 150}, ("summary", "body", "cover", "coverAlt"))
             if current:
                 previous = current["draft"] if fields["status"] == "draft" and "draft" in current else current
                 for field in ("cover", "coverAlt"):
@@ -121,11 +144,11 @@ def update_content(data, change):
                 validate_url(fields["cover"])
             if fields["topic"] not in data["topics"]:
                 raise ValueError("请选择文章主题。")
-            if fields["status"] == "published" and not (fields["summary"] and fields["body"]):
+            if (fields["status"] == "published" or scheduled_at) and not (fields["summary"] and fields["body"]):
                 raise ValueError("发布文章前请填写摘要和正文。")
             fields["sample"] = False
         elif collection == "notes":
-            fields = text_fields(values, {**common, "kind": 40, "date": 10, "text": 350, "detail": 8000}, ("detail",))
+            fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000}, ("detail",))
         else:
             fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000, "post": 100, "url": 300}, ("detail", "post", "url"))
             validate_url(fields["url"])
@@ -137,8 +160,20 @@ def update_content(data, change):
             fields["posts"] = list(dict.fromkeys(links))
         if fields["status"] not in ("published", "draft"):
             raise ValueError("请选择草稿或已发布状态。")
-        if "date" in fields:
-            fields["date"] = date.fromisoformat(fields["date"]).isoformat()
+        if scheduling and fields["status"] != "draft":
+            raise ValueError("定时发布只能保存为待发草稿。")
+        if scheduled_at and fields["status"] == "draft":
+            fields["scheduledAt"] = scheduled_at
+        if collection in ("posts", "notes"):
+            first_date = current.get("firstPublishedDate") if current else None
+            if current and current["status"] == "published":
+                first_date = first_date or current["date"]
+            today = datetime.now(BLOG_TIMEZONE).date().isoformat()
+            if not first_date and fields["status"] == "published":
+                first_date = today
+            fields["date"] = first_date or (current or {}).get("date") or today
+            if first_date:
+                fields["firstPublishedDate"] = first_date
         fields["id"] = item_id or secrets.token_hex(6)
         if collection != "posts" and current and current.get("sample"):
             fields["sample"] = True
@@ -239,6 +274,7 @@ def read_content(db, public=False):
         item = json.loads(payload)
         if public:
             item.pop("draft", None)
+            item.pop("firstPublishedDate", None)
         data[collection].append(item)
     if public:
         published_ids = {item["id"] for item in data["posts"]}
@@ -288,6 +324,24 @@ def save_change(db, change):
 
 def published_post(db, post_id):
     return db.execute("SELECT 1 FROM entries WHERE collection='posts' AND id=? AND status='published'", (post_id,)).fetchone()
+
+
+def publish_due_content():
+    now = datetime.now(BLOG_TIMEZONE)
+    due = """SELECT collection,payload FROM entries
+             WHERE collection IN ('posts','notes') AND status='draft'
+             AND json_extract(payload,'$.scheduledAt') <= ?"""
+    params = (now.isoformat(timespec="minutes")[:16],)
+    with database() as db:
+        if not db.execute(due + " LIMIT 1", params).fetchone():
+            return
+    with database(write=True) as db:
+        for collection, payload in db.execute(due, params).fetchall():
+            item = json.loads(payload)
+            item.pop("scheduledAt")
+            first_date = item.get("firstPublishedDate") or now.date().isoformat()
+            item.update(status="published", date=first_date, firstPublishedDate=first_date)
+            put_entry(db, collection, item)
 
 
 def store_engagement(db, post_id, visitor, action):

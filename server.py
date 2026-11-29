@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import os
 import secrets
 import sqlite3
@@ -8,13 +9,24 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock
+from threading import Event, Lock, Thread
 from urllib.parse import parse_qs, urlsplit
 
-from content_store import DATA, MEDIA_URL, database, initialize_store, public_script, read_content, save_change, store_comments, store_engagement
+from content_store import DATA, MEDIA_URL, database, initialize_store, public_script, publish_due_content, read_content, save_change, store_comments, store_engagement
 
 
 ROOT = Path(__file__).resolve().parent
+
+
+def run_publisher(stop):
+    while not stop.is_set():
+        try:
+            publish_due_content()
+        except sqlite3.Error:
+            logging.exception("Scheduled publishing failed; will retry.")
+        stop.wait(10)
+
+
 STATIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
@@ -389,6 +401,9 @@ if __name__ == "__main__":
         COOKIE_SECURITY = "; Secure"
     initialize_store()
     with ThreadingHTTPServer(("127.0.0.1", args.port), BlogHandler) as server:
+        stop = Event()
+        publisher = Thread(target=run_publisher, args=(stop,), daemon=True)
+        publisher.start()
         print(f"Blog preview: http://127.0.0.1:{server.server_port}/")
         if not args.production:
             print(f"Local preview login name: {ADMIN_USERNAME}")
@@ -398,3 +413,6 @@ if __name__ == "__main__":
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            stop.set()
+            publisher.join()

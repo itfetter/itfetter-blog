@@ -123,6 +123,7 @@
   function contentList() {
     const label = labels[view];
     const statuses = [['','全部'],['published','已发布'],['draft','草稿']];
+    if (view !== 'projects') statuses.push(['scheduled','待发布']);
     if (view === 'posts') statuses.push(['revision','有草稿']);
     page.innerHTML = `<div class="admin-page-head"><div><h2>${label}</h2><p>管理已发布内容和草稿。</p></div><button type="button" class="primary" id="new-item">新建${label}</button></div>
       <div class="admin-list"><div class="admin-filters"><label class="admin-query"><span>搜索${label}</span><input type="search" id="item-query" placeholder="输入标题关键词"></label>
@@ -142,9 +143,9 @@
       const filter = state.querySelector(':checked').value;
       listFilters[view] = {query:query.value,status:filter};
       const keyword = query.value.trim().toLowerCase();
-      const visible = data[view].filter(item => (!filter || item.status === filter || (filter === 'revision' && item.draft)) && [item.title,item.draft?.title].some(title => title?.toLowerCase().includes(keyword)));
+      const visible = data[view].filter(item => (!filter || (item.scheduledAt ? 'scheduled' : item.status) === filter || (filter === 'revision' && item.draft)) && [item.title,item.draft?.title].some(title => title?.toLowerCase().includes(keyword)));
       page.querySelector('#item-count').textContent = `共 ${visible.length} 条`;
-      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><strong class="admin-item-title">${escape(item.title)}</strong><small>${escape(item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
+      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><strong class="admin-item-title">${escape(item.title)}</strong><small>${escape(item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.scheduledAt ? '待发布' : item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
     }
     query.addEventListener('input',refresh);
     state.addEventListener('change',refresh);
@@ -212,24 +213,46 @@
     const item = entry.draft || entry;
     let itemId = entry.id || '';
     let published = isPost && entry.status === 'published';
-    const today = new Date();
-    const localDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
     const status = select('status','发布状态', [['draft','草稿'],['published','已发布']], item.status || 'draft');
-    const date = input('date','发布日期',item.date || localDate,10,'date');
+    const date = '<div class="admin-field">首次发布日期<span class="subtle" data-publication-date></span></div>';
     const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40);
     const isProject = collection === 'projects';
+    const isNote = collection === 'notes';
+    let scheduledAt = entry.scheduledAt || null;
+    const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
+      <label class="admin-field">计划发布时间（北京时间）<input type="datetime-local" form="schedule-form" data-schedule-time required value="${escape(scheduledAt || '')}" aria-describedby="schedule-help schedule-error"></label>
+      <p id="schedule-help">到点自动发布保存的内容。服务器离线时，会在恢复运行后补发。</p>
+      <p id="schedule-error" class="form-error" role="status" hidden></p>
+      <div class="schedule-actions"><button type="submit" form="schedule-form" class="secondary" data-schedule-submit>设为定时发布</button><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
+    </div>`;
     const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
     const fields = isPost ? `${select('topic','文章主题',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : `${kind}${collection === 'notes' ? date : ''}${status}`;
-    const details = `${textarea('text','简短说明',item.text,350)}${textarea('detail',collection === 'notes' ? '笔记正文（Markdown）' : '项目详情（Markdown）',item.detail,8000,false)}${collection === 'projects' ? input('url','项目链接',item.url,300,'url',false) : ''}`;
-    const editorFields = isPost ? `<div class="document-header">${input('title','文章标题',item.title,150)}<details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false)}<div class="admin-fields">${input('cover','封面图片地址',item.cover,500,'text',false)}${input('coverAlt','封面替代文字',item.coverAlt,150,'text',false)}</div><div class="admin-export"><button type="button" class="secondary" data-cover-upload>上传封面</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div></details></div><div class="editor-cover">${coverImage(item,true)}</div><section id="article-editor"></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
+    const noteFields = isNote ? `<div class="document-header">${input('title','笔记标题',item.title,150)}
+      ${textarea('text','笔记摘要',item.text,350)}
+      <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${scheduleSettings}</details></div>
+      <section class="note-workspace" aria-labelledby="note-body-label">
+        <h3 id="note-body-label">笔记正文</h3><div id="note-editor"></div>
+      </section>` : '';
+    const details = `${textarea('text','项目简介',item.text,350)}${input('url','项目链接',item.url,300,'url',false)}`;
+    const editorFields = isPost ? `<div class="document-header">${input('title','文章标题',item.title,150)}<details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false)}<div class="admin-fields">${input('cover','封面图片地址',item.cover,500,'text',false)}${input('coverAlt','封面替代文字',item.coverAlt,150,'text',false)}</div><div class="admin-export"><button type="button" class="secondary" data-cover-upload>上传封面</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>${scheduleSettings}</details></div><div class="editor-cover">${coverImage(item,true)}</div><section id="article-editor"></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
     const actions = isPost ? `<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a><button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${isPost ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
-      <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : ''}">${editorFields}${isProject ? '<fieldset class="project-series"><legend>开发文章</legend><p>按阅读顺序排列，前台只显示已发布文章。</p><ol></ol><div class="project-series-picker"><label class="admin-field">选择文章<select></select></label><button class="secondary" type="button" data-series-action="add">添加文章</button></div></fieldset>' : ''}</div>${saveBar(actions,initial)}</form>`;
+      <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : isNote ? 'note-editor' : ''}">${isNote ? noteFields : editorFields}</div>
+      ${isProject ? `<section class="admin-card project-series" aria-labelledby="project-series-title">
+        <div class="project-series-head"><div><h3 id="project-series-title">合集文章</h3><p>按阅读顺序排列，前台只显示已发布文章。</p></div><span class="subtle" data-series-count></span></div>
+        <ol aria-label="合集阅读顺序"></ol><p data-series-empty>还没有文章。可以从下方添加。</p>
+        <details class="project-series-picker"><summary>添加文章</summary>
+          <label class="admin-field">搜索文章<input type="search" placeholder="按文章标题搜索" autocomplete="off"></label>
+          <p role="status" data-series-results></p><ul aria-label="可添加的文章"></ul>
+        </details>
+        <p class="sr-only" role="status" data-series-status></p>
+      </section><details class="admin-card project-extra"><summary>独立项目详情</summary><p>项目没有公开关联文章时显示。</p>${textarea('detail','项目详情（Markdown）',item.detail,8000,false)}</details>` : ''}
+      ${saveBar(actions,initial)}</form>${isPost || isNote ? '<form id="schedule-form" novalidate></form>' : ''}`;
     const form = page.querySelector('#content-form');
     const feedback = form.querySelector('[data-save-status]');
     const withdraw = page.querySelector('#withdraw-post');
-    const buttons = [...form.querySelectorAll('[type=submit]'),...(withdraw ? [withdraw] : [])];
+    const buttons = [...form.querySelectorAll('[type=submit],[data-schedule-submit],[data-schedule-cancel]'),...(withdraw ? [withdraw] : [])];
     let saveTimer;
     let draftRequest;
     let manualPending = false;
@@ -238,6 +261,21 @@
       itemId = saved.id || '';
       form.dataset.itemId = itemId;
       if (itemId) page.querySelector('.admin-page-head h2').textContent = `编辑${labels[collection]}`;
+      const publicationDate = form.querySelector('[data-publication-date]');
+      if (publicationDate) {
+        publicationDate.textContent = saved.firstPublishedDate || (saved.status === 'published' && saved.date) || '首次发布时自动记录';
+      }
+      if (isPost || isNote) {
+        const settings = form.querySelector('[data-schedule-settings]');
+        const nextSchedule = saved.scheduledAt || null;
+        if (scheduledAt !== nextSchedule) settings.querySelector('input').value = nextSchedule || '';
+        scheduledAt = nextSchedule;
+        settings.hidden = saved.status === 'published';
+        settings.querySelector('[data-schedule-submit]').textContent = scheduledAt ? '更新定时发布' : '设为定时发布';
+        settings.querySelector('[data-schedule-cancel]').hidden = !scheduledAt;
+        form.querySelector('.publication-settings summary').textContent = `发布设置 · ${scheduledAt ? '待发布' : saved.status === 'published' ? '已发布' : '草稿'}`;
+        if (isPost) form.querySelector('button[value=draft]').textContent = scheduledAt ? '保存待发内容' : '保存草稿';
+      }
       if (!isPost) return;
       published = saved.status === 'published';
       withdraw.hidden = !published;
@@ -246,7 +284,7 @@
       live.hidden = !published;
       if (published) live.href = `/#post/${itemId}`;
     }
-    if (isPost) updateEditor(entry);
+    if (isPost || isNote) updateEditor(entry);
 
     function scheduleDraft() {
       dirty = true;
@@ -254,7 +292,26 @@
       if (!busy && !manualPending) showStatus(feedback,'有未保存的更改。');
       saveTimer = setTimeout(saveDraftWhenReady,1200);
     }
-    const editor = isPost ? articleEditor(form.querySelector('#article-editor'), item, scheduleDraft) : null;
+    function markChanged() {
+      dirty = true;
+      if (!busy) showStatus(feedback,'有未保存的更改。');
+    }
+    const noteBodyLimit = 8000;
+    const editorRoot = form.querySelector(isNote ? '#note-editor' : '#article-editor');
+    const editor = editorRoot ? documentEditorControl(editorRoot, {
+      markdown: isNote ? item.detail : item.body,
+      id: item.id,
+      label: isNote ? '笔记正文' : '文章正文',
+      limit: isNote ? noteBodyLimit : 180000,
+      acceptLegacyDraft: isPost,
+      onEdit: isPost ? () => scheduledAt ? markChanged() : scheduleDraft() : markChanged
+    }) : null;
+    if (isNote) {
+      form.addEventListener('invalid',event => {
+        const settings = event.target.closest('.publication-settings');
+        if (settings) settings.open = true;
+      },true);
+    }
     if (isPost) {
       const trigger = form.querySelector('[data-cover-upload]');
       const picker = form.querySelector('[data-cover-file]');
@@ -278,55 +335,82 @@
       };
     }
     trackForm(form,event => {
+      if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
+      if (event.target.matches('[data-schedule-time]')) return;
       if (isPost) {
         if (['cover','coverAlt'].includes(event.target.name)) {
           form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cover.value.trim(),coverAlt:form.elements.coverAlt.value.trim()},true);
         }
-        if (!event.target.closest('#article-editor')) scheduleDraft();
+        if (scheduledAt) markChanged();
+        else scheduleDraft();
       } else {
-        dirty = true;
-        if (!busy) showStatus(feedback,'有未保存的更改。');
+        markChanged();
       }
     });
 
     if (isProject) {
       const series = form.querySelector('.project-series');
-      const picker = series.querySelector('select');
-      const add = series.querySelector('[data-series-action=add]');
+      const picker = series.querySelector('details');
+      const query = picker.querySelector('input');
+      const results = picker.querySelector('ul');
+      const resultStatus = picker.querySelector('[data-series-results]');
+      const status = series.querySelector('[data-series-status]');
       const postsById = new Map(data.posts.map(post => [post.id,post]));
       const list = series.querySelector('ol');
+      function renderPicker() {
+        const term = query.value.trim().toLowerCase();
+        const available = data.posts.filter(post => !linkedPosts.includes(post.id));
+        const matches = available.filter(post => post.title.toLowerCase().includes(term));
+        resultStatus.textContent = !available.length ? '没有可添加的文章。' : matches.length ? `${matches.length} 篇可添加` : '没有匹配的文章，试试其他标题。';
+        results.innerHTML = matches.map(post => `<li><div><strong>${escape(post.title)}</strong><small class="subtle">${post.status === 'published' ? '已发布' : '草稿'}</small></div>
+          <button type="button" class="secondary" data-series-action="add" data-post-id="${escape(post.id)}" aria-label="添加 ${escape(post.title)}">添加</button></li>`).join('');
+      }
       function renderSeries() {
+        series.querySelector('[data-series-count]').textContent = `共 ${linkedPosts.length} 篇`;
+        series.querySelector('[data-series-empty]').hidden = linkedPosts.length > 0;
+        list.hidden = !linkedPosts.length;
         list.innerHTML = linkedPosts.map((id,index) => {
           const post = postsById.get(id);
-          return `<li><span>${escape(post.title)}${post.status === 'draft' ? '（草稿）' : ''}</span><div>${[['up','上移'],['down','下移'],['remove','移除']].map(([action,label]) =>
-            `<button type="button" data-series-action="${action}" data-index="${index}" aria-label="${label} ${escape(post.title)}"${(action === 'up' && !index || action === 'down' && index === linkedPosts.length - 1) ? ' disabled' : ''}>${label}</button>`).join('')}</div></li>`;
+          return `<li><div class="project-series-row"><div><strong>${escape(post.title)}</strong><small class="subtle">${post.status === 'published' ? '已发布' : '草稿'}</small></div><div class="project-series-actions">${[['up','上移'],['down','下移'],['remove','移除']].map(([action,label]) =>
+            `<button class="secondary" type="button" data-series-action="${action}" data-index="${index}" aria-label="${label} ${escape(post.title)}"${(action === 'up' && !index || action === 'down' && index === linkedPosts.length - 1) ? ' disabled' : ''}>${label}</button>`).join('')}</div></div></li>`;
         }).join('');
-        const available = data.posts.filter(post => !linkedPosts.includes(post.id));
-        picker.innerHTML = `<option value="">${available.length ? '请选择' : '没有可添加的文章'}</option>${available.map(post =>
-          `<option value="${escape(post.id)}">${escape(post.title)}${post.status === 'draft' ? '（草稿）' : ''}</option>`).join('')}`;
-        add.disabled = true;
+        renderPicker();
       }
-      picker.addEventListener('change', () => { add.disabled = !picker.value; });
+      query.oninput = renderPicker;
+      query.onkeydown = event => {
+        if (event.key === 'Enter') event.preventDefault();
+      };
+      const pickerToggle = picker.querySelector('summary');
+      picker.addEventListener('toggle', () => { if (picker.open) query.focus(); });
+      picker.addEventListener('keydown',event => {
+        if (event.key !== 'Escape') return;
+        picker.open = false;
+        pickerToggle.focus();
+      });
       series.addEventListener('click',event => {
         const button = event.target.closest('[data-series-action]');
         if (!button) return;
         const {seriesAction:action,index} = button.dataset;
         let position = Number(index);
+        const id = action === 'add' ? button.dataset.postId : linkedPosts[position];
+        const title = postsById.get(id).title;
         if (action === 'add') {
-          position = linkedPosts.length;
-          linkedPosts.push(picker.value);
+          linkedPosts.push(id);
+          status.textContent = `已添加「${title}」，位于第 ${linkedPosts.length} 篇。`;
         } else {
-          const [id] = linkedPosts.splice(position,1);
+          linkedPosts.splice(position,1);
           if (action !== 'remove') {
             position += action === 'up' ? -1 : 1;
             linkedPosts.splice(position,0,id);
           }
+          status.textContent = action === 'remove' ? `已从合集移除「${title}」。` : `「${title}」已移到第 ${position + 1} 篇。`;
         }
         dirty = true;
         showStatus(feedback,'有未保存的更改。');
         renderSeries();
         const row = list.children[Math.min(position,linkedPosts.length - 1)];
-        (row?.querySelector(`[data-series-action="${action}"]:not(:disabled)`) || row?.querySelector('[data-series-action=remove]') || picker).focus();
+        const nextFocus = action === 'add' ? query : row?.querySelector(`[data-series-action="${action}"]:not(:disabled)`) || row?.querySelector('[data-series-action=remove]') || pickerToggle;
+        nextFocus.focus({preventScroll:action === 'add'});
       });
       renderSeries();
     }
@@ -334,25 +418,32 @@
     function readFields(status) {
       const values = Object.fromEntries(new FormData(form));
       if (isProject) values.posts = linkedPosts;
-      if (editor) {
+      if (isNote) values.detail = editor();
+      if (isPost) {
         values.body = editor();
         values.status = status;
       }
       return values;
     }
 
-    function submitContent(values, automatic = false) {
+    function submitContent(values, automatic = false, plan = null) {
       const isPublishing = isPost && values.status === 'published';
-      return save({collection,id:itemId,item:values},{
+      const change = {collection,id:itemId,item:values};
+      if (isNote || isPost) change.expectedSchedule = scheduledAt;
+      if (plan) Object.assign(change,{action:'schedule',scheduledAt:plan});
+      return save(change,{
         form,status:feedback,buttons:automatic ? [] : buttons,
         pending:automatic ? '正在自动保存…' : isPublishing ? '正在发布…' : '正在保存…',
-        message:isPublishing ? '已发布到博客。' : isPost ? (automatic ? '草稿已自动保存。' : '草稿已保存。') : `${labels[collection]}已保存。`,
-        onSaved() { updateEditor(itemId ? data[collection].find(item => item.id === itemId) : data[collection].at(-1)); }
+        message:plan ? `已安排在 ${plan.replace('T',' ')}（北京时间）发布。` : isPublishing ? '已发布到博客。' : scheduledAt && values.status === 'draft' ? '待发内容已保存。' : isPost ? (automatic ? '草稿已自动保存。' : '草稿已保存。') : `${labels[collection]}已保存。`,
+        onSaved() {
+          updateEditor(itemId ? data[collection].find(item => item.id === itemId) : data[collection].at(-1));
+          if (plan && isNote && !dirty) form.elements.status.value = 'draft';
+        }
       });
     }
 
     function saveDraftWhenReady() {
-      if (!form.isConnected || !dirty) return;
+      if (!form.isConnected || !dirty || scheduledAt) return;
       if (busy || manualPending || confirmation.open) {
         saveTimer = setTimeout(saveDraftWhenReady,1200);
       } else if (!form.elements.title.value.trim()) {
@@ -402,16 +493,20 @@
         manualPending = false;
       }
     });
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
+    async function saveEditor(status, plan = null) {
       if (manualPending) return;
       manualPending = true;
       try {
         await draftRequest;
         if (!form.isConnected || busy) return;
-        const status = event.submitter?.value || 'draft';
+        const scheduling = plan !== null;
         const values = readFields(status);
-        if (isPost && status === 'published') {
+        if (scheduling) values.status = 'draft';
+        if (isNote && Array.from(values.detail).length > noteBodyLimit) {
+          showStatus(feedback,`笔记正文最多 ${noteBodyLimit} 个字符，请缩短后再保存。`,'error');
+          return;
+        }
+        if (isPost && (status === 'published' || scheduling)) {
           if (!values.summary.trim() || !values.body.trim()) {
             showStatus(feedback,'发布前请填写文章摘要和正文。','error');
             if (!values.summary.trim()) {
@@ -420,16 +515,62 @@
             }
             return;
           }
-          const action = published ? '发布更新' : '发布文章';
-          const detail = published ? '发布后，读者会看到本次编辑的版本。' : '发布后，读者可以在博客上看到这篇文章。';
-          if (!await confirmAction(`${action}？`,detail,action)) return;
+          if (!scheduling) {
+            const action = published ? '发布更新' : '发布文章';
+            const detail = published ? '发布后，读者会看到本次编辑的版本。' : '发布后，读者可以在博客上看到这篇文章。';
+            if (!await confirmAction(`${action}？`,detail,action)) return;
+          }
         }
+        if (scheduling && !await confirmAction('确认定时发布？',`内容将在 ${plan.replace('T',' ')}（北京时间）自动发布。`,'确认定时发布')) return;
         clearTimeout(saveTimer);
-        await submitContent(values);
+        await submitContent(values,false,plan);
       } finally {
         manualPending = false;
       }
+    }
+    form.addEventListener('submit',event => {
+      event.preventDefault();
+      saveEditor(event.submitter?.value || 'draft');
     });
+    if (isPost || isNote) {
+      const timeInput = form.querySelector('[data-schedule-time]');
+      const scheduleError = form.querySelector('#schedule-error');
+      function updateMinimumTime() {
+        const nextMinute = Math.floor(Date.now() / 60000) + 1;
+        timeInput.min = new Date((nextMinute + 8 * 60) * 60000).toISOString().slice(0,16);
+      }
+      function validateScheduleTime(showRequired = false) {
+        updateMinimumTime();
+        const message = timeInput.validity.rangeUnderflow ? '计划发布时间必须晚于当前北京时间。' :
+          showRequired && !timeInput.validity.valid ? '请选择完整的计划发布日期和时间。' : '';
+        scheduleError.textContent = message;
+        scheduleError.hidden = !message;
+        timeInput.setAttribute('aria-invalid',String(Boolean(message)));
+        return timeInput.validity.valid;
+      }
+      updateMinimumTime();
+      for (const event of ['focus','pointerdown','keydown']) timeInput.addEventListener(event,updateMinimumTime);
+      timeInput.addEventListener('change',() => validateScheduleTime());
+      page.querySelector('#schedule-form').onsubmit = event => {
+        event.preventDefault();
+        if (!validateScheduleTime(true)) {
+          timeInput.focus();
+        } else if (form.reportValidity()) {
+          saveEditor('draft',timeInput.value);
+        }
+      };
+      form.querySelector('[data-schedule-cancel]').onclick = async () => {
+        if (busy || manualPending || !await confirmAction('取消定时发布？','内容会留在草稿里。','确认取消')) return;
+        await save({collection,id:itemId,action:'cancel_schedule',expectedSchedule:scheduledAt},{
+          status:feedback,buttons,pending:'正在取消…',message:'定时发布已取消，内容保留为草稿。',
+          onSaved() {
+            updateEditor(data[collection].find(item => item.id === itemId));
+            validateScheduleTime();
+          }
+        });
+        form.querySelector('[data-schedule-submit]').focus();
+      };
+    }
     if (focus) form.querySelector('[name=title]').focus();
   }
 
@@ -506,10 +647,9 @@
     });
   }
 
-  function articleEditor(root, item, onEdit) {
+  function documentEditorControl(root, {markdown = '', id, label, limit, acceptLegacyDraft, onEdit}) {
     const {signal} = (editorEvents = new AbortController());
     const editorNav = page.querySelector('.admin-editor-nav');
-    let markdown = item.body || '';
     let mode = 'document';
     let activeRange = null;
     const undoStack = [];
@@ -519,7 +659,7 @@
     let composing = false;
     let applyingEdit = false;
     let legacy = '';
-    if (!item.id) {
+    if (acceptLegacyDraft && !id) {
       try { legacy = localStorage.getItem('itfetter-draft') || ''; } catch {}
     }
     root.innerHTML = `<div class="editor-toolbar"><div class="editor-modes" role="group" aria-label="正文编辑模式"><button type="button" data-mode="document">文档编辑</button><button type="button" data-mode="source">Markdown</button><button type="button" data-mode="preview">预览</button></div><div class="admin-export"><button type="button" class="secondary" data-image-upload>插入图片</button><input type="file" accept="${imageFormats}" multiple hidden data-image-file><button type="button" class="secondary" data-export>导出 .md</button></div></div>
@@ -873,7 +1013,7 @@
       beforeInput = null;
       composing = false;
       if (mode === 'source') {
-        canvas.innerHTML = `<label class="admin-field editor-source">Markdown 正文<textarea maxlength="180000">${escape(markdown)}</textarea></label>`;
+        canvas.innerHTML = `<label class="admin-field editor-source">Markdown 正文<textarea maxlength="${limit}">${escape(markdown)}</textarea></label>`;
       } else if (mode === 'preview') {
         canvas.innerHTML = `<div class="editor-preview reading">${renderMarkdown(parseMarkdown(markdown),true) || '<p class="subtle">还没有正文。</p>'}</div>`;
       } else {
@@ -885,7 +1025,7 @@
               return `<button type="button" data-rows="${rows}" data-columns="${columns}" aria-label="${rows} 行 ${columns} 列" tabindex="-1"></button>`;
             }).join('')}
           </div></div></div></details>
-          <div class="document-editor reading" contenteditable="true" role="textbox" aria-label="文章正文" aria-multiline="true" spellcheck="false">${renderMarkdown(parseMarkdown(markdown)) || '<p><br></p>'}</div>
+          <div class="document-editor reading" contenteditable="true" role="textbox" aria-label="${label}" aria-multiline="true" spellcheck="false">${renderMarkdown(parseMarkdown(markdown)) || '<p><br></p>'}</div>
           <div class="table-tools" hidden><div class="table-guide" hidden></div><div data-rail="column" role="group" aria-label="表格列操作"></div><div data-rail="row" role="group" aria-label="表格行操作"></div></div>
           <div id="table-axis-menu" class="table-axis-menu" role="group" aria-label="表格行列操作" hidden><button type="button" data-axis-action="before"></button><button type="button" data-axis-action="after"></button><button type="button" data-axis-action="delete"></button></div>
           </div><p class="subtle editor-hint">指向正文块可打开左侧菜单，空白块也可以按 /。</p>`;
@@ -1123,7 +1263,7 @@
         onEdit();
         paint();
       } else if ('export' in button.dataset) {
-        download(`${root.closest('form').dataset.itemId || item.id || 'itfetter-draft'}.md`,markdown,'text/markdown;charset=utf-8');
+        download(`${root.closest('form').dataset.itemId || id || 'itfetter-draft'}.md`,markdown,'text/markdown;charset=utf-8');
         showStatus(editorStatus,'已发起下载。','success');
       } else if (button.dataset.axis) {
         if (tableTarget === button) {
