@@ -122,8 +122,41 @@ h2.year{padding-bottom:8px;border-bottom:1px solid var(--line)}
 .project-status{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:5px;padding:1px 7px;color:var(--muted)}
 .project-link{display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .project-link:hover{text-decoration:underline;text-underline-offset:4px}
-.project-detail .meta{margin-top:18px}
-.project-detail .secondary{margin-bottom:12px}
+.project-detail{padding:32px 0 40px}
+.project-overview{margin-top:16px;padding:clamp(16px,4vw,32px);border:1px solid var(--line);border-radius:12px;background:var(--subtle);display:grid;gap:24px;align-items:center}
+.project-overview.has-preview{grid-template-columns:minmax(0,1fr) minmax(0,280px)}
+.project-overview h1{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.2;margin:12px 0;overflow-wrap:anywhere}
+.project-overview p{max-width:40ch;color:var(--muted);overflow-wrap:anywhere}
+.project-start:not(:empty){margin-top:16px}
+.project-start{display:flex;flex-wrap:wrap;gap:8px}
+.series-position{margin-bottom:8px}
+.series-position a,.series-next a{overflow-wrap:anywhere}
+.project-overview .cover-image{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.project-detail .project-description{width:100%;max-width:720px;min-width:0;margin:32px 0 0;padding:0}
+.project-description>h2:first-child{margin-top:0}
+@media(max-width:720px){
+  .project-overview.has-preview{grid-template-columns:minmax(0,1fr)}
+  .project-overview .cover-image{max-width:280px}
+}
+.project-reading{margin-top:24px}
+.project-reading h2{margin:0 0 12px}
+.project-reading ol{margin:0;padding-inline-start:2em;border-top:1px solid var(--line)}
+.project-reading li{border-bottom:1px solid var(--line)}
+.project-series ol{display:grid;gap:8px;margin:0;padding-inline-start:1.6em}
+.project-reading li::marker,.project-series li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
+.project-series{min-width:0;margin:8px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px}
+.project-series legend{font-weight:650;padding-inline:4px}
+.project-series ol:not(:empty){margin-block:12px}
+.project-series li>div,.project-series-picker{display:flex;align-items:end;flex-wrap:wrap;gap:4px 8px}
+.project-series li{overflow-wrap:anywhere}
+.project-series li button{min-height:44px;background:transparent;border:0;border-radius:6px;padding-inline:8px}
+.project-series li button:hover:not(:disabled){background:var(--hover)}
+.project-series-picker label{flex:1 1 220px}
+.project-series-picker select{min-height:44px}
+.project-reading a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 12px;overflow-wrap:anywhere}
+.project-reading a:hover{background:var(--subtle);text-decoration:none}
+.project-reading a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.project-reading-summary{grid-column:1/-1;color:var(--muted);overflow-wrap:anywhere}
 .note-list{max-width:760px;border-top:1px solid var(--line)}
 .note-entry{border-bottom:1px solid var(--line);padding:0 14px;overflow-wrap:anywhere;scroll-margin-top:112px}
 .note-entry>details>summary{display:grid;gap:4px;position:relative;cursor:pointer;list-style:none;padding:15px 32px 15px 0}

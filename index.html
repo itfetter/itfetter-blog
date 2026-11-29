@@ -73,12 +73,17 @@
     const progress = document.querySelector('#progress');
     let currentPage = '';
     let currentPost = '';
+    let currentSeries = '';
     let searchOptions = [];
     let selectedResult = -1;
     let pendingReturn;
 
     const noteLink = note => `#notes/${encodeURIComponent(note.id)}`;
     const projectLink = project => `#projects/${encodeURIComponent(project.id)}`;
+    const projectPosts = project => (project.posts ?? (project.post ? [project.post] : []))
+      .map(id => posts.find(post => post.id === id)).filter(Boolean);
+    const seriesLink = (post,project,section = '') => `${postLink(post)}/${section}/${encodeURIComponent(project.id)}`;
+    const seriesKey = project => `itfetter-series:${project.id}`;
     const sampleLabel = item => item.sample ? '<span>示例</span>' : '';
 
     function notesPage(key, category) {
@@ -96,19 +101,30 @@
 
     function projectCards(items) {
       if (!items.length) return '<p class="subtle">暂无已发布项目。</p>';
-      return `<div class="index-grid">${items.map(project => `<article class="index-card"><div class="meta"><span class="project-status">${escapeHtml(project.kind)}</span>${sampleLabel(project)}</div><h3>${escapeHtml(project.title)}</h3><p>${escapeHtml(project.text)}</p><a class="project-link" href="${projectLink(project)}">查看项目 <span aria-hidden="true">→</span><span class="sr-only"> ${escapeHtml(project.title)}</span></a></article>`).join("")}</div>`;
+      return `<div class="index-grid">${items.map(project => {
+        const count = projectPosts(project).length;
+        return `<article class="index-card"><div class="meta"><span class="project-status">${escapeHtml(project.kind)}</span>${count ? `<span>${count} 篇文章</span>` : ''}${sampleLabel(project)}</div><h3>${escapeHtml(project.title)}</h3><p>${escapeHtml(project.text)}</p><a class="project-link" href="${projectLink(project)}">${count ? '查看合集' : '查看项目'} <span aria-hidden="true">→</span><span class="sr-only"> ${escapeHtml(project.title)}</span></a></article>`;
+      }).join("")}</div>`;
     }
 
     function projectsPage(key) {
       const project = projects.find(item => projectLink(item) === `#projects/${key}`);
       if (!project) return `<div class="page-intro"><h1>项目与实验</h1><p>记录小工具的实现过程、当前进度和下一步。</p></div>${projectCards(projects)}`;
-      const related = posts.find(post => post.id === project.post);
-      return `<article class="reading project-detail"><a class="quiet" href="#projects">← 全部项目</a>
-        <div class="meta"><span class="project-status">${escapeHtml(project.kind)}</span>${sampleLabel(project)}</div>
-        <h1>${escapeHtml(project.title)}</h1><p class="lede">${escapeHtml(project.text)}</p>
-        ${project.url ? `<a class="secondary" href="${escapeHtml(project.url)}">访问项目 ↗</a>` : ""}
-        ${cover(project)}${project.detail ? renderMarkdown(markdownBlocks(project.detail),false,true) : ""}
-        ${related ? `<div class="related"><span class="subtle">相关手记</span><br><a href="${postLink(related)}">${escapeHtml(related.title)}</a></div>` : ""}</article>`;
+      const related = projectPosts(project);
+      let last;
+      try { last = localStorage.getItem(seriesKey(project)); } catch {}
+      const lastIndex = related.findIndex(post => post.id === last);
+      const resume = related[Math.max(0,lastIndex)];
+      const preview = cover(project);
+      const chapterList = related.length ? `<section class="project-reading"><h2>文章目录</h2><ol>${related.map((post,index) => `<li><a class="prose-link" href="${seriesLink(post,project)}"><strong>${escapeHtml(post.title)}${index === lastIndex ? ' <small class="subtle">上次读到</small>' : ''}</strong><span aria-hidden="true">→</span>${post.summary ? `<span class="project-reading-summary">${escapeHtml(post.summary)}</span>` : ''}</a></li>`).join('')}</ol></section>` : '';
+      return `<article class="project-detail"><a class="quiet" href="#projects">← 全部项目</a>
+        <header class="project-overview${preview ? ' has-preview' : ''}"><div>
+          <div class="meta"><span class="project-status">${escapeHtml(project.kind)}</span>${sampleLabel(project)}</div>
+          <h1>${escapeHtml(project.title)}</h1><p>${escapeHtml(project.text)}</p>
+          <div class="project-start">${resume ? `<a class="primary" href="${seriesLink(resume,project)}">${lastIndex < 0 ? '从第 1 篇开始' : `继续阅读第 ${lastIndex + 1} 篇`}</a>` : ''}${project.url ? `<a class="secondary" href="${escapeHtml(project.url)}">访问项目 ↗</a>` : ''}</div>
+        </div>${preview || ''}</header>
+        ${chapterList}
+        ${!related.length && project.detail ? `<section class="reading project-description" aria-label="项目详情">${renderMarkdown(markdownBlocks(project.detail),false,true)}</section>` : ''}</article>`;
     }
 
     function home() {
@@ -135,19 +151,22 @@
         ${years.map(year => `<section><h2 class="year">${year}</h2><ul class="rows">${visible.filter(post => post.date.startsWith(year)).map(row).join('')}</ul></section>`).join('') || '<p class="subtle year">这个主题暂无文章。</p>'}`;
     }
 
-    function article(post) {
+    function article(post, series) {
       const related = posts.find(item => item.topic === post.topic && item !== post);
+      const linkSection = section => series ? seriesLink(post,series.project,section) : `${postLink(post)}/${section}`;
+      const next = series && series.items[series.index + 1];
+      const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
       const body = renderMarkdown(markdownBlocks(post.body),true);
       const parsed = document.createElement('template');
       parsed.innerHTML = body;
       const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) =>
-        `<li><a href="${postLink(post)}/${i + 1}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
-      const discussion = `<a class="toc-comments" href="${postLink(post)}/comments"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
+        `<li><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
+      const discussion = `<a class="toc-comments" href="${linkSection('comments')}"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
       const toc = `${links ? `<ol>${links}</ol>` : ''}${discussion}`;
-      return `<div class="article-grid"><article class="reading">${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}
+      return `<div class="article-grid"><article class="reading">${series ? `<div class="meta series-position"><a class="quiet" href="${projectLink(series.project)}">${escapeHtml(series.project.title)}</a><span>第 ${series.index + 1} / ${series.items.length} 篇</span></div>` : ''}${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}
         <div class="article-engagement"><span data-view-count>${post.viewCount ?? 0} 次浏览</span><button type="button" class="secondary" aria-label="点赞文章" aria-pressed="false" disabled><span aria-hidden="true">♡</span><span data-like-label>点赞 ${post.likeCount ?? 0}</span></button><span role="status"></span></div>
         <details class="toc toc-inline"><summary>本文目录</summary><div>${toc}</div></details>${cover(post)}<div id="article-body">${body}</div>
-        ${related ? `<div class="related"><span class="subtle">继续阅读</span><br><a href="${postLink(related)}">${escapeHtml(related.title)}</a></div>` : ''}
+        ${seriesNav || (related ? `<div class="related"><span class="subtle">继续阅读</span><br><a href="${postLink(related)}">${escapeHtml(related.title)}</a></div>` : '')}
         <section class="article-comments" aria-labelledby="section-comments"><div class="discussion-heading"><h2 id="section-comments" tabindex="-1">讨论与评论</h2><span class="comment-count" data-comment-count>${commentLabel(post)}</span></div>
         <div class="comment-composer"><form class="comment-form" hidden><div class="comment-reply" hidden><strong></strong><button type="button">取消回复</button></div><label><span class="sr-only">评论内容</span><textarea name="body" rows="3" maxlength="2000" required placeholder="分享你的想法，或提一个问题"></textarea></label><div class="comment-form-actions"><label>昵称<input name="author" maxlength="40" autocomplete="nickname" required></label><button type="submit" class="primary">发表评论</button></div><p class="comment-feedback" data-compose-status role="status"></p></form></div>
         <p class="comment-feedback" role="status">正在加载评论…</p><button type="button" class="secondary comment-retry" hidden>重新加载</button><div class="comment-list"></div></section></article><nav class="toc" aria-label="本文目录"><strong>本文目录</strong>${toc}</nav></div>`;
@@ -319,7 +338,7 @@
       const comments = headings.at(-1);
       const atBottom = window.scrollY > 0 && window.scrollY >= scrollable - 2 && comments.getBoundingClientRect().top < window.innerHeight;
       const current = atBottom ? comments : headings.findLast(heading => heading.getBoundingClientRect().top <= offset);
-      const currentHash = current ? `#post/${currentPost}/${current.id.slice('section-'.length)}` : '';
+      const currentHash = current ? `#post/${currentPost}/${current.id.slice('section-'.length)}${currentSeries ? '/' + currentSeries : ''}` : '';
       for (const link of article.querySelectorAll('.toc a')) {
         if (link.hash === currentHash) link.setAttribute('aria-current','location');
         else link.removeAttribute('aria-current');
@@ -344,7 +363,8 @@
 
     function navigateToArticle(destination, searchText) {
       if (location.hash === destination) return;
-      const sameArticle = currentPost && destination.split('/')[1] === currentPost;
+      const [,postId,,projectId = ''] = destination.split('/');
+      const sameArticle = currentPost && postId === currentPost && projectId === currentSeries;
       const previous = history.state?.articleReturn;
       // A table-of-contents jump keeps the article's original entry point.
       const articleReturn = sameArticle ? (previous && {...previous, steps:previous.steps + 1}) :
@@ -354,18 +374,24 @@
     }
 
     function render() {
-      const [page, key, section] = (location.hash.slice(1) || 'home').split('/');
+      const [page, key, section, projectId = ''] = (location.hash.slice(1) || 'home').split('/');
       const post = page === 'post' && posts.find(item => item.id === key);
-      const stayOnArticle = post && post.id === currentPost;
+      const project = post && projectId && projects.find(item => projectLink(item) === `#projects/${projectId}`);
+      const items = project ? projectPosts(project) : [];
+      const index = items.indexOf(post);
+      const series = index < 0 ? null : {project,items,index};
+      const activeSeries = series ? projectId : '';
+      const stayOnArticle = post && post.id === currentPost && activeSeries === currentSeries;
       const stayOnArchive = page === 'archive' && currentPage === 'archive';
       const filterNotes = page === 'notes' && currentPage === 'notes' && (!key || key === 'category');
       const returning = pendingReturn;
       pendingReturn = undefined;
       currentPage = page;
       currentPost = post ? post.id : '';
+      currentSeries = activeSeries;
       articleReturnBar.hidden = !post;
       main.classList.toggle('article-page',Boolean(post));
-      if (post) articleBack.href = history.state?.articleReturn?.hash || '#archive';
+      if (post) articleBack.href = history.state?.articleReturn?.hash || (series ? projectLink(project) : '#archive');
       const current = page === 'post' ? 'archive' : page;
       document.querySelectorAll('.nav a').forEach(link => {
         if (link.hash === `#${current}`) link.setAttribute('aria-current','page');
@@ -376,7 +402,10 @@
       else if (page === 'archive') main.innerHTML = archive(key);
       else if (post) {
         if (!stayOnArticle) {
-          main.innerHTML = article(post);
+          if (series) {
+            try { localStorage.setItem(seriesKey(project),post.id); } catch {}
+          }
+          main.innerHTML = article(post,series);
           mountComments(post);
           mountEngagement(post);
         }

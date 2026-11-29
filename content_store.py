@@ -98,6 +98,8 @@ def update_content(data, change):
             data.get("comments", {}).pop(item_id, None)
             data.get("engagement", {}).pop(item_id, None)
             for project in data["projects"]:
+                if item_id in project.get("posts", []):
+                    project["posts"].remove(item_id)
                 if project.get("post") == item_id:
                     project["post"] = ""
     elif isinstance(values, dict):
@@ -127,8 +129,12 @@ def update_content(data, change):
         else:
             fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000, "post": 100, "url": 300}, ("detail", "post", "url"))
             validate_url(fields["url"])
-            if fields["post"] and not any(post["id"] == fields["post"] for post in data["posts"]):
+            legacy_post = fields.pop("post")
+            links = values.get("posts", [legacy_post] if legacy_post else [])
+            post_ids = {post["id"] for post in data["posts"]}
+            if not isinstance(links, list) or any(not isinstance(link, str) or link not in post_ids for link in links):
                 raise ValueError("请选择现有文章作为项目关联。")
+            fields["posts"] = list(dict.fromkeys(links))
         if fields["status"] not in ("published", "draft"):
             raise ValueError("请选择草稿或已发布状态。")
         if "date" in fields:
@@ -235,6 +241,12 @@ def read_content(db, public=False):
             item.pop("draft", None)
         data[collection].append(item)
     if public:
+        published_ids = {item["id"] for item in data["posts"]}
+        for project in data["projects"]:
+            if "posts" in project:
+                project["posts"] = [link for link in project["posts"] if link in published_ids]
+            elif project.get("post") not in published_ids:
+                project.pop("post", None)
         for item in data["posts"]:
             args = (item["id"],)
             counts = db.execute("""SELECT

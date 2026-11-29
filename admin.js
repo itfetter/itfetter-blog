@@ -217,14 +217,15 @@
     const status = select('status','发布状态', [['draft','草稿'],['published','已发布']], item.status || 'draft');
     const date = input('date','发布日期',item.date || localDate,10,'date');
     const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40);
-    const articleOptions = [['','无关联'],...data.posts.map(post => [post.id,post.title])];
-    const fields = isPost ? `${select('topic','文章主题',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : `${kind}${collection === 'notes' ? date : select('post','关联文章',articleOptions,item.post || '')}${status}`;
+    const isProject = collection === 'projects';
+    const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
+    const fields = isPost ? `${select('topic','文章主题',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : `${kind}${collection === 'notes' ? date : ''}${status}`;
     const details = `${textarea('text','简短说明',item.text,350)}${textarea('detail',collection === 'notes' ? '笔记正文（Markdown）' : '项目详情（Markdown）',item.detail,8000,false)}${collection === 'projects' ? input('url','项目链接',item.url,300,'url',false) : ''}`;
     const editorFields = isPost ? `<div class="document-header">${input('title','文章标题',item.title,150)}<details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false)}<div class="admin-fields">${input('cover','封面图片地址',item.cover,500,'text',false)}${input('coverAlt','封面替代文字',item.coverAlt,150,'text',false)}</div><div class="admin-export"><button type="button" class="secondary" data-cover-upload>上传封面</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div></details></div><div class="editor-cover">${coverImage(item,true)}</div><section id="article-editor"></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
     const actions = isPost ? `<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a><button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${isPost ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
-      <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : ''}">${editorFields}</div>${saveBar(actions,initial)}</form>`;
+      <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : ''}">${editorFields}${isProject ? '<fieldset class="project-series"><legend>开发文章</legend><p>按阅读顺序排列，前台只显示已发布文章。</p><ol></ol><div class="project-series-picker"><label class="admin-field">选择文章<select></select></label><button class="secondary" type="button" data-series-action="add">添加文章</button></div></fieldset>' : ''}</div>${saveBar(actions,initial)}</form>`;
     const form = page.querySelector('#content-form');
     const feedback = form.querySelector('[data-save-status]');
     const withdraw = page.querySelector('#withdraw-post');
@@ -288,8 +289,51 @@
       }
     });
 
+    if (isProject) {
+      const series = form.querySelector('.project-series');
+      const picker = series.querySelector('select');
+      const add = series.querySelector('[data-series-action=add]');
+      const postsById = new Map(data.posts.map(post => [post.id,post]));
+      const list = series.querySelector('ol');
+      function renderSeries() {
+        list.innerHTML = linkedPosts.map((id,index) => {
+          const post = postsById.get(id);
+          return `<li><span>${escape(post.title)}${post.status === 'draft' ? '（草稿）' : ''}</span><div>${[['up','上移'],['down','下移'],['remove','移除']].map(([action,label]) =>
+            `<button type="button" data-series-action="${action}" data-index="${index}" aria-label="${label} ${escape(post.title)}"${(action === 'up' && !index || action === 'down' && index === linkedPosts.length - 1) ? ' disabled' : ''}>${label}</button>`).join('')}</div></li>`;
+        }).join('');
+        const available = data.posts.filter(post => !linkedPosts.includes(post.id));
+        picker.innerHTML = `<option value="">${available.length ? '请选择' : '没有可添加的文章'}</option>${available.map(post =>
+          `<option value="${escape(post.id)}">${escape(post.title)}${post.status === 'draft' ? '（草稿）' : ''}</option>`).join('')}`;
+        add.disabled = true;
+      }
+      picker.addEventListener('change', () => { add.disabled = !picker.value; });
+      series.addEventListener('click',event => {
+        const button = event.target.closest('[data-series-action]');
+        if (!button) return;
+        const {seriesAction:action,index} = button.dataset;
+        let position = Number(index);
+        if (action === 'add') {
+          position = linkedPosts.length;
+          linkedPosts.push(picker.value);
+        } else {
+          const [id] = linkedPosts.splice(position,1);
+          if (action !== 'remove') {
+            position += action === 'up' ? -1 : 1;
+            linkedPosts.splice(position,0,id);
+          }
+        }
+        dirty = true;
+        showStatus(feedback,'有未保存的更改。');
+        renderSeries();
+        const row = list.children[Math.min(position,linkedPosts.length - 1)];
+        (row?.querySelector(`[data-series-action="${action}"]:not(:disabled)`) || row?.querySelector('[data-series-action=remove]') || picker).focus();
+      });
+      renderSeries();
+    }
+
     function readFields(status) {
       const values = Object.fromEntries(new FormData(form));
+      if (isProject) values.posts = linkedPosts;
       if (editor) {
         values.body = editor();
         values.status = status;
