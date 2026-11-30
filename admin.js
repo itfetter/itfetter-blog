@@ -220,8 +220,23 @@
     const isNote = collection === 'notes';
     let scheduledAt = entry.scheduledAt || null;
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
-      <label class="admin-field">计划发布时间（北京时间）<input type="datetime-local" form="schedule-form" data-schedule-time required value="${escape(scheduledAt || '')}" aria-describedby="schedule-help schedule-error"></label>
-      <p id="schedule-help">到点自动发布保存的内容。服务器离线时，会在恢复运行后补发。</p>
+      <fieldset class="schedule-picker" aria-describedby="schedule-help schedule-error">
+        <legend>计划发布时间（北京时间）</legend>
+        <div class="schedule-inputs">
+          <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期</button>
+          <div class="schedule-clock" role="group" aria-label="选择时间">
+            <label class="admin-field"><span class="sr-only">小时（24 小时制）</span><select form="schedule-form" data-schedule-hour required><option value="">时</option></select></label>
+            <span aria-hidden="true">:</span>
+            <label class="admin-field"><span class="sr-only">分钟</span><select form="schedule-form" data-schedule-minute required><option value="">分</option></select></label>
+          </div>
+        </div>
+        <div id="schedule-calendar" class="schedule-calendar" hidden>
+          <div class="schedule-month"><button type="button" class="secondary" data-calendar-month="-1" aria-label="上个月">‹</button><strong aria-live="polite"></strong><button type="button" class="secondary" data-calendar-month="1" aria-label="下个月">›</button></div>
+          <div class="schedule-days" aria-hidden="true">${[...'一二三四五六日'].map(day => `<span>${day}</span>`).join('')}</div>
+          <div class="schedule-days" data-calendar-days role="group" aria-label="选择日期"></div>
+        </div>
+      </fieldset>
+      <p id="schedule-help">最早可安排在一小时后。服务器离线时，恢复运行后补发。</p>
       <p id="schedule-error" class="form-error" role="status" hidden></p>
       <div class="schedule-actions"><button type="submit" form="schedule-form" class="secondary" data-schedule-submit>设为定时发布</button><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
     </div>`;
@@ -256,6 +271,7 @@
     let saveTimer;
     let draftRequest;
     let manualPending = false;
+    let setScheduleSelection;
 
     function updateEditor(saved) {
       itemId = saved.id || '';
@@ -268,7 +284,7 @@
       if (isPost || isNote) {
         const settings = form.querySelector('[data-schedule-settings]');
         const nextSchedule = saved.scheduledAt || null;
-        if (scheduledAt !== nextSchedule) settings.querySelector('input').value = nextSchedule || '';
+        if (scheduledAt !== nextSchedule) setScheduleSelection?.(nextSchedule);
         scheduledAt = nextSchedule;
         settings.hidden = saved.status === 'published';
         settings.querySelector('[data-schedule-submit]').textContent = scheduledAt ? '更新定时发布' : '设为定时发布';
@@ -336,7 +352,7 @@
     }
     trackForm(form,event => {
       if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
-      if (event.target.matches('[data-schedule-time]')) return;
+      if (event.target.closest('.schedule-picker')) return;
       if (isPost) {
         if (['cover','coverAlt'].includes(event.target.name)) {
           form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cover.value.trim(),coverAlt:form.elements.coverAlt.value.trim()},true);
@@ -533,30 +549,127 @@
       saveEditor(event.submitter?.value || 'draft');
     });
     if (isPost || isNote) {
-      const timeInput = form.querySelector('[data-schedule-time]');
+      const picker = form.querySelector('.schedule-picker');
+      const dateButton = picker.querySelector('[data-calendar-toggle]');
+      const calendar = picker.querySelector('#schedule-calendar');
+      const days = calendar.querySelector('[data-calendar-days]');
+      const monthTitle = calendar.querySelector('strong');
+      const previous = calendar.querySelector('[data-calendar-month="-1"]');
+      const hour = picker.querySelector('[data-schedule-hour]');
+      const minute = picker.querySelector('[data-schedule-minute]');
       const scheduleError = form.querySelector('#schedule-error');
-      function updateMinimumTime() {
-        const nextMinute = Math.floor(Date.now() / 60000) + 1;
-        timeInput.min = new Date((nextMinute + 8 * 60) * 60000).toISOString().slice(0,16);
+      const earliest = () => new Date(Math.ceil(Date.now() / 60000 + 9 * 60) * 60000).toISOString().slice(0,16);
+      const pad = value => String(value).padStart(2,'0');
+      let selectedDate = '';
+      let month;
+      for (const [select,count] of [[hour,24],[minute,60]]) {
+        for (let i = 0; i < count; i++) select.add(new Option(pad(i),pad(i)));
       }
-      function validateScheduleTime(showRequired = false) {
-        updateMinimumTime();
-        const message = timeInput.validity.rangeUnderflow ? '计划发布时间必须晚于当前北京时间。' :
-          showRequired && !timeInput.validity.valid ? '请选择完整的计划发布日期和时间。' : '';
+      function updateTimeOptions(clearInvalid = false) {
+        const minimum = earliest();
+        for (const option of Array.from(hour.options).slice(1)) {
+          option.disabled = Boolean(selectedDate) && `${selectedDate}T${option.value}:59` < minimum;
+        }
+        if (clearInvalid && hour.selectedOptions[0]?.disabled) hour.value = '';
+        for (const option of Array.from(minute.options).slice(1)) {
+          option.disabled = Boolean(selectedDate && hour.value) && `${selectedDate}T${hour.value}:${option.value}` < minimum;
+        }
+        if (clearInvalid && minute.selectedOptions[0]?.disabled) minute.value = '';
+      }
+
+      function showCalendar(open) {
+        calendar.hidden = !open;
+        dateButton.setAttribute('aria-expanded',String(open));
+        if (!open) dateButton.focus();
+      }
+      function renderCalendar() {
+        const year = month.getUTCFullYear();
+        const index = month.getUTCMonth();
+        const first = month.toISOString().slice(0,10);
+        const minimum = earliest().slice(0,10);
+        previous.disabled = first.slice(0,7) <= minimum.slice(0,7);
+        monthTitle.textContent = `${year}年${index + 1}月`;
+        const offset = (month.getUTCDay() + 6) % 7;
+        const count = new Date(Date.UTC(year,index + 1,0)).getUTCDate();
+        days.innerHTML = '<span></span>'.repeat(offset) + Array.from({length:count},(_,i) => {
+          const date = first.slice(0,8) + pad(i + 1);
+          return `<button type="button" data-day="${date}" aria-label="${date}" aria-pressed="${date === selectedDate}"${date < minimum ? ' disabled' : ''}>${i + 1}</button>`;
+        }).join('');
+      }
+      function setError(message) {
         scheduleError.textContent = message;
         scheduleError.hidden = !message;
-        timeInput.setAttribute('aria-invalid',String(Boolean(message)));
-        return timeInput.validity.valid;
       }
-      updateMinimumTime();
-      for (const event of ['focus','pointerdown','keydown']) timeInput.addEventListener(event,updateMinimumTime);
-      timeInput.addEventListener('change',() => validateScheduleTime());
+      function setDate(date) {
+        selectedDate = date;
+        dateButton.textContent = date || '选择日期';
+        dateButton.setAttribute('aria-label',date ? `选择日期，当前为 ${date}` : '选择日期');
+      }
+      setScheduleSelection = plan => {
+        setDate(plan?.slice(0,10) || '');
+        hour.value = plan?.slice(11,13) || '';
+        minute.value = plan?.slice(14,16) || '';
+        updateTimeOptions();
+        setError('');
+        calendar.hidden = true;
+        dateButton.setAttribute('aria-expanded','false');
+      };
+      setScheduleSelection(scheduledAt);
+      dateButton.onclick = () => {
+        if (!calendar.hidden) {
+          showCalendar(false);
+          return;
+        }
+        const date = selectedDate >= earliest().slice(0,10) ? selectedDate : earliest().slice(0,10);
+        month = new Date(date.slice(0,7) + '-01T00:00:00Z');
+        renderCalendar();
+        showCalendar(true);
+        (days.querySelector('[aria-pressed=true]:not(:disabled)') || days.querySelector('button:not(:disabled)')).focus();
+      };
+      calendar.onclick = event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.day) {
+          if (button.dataset.day < earliest().slice(0,10)) {
+            renderCalendar();
+            days.querySelector('button:not(:disabled)')?.focus();
+            return;
+          }
+          setDate(button.dataset.day);
+          updateTimeOptions(true);
+          setError('');
+          showCalendar(false);
+        } else {
+          month.setUTCMonth(month.getUTCMonth() + Number(button.dataset.calendarMonth));
+          renderCalendar();
+          if (button.disabled) calendar.querySelector('[data-calendar-month="1"]').focus();
+        }
+      };
+      picker.onkeydown = event => {
+        if (event.key === 'Escape' && !calendar.hidden) {
+          event.preventDefault();
+          showCalendar(false);
+        }
+      };
+      picker.oninput = () => setError('');
+      hour.onchange = () => updateTimeOptions(true);
+      for (const select of [hour,minute]) {
+        select.addEventListener('focus',() => updateTimeOptions());
+        select.addEventListener('pointerdown',() => updateTimeOptions());
+      }
       page.querySelector('#schedule-form').onsubmit = event => {
         event.preventDefault();
-        if (!validateScheduleTime(true)) {
-          timeInput.focus();
+        const invalidTime = [hour,minute].find(input => !input.validity.valid);
+        const plan = `${selectedDate}T${pad(Number(hour.value))}:${pad(Number(minute.value))}`;
+        if (!selectedDate || invalidTime) {
+          setError('请选择日期，并填写有效的小时和分钟。');
+          (selectedDate ? invalidTime : dateButton).focus();
+        } else if (plan < earliest()) {
+          setError('计划发布时间至少要比当前北京时间晚一小时。');
+          hour.focus();
         } else if (form.reportValidity()) {
-          saveEditor('draft',timeInput.value);
+          setError('');
+          saveEditor('draft',plan);
         }
       };
       form.querySelector('[data-schedule-cancel]').onclick = async () => {
@@ -565,7 +678,6 @@
           status:feedback,buttons,pending:'正在取消…',message:'定时发布已取消，内容保留为草稿。',
           onSaved() {
             updateEditor(data[collection].find(item => item.id === itemId));
-            validateScheduleTime();
           }
         });
         form.querySelector('[data-schedule-submit]').focus();

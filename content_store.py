@@ -104,8 +104,8 @@ def update_content(data, change):
             scheduled_time = datetime.strptime(scheduled_at, "%Y-%m-%dT%H:%M").replace(tzinfo=BLOG_TIMEZONE)
         except (TypeError, ValueError):
             raise ValueError("请选择有效的计划发布时间。") from None
-        if scheduled_time.isoformat(timespec="minutes")[:16] != scheduled_at or scheduled_time <= datetime.now(BLOG_TIMEZONE):
-            raise ValueError("请选择晚于当前时间的计划发布时间（北京时间）。")
+        if scheduled_time.isoformat(timespec="minutes")[:16] != scheduled_at or scheduled_time < datetime.now(BLOG_TIMEZONE) + timedelta(hours=1):
+            raise ValueError("计划发布时间至少要比当前北京时间晚一小时。")
     if change.get("action") == "withdraw":
         if collection != "posts" or not current or current["status"] != "published":
             raise ValueError("只能撤回已发布的文章。")

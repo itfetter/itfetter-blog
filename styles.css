@@ -299,7 +299,23 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-editor-nav .admin-back{min-height:44px}
 .admin-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}
 .schedule-settings{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.schedule-settings .admin-field{max-width:350px}
+.schedule-picker{min-inline-size:0;margin:0;padding:0;border:0}
+.schedule-picker legend{padding:0;margin-bottom:8px;font-weight:650;font-size:.9rem}
+.schedule-inputs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.schedule-clock{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--muted)}
+.schedule-clock .admin-field select{width:60px;min-height:42px;border:0;padding:6px;font-variant-numeric:tabular-nums}
+.schedule-date{min-height:44px;min-width:126px;justify-content:space-between;font-variant-numeric:tabular-nums}
+.schedule-date::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-inline-start:8px}
+.schedule-calendar{width:min(100%,310px);margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.schedule-month{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;padding-inline:2px;border-radius:6px;background:var(--subtle);font-size:.9rem}
+.schedule-month button{min-width:44px;min-height:44px;padding:0;font-size:1.2rem;background:transparent;border-color:transparent}
+.schedule-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.schedule-days span{font-size:.8rem;color:var(--muted);align-self:center;min-height:24px}
+.schedule-days button{border:0;border-radius:6px;background:transparent;color:var(--ink);padding:0;min-height:38px;font-size:.875rem;font-variant-numeric:tabular-nums}
+.schedule-days button:hover:not(:disabled){background:var(--hover)}
+.schedule-days button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.schedule-days button[aria-pressed=true]:hover:not(:disabled){background:var(--accent);outline:1px solid var(--accent);outline-offset:1px}
+.schedule-settings p.form-error{color:var(--danger-ink)}
 .schedule-settings p{margin-block:6px 10px}
 .schedule-actions{display:flex;flex-wrap:wrap;gap:8px}
 .note-editor{padding:clamp(16px,3vw,28px);gap:22px}
