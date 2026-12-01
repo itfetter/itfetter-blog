@@ -146,8 +146,8 @@ def update_content(data, change):
                 validate_url(fields["cover"])
             if fields["topic"] not in data["topics"]:
                 raise ValueError("请选择文章分类。")
-            if (fields["status"] == "published" or scheduled_at) and not (fields["summary"] and fields["body"]):
-                raise ValueError("发布文章前请填写摘要和正文。")
+            if (fields["status"] == "published" or scheduled_at) and not fields["body"]:
+                raise ValueError("发布文章前请填写正文。")
             fields["sample"] = False
         elif collection == "notes":
             fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000}, ("detail",))
