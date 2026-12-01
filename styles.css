@@ -274,6 +274,7 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-filters #item-count{margin-left:auto;padding-bottom:7px}
 .admin-query input,.admin-field :is(input,select,textarea){border:1px solid var(--strong-line);border-radius:7px;padding:8px 12px;width:100%;background:var(--bg);color:var(--ink);font-weight:400}
 .admin-field{font-size:.9rem;font-weight:650}
+.required-mark{color:var(--danger-ink)}
 .admin-field textarea{min-height:73px;resize:vertical}
 .admin-list ul{padding:0;margin:0;list-style:none}
 .admin-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px}
