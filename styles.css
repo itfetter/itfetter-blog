@@ -405,8 +405,12 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .editor-cover{max-width:720px}
 .editor-cover:not(:empty){margin:16px 0}
 .editor-cover .cover-image{aspect-ratio:2.1}
-.document-header .admin-field>input[name=title]{border-color:transparent;padding:2px 0;font-size:clamp(1.65rem,4vw,2.35rem);font-weight:750;letter-spacing:-.04em}
-.document-header .admin-field>input[name=title]:focus{outline-offset:2px}
+.note-editor .document-header input[name=title]{border-color:transparent;padding:2px 0;font-size:clamp(1.65rem,4vw,2.35rem);font-weight:750;letter-spacing:-.04em}
+.document-card .document-header input[name=title]{min-width:0;min-height:48px;padding:10px 12px;font-size:clamp(1.15rem,2.5vw,1.5rem);font-weight:650;line-height:1.35}
+.document-card .document-header input[name=title]::placeholder{color:var(--muted);font-weight:400;opacity:1}
+.document-card .document-header input[name=title]:hover{background:var(--subtle)}
+.note-editor .document-header input[name=title]:focus{outline-offset:2px}
+.document-card .document-header input[name=title]:focus{border-color:var(--accent);outline-offset:2px}
 .publication-settings{margin-top:8px}
 .publication-settings summary{width:fit-content;cursor:pointer;color:var(--muted);padding:5px 0;font-size:.875rem}
 .publication-settings[open]>:is(.admin-fields,.admin-field){margin-bottom:8px}
