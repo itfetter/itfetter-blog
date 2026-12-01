@@ -143,7 +143,7 @@ def update_content(data, change):
             else:
                 validate_url(fields["cover"])
             if fields["topic"] not in data["topics"]:
-                raise ValueError("请选择文章主题。")
+                raise ValueError("请选择文章分类。")
             if (fields["status"] == "published" or scheduled_at) and not (fields["summary"] and fields["body"]):
                 raise ValueError("发布文章前请填写摘要和正文。")
             fields["sample"] = False
