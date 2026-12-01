@@ -249,7 +249,7 @@
         <h3 id="note-body-label">笔记正文</h3><div id="note-editor"></div>
       </section>` : '';
     const details = `${textarea('text','项目简介',item.text,350)}${input('url','项目链接',item.url,300,'url',false)}`;
-    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary',`<span>文章摘要 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</span>`,item.summary,350,false)}<div class="admin-fields"><input type="hidden" name="cover" value="${escape(item.cover || '')}">${input('coverAlt','封面替代文字',item.coverAlt,150,'text',false)}</div><div class="admin-export"><button type="button" class="secondary" data-cover-upload>上传封面</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>${scheduleSettings}</details></div><div class="editor-cover">${coverImage(item,true)}</div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
+    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary',`<span>文章摘要 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</span>`,item.summary,350,false)}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
     const actions = isPost ? `<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a><button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${isPost ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
@@ -328,35 +328,10 @@
         if (settings) settings.open = true;
       },true);
     }
-    if (isPost) {
-      const trigger = form.querySelector('[data-cover-upload]');
-      const picker = form.querySelector('[data-cover-file]');
-      const result = form.querySelector('[data-cover-status]');
-      trigger.onclick = () => picker.click();
-      picker.onchange = async () => {
-        const file = picker.files[0];
-        if (!file) return;
-        picker.value = '';
-        trigger.disabled = true;
-        showStatus(result,'正在上传封面…','pending');
-        try {
-          form.elements.cover.value = await uploadImage(file);
-          form.elements.cover.dispatchEvent(new Event('input',{bubbles:true}));
-          showStatus(result,'封面已添加。','success');
-        } catch (error) {
-          showStatus(result,error.message,'error');
-        } finally {
-          trigger.disabled = false;
-        }
-      };
-    }
     trackForm(form,event => {
       if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
       if (event.target.closest('.schedule-picker')) return;
       if (isPost) {
-        if (['cover','coverAlt'].includes(event.target.name)) {
-          form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cover.value.trim(),coverAlt:form.elements.coverAlt.value.trim()},true);
-        }
         if (scheduledAt) markChanged();
         else scheduleDraft();
       } else {
@@ -688,7 +663,6 @@
 
   function settingsForm() {
     const {settings} = data;
-    const featured = [['','不置顶'],...data.posts.filter(post => post.status === 'published').map(post => [post.id,post.title])];
     page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后会更新前台首页、关于页和页脚。</p></div></div>
       <details class="admin-card password-settings">
         <summary>修改登录密码</summary>
@@ -701,16 +675,61 @@
           <button type="submit" class="primary">保存新密码</button>
         </form>
       </details>
-      <form class="admin-editor"><div class="admin-card"><div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页介绍',settings.description,350)}${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}${select('featured','首页置顶文章',featured,settings.featured)}</div>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
+      <form class="admin-editor"><div class="admin-card"><div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页介绍',settings.description,350)}${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</div><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页置顶卡片</h3><p>标题留空时，首页隐藏这张卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
+      <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
+      <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
+      <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
+      <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
+      </div></fieldset></section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
       <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
     const form = page.querySelector('.admin-editor');
     const saveResult = form.querySelector('[data-save-status]');
-    trackForm(form,() => {
+    const trigger = form.querySelector('[data-cover-upload]');
+    const picker = form.querySelector('[data-cover-file]');
+    const result = form.querySelector('[data-cover-status]');
+    const remove = form.querySelector('[data-cover-remove]');
+    function setCover(url) {
+      form.elements.cardImage.value = url;
+      form.elements.cardImage.dispatchEvent(new Event('input',{bubbles:true}));
+      trigger.textContent = url ? '更换图片' : '上传图片';
+      remove.hidden = !url;
+    }
+    trigger.onclick = () => picker.click();
+    remove.onclick = () => {
+      setCover('');
+      showStatus(result,'图片已移除。','success');
+      trigger.focus();
+    };
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      picker.value = '';
+      trigger.disabled = true;
+      remove.disabled = true;
+      showStatus(result,'正在上传图片…','pending');
+      try {
+        setCover(await uploadImage(file));
+        showStatus(result,'图片已添加。','success');
+      } catch (error) {
+        showStatus(result,error.message,'error');
+      } finally {
+        trigger.disabled = false;
+        remove.disabled = false;
+      }
+    };
+    trackForm(form,event => {
+      if (['cardImage','cardImageAlt'].includes(event.target.name)) {
+        form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);
+      }
       dirty = true;
       if (!busy) showStatus(saveResult,'有未保存的更改。');
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
+      if (trigger.disabled) {
+        showStatus(saveResult,'请等图片上传完成。','pending');
+        return;
+      }
       save({collection:'settings',item:Object.fromEntries(new FormData(form))},{
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });

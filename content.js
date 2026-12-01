@@ -430,6 +430,10 @@ window.blogContent = {
     "description": "写个人项目从想法到做出来的过程，记录日常使用 AI 的体验，也留下一些开发时踩过的坑。",
     "about": "这里会写自己动手做的小项目、日常和 AI 一起工作的体验，以及后来想翻回来看一眼的技术笔记。项目是怎么开始的、工具在哪一步帮了忙、做完后想改哪里，都是值得记下的内容。",
     "github": "https://github.com/itfetter",
-    "featured": "working-with-coding-agents"
+    "featured": "working-with-coding-agents",
+    "cardTitle": "把 AI 编程接进日常之后",
+    "cardSummary": "从理解项目到审查提交，一套可以反复用的协作流程。",
+    "cardImage": "assets/ai-workflow.jpg",
+    "cardImageAlt": "浅色桌面上的笔记本电脑与记录任务的方格本"
   }
 };

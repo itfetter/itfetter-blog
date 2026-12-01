@@ -64,10 +64,9 @@ main:focus{outline:none}
 .hero-description{color:var(--muted);max-width:32em;line-height:1.75}
 .actions{gap:8px;margin-top:20px;flex-wrap:wrap}
 .feature{display:flex;flex-direction:column;gap:8px;padding:20px 24px;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow-wrap:anywhere}
-.feature:hover{background:var(--subtle)}
 .feature-label{font-size:.8125rem;font-weight:700;color:var(--accent)}
 .feature h2{font-size:1.3rem;line-height:1.45;letter-spacing:-.025em}
-.feature:hover h2,.row:hover strong{color:var(--accent)}
+.row:hover strong{color:var(--accent)}
 .feature p,.row small{font-size:.875rem;color:var(--muted)}
 .feature .meta{margin-top:3px}
 .cover-image{display:block;width:100%;height:auto;object-fit:cover;background:var(--subtle);border:1px solid var(--line);border-radius:6px}
@@ -403,9 +402,17 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .editor-modes button:not([aria-pressed=true]):hover,.block-menu summary:hover{background:var(--hover)}
 .editor-hint{margin:10px 0}
 .document-card{grid-template-columns:minmax(0,1fr);padding:clamp(12px,3vw,25px)}
-.editor-cover{max-width:720px}
-.editor-cover:not(:empty){margin:16px 0}
-.editor-cover .cover-image{aspect-ratio:2.1}
+.cover-upload{min-inline-size:0;margin:12px 0 0;padding:0;border:0}
+.cover-upload legend{padding:0;margin-bottom:6px;font-size:.9rem;font-weight:650}
+.cover-upload-box{position:relative;max-width:440px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--subtle)}
+.cover-remove:not([hidden]){position:absolute;inset:16px 16px auto auto;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--strong-line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:1.25rem}
+.cover-remove:hover{background:var(--hover)}
+.cover-upload-box:has(.editor-cover:empty){border-style:dashed}
+.editor-cover .cover-image{aspect-ratio:2.1;object-fit:contain;background:var(--surface)}
+.editor-cover:not(:empty){margin-bottom:10px}
+.cover-upload-box p{margin:0 0 8px}
+.cover-upload-box:has(.editor-cover img) .cover-empty,.cover-preview-error{display:none}
+.cover-upload-box:has(.editor-cover img[hidden]) .cover-preview-error{display:block}
 .note-editor .document-header input[name=title]{border-color:transparent;padding:2px 0;font-size:clamp(1.65rem,4vw,2.35rem);font-weight:750;letter-spacing:-.04em}
 .document-card .document-header input[name=title]{min-width:0;min-height:48px;padding:10px 12px;font-size:clamp(1.15rem,2.5vw,1.5rem);font-weight:650;line-height:1.35}
 .document-card .document-header input[name=title]::placeholder{color:var(--muted);font-weight:400;opacity:1}

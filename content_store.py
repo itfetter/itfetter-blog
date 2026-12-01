@@ -73,10 +73,14 @@ def update_content(data, change):
     if collection == "settings":
         if not isinstance(values, dict):
             raise ValueError("站点设置格式有误。")
-        settings = text_fields(values, {"title": 70, "author": 50, "description": 350, "about": 8000, "github": 300, "featured": 100}, ("github", "featured"))
+        card_fields = {"cardTitle": 150, "cardSummary": 350, "cardImage": 500, "cardImageAlt": 150}
+        current_card = {field: data["settings"].get(field, "") for field in card_fields}
+        settings = text_fields({**current_card, **values}, {"title": 70, "author": 50, "description": 350, "about": 8000, "github": 300, **card_fields}, ("github", *card_fields))
         validate_url(settings["github"])
-        if settings["featured"] and not any(item["id"] == settings["featured"] and item["status"] == "published" for item in data["posts"]):
-            raise ValueError("首页置顶只能选择已发布的文章。")
+        image = settings["cardImage"]
+        if image and not MEDIA_URL.fullmatch(image) and not image.startswith("assets/"):
+            validate_url(image)
+        settings["featured"] = data["settings"].get("featured", "")
         data["settings"] = settings
         return
 
@@ -112,8 +116,6 @@ def update_content(data, change):
         first_date = current.get("firstPublishedDate") or current["date"]
         draft = current.get("draft", {**current, "status": "draft"})
         items[items.index(current)] = {**draft, "date": first_date, "firstPublishedDate": first_date}
-        if data["settings"]["featured"] == item_id:
-            data["settings"]["featured"] = ""
         return
     if values is None and current is not None:
         items.remove(current)
@@ -187,11 +189,6 @@ def update_content(data, change):
     else:
         raise ValueError("提交内容格式有误。")
 
-    if collection == "posts" and data["settings"]["featured"] == item_id:
-        if values is None or fields["status"] != "published":
-            data["settings"]["featured"] = ""
-
-
 def validate_comment(comments, payload):
     if not isinstance(payload, dict):
         raise ValueError("评论格式有误。")
@@ -240,11 +237,30 @@ def put_entry(db, collection, item):
 
 def put_metadata(db, key, value):
     db.execute("INSERT OR REPLACE INTO metadata VALUES (?,?)", (key, json.dumps(value, ensure_ascii=False)))
+    if key == "settings":
+        db.execute("DELETE FROM public_media WHERE collection='settings' AND entry_id='home-card'")
+        image = MEDIA_URL.fullmatch(value.get("cardImage", ""))
+        if image and value.get("cardTitle"):
+            db.execute("INSERT INTO public_media VALUES ('settings','home-card',?)", (image.group(1),))
+
+
+def migrate_home_card(db):
+    settings = json.loads(db.execute("SELECT payload FROM metadata WHERE key='settings'").fetchone()[0])
+    featured_id = settings.get("featured", "")
+    row = db.execute("SELECT payload FROM entries WHERE collection='posts' AND id=? AND status='published'", (featured_id,)).fetchone()
+    post = json.loads(row[0]) if row else {}
+    for field, old_field in (("cardTitle", "title"), ("cardSummary", "summary"), ("cardImage", "cover"), ("cardImageAlt", "coverAlt")):
+        settings.setdefault(field, post.get(old_field, ""))
+    put_metadata(db, "settings", settings)
+    db.execute("PRAGMA user_version=2")
 
 
 def initialize_store():
     with database(write=True) as db:
-        if db.execute("PRAGMA user_version").fetchone()[0]:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version == 1:
+            migrate_home_card(db)
+        if version:
             return
         for statement in SCHEMA:
             db.execute(statement)
@@ -260,7 +276,7 @@ def initialize_store():
             db.execute("INSERT INTO stats VALUES (?,?,?)", (post_id, stats["views"], stats["day"]))
             for kind, key in (("like", "likes"), ("view", "visitors")):
                 db.executemany("INSERT OR IGNORE INTO reactions VALUES (?,?,?)", ((post_id, kind, visitor) for visitor in stats[key]))
-        db.execute("PRAGMA user_version=1")
+        migrate_home_card(db)
 
 
 def read_content(db, public=False):
