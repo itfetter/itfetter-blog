@@ -35,3 +35,5 @@ jobs:
           JS
       - name: Verify publish and recovery over HTTP
         run: python3 -B .github/tests/blog_http.py
+      - name: Verify mobile layout, keyboard search, and image preview in Chrome
+        run: node .github/tests/blog_browser.cjs
