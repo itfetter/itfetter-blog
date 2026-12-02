@@ -1,0 +1,107 @@
+"""Exercise the blog through its HTTP API with a temporary data directory."""
+
+import base64
+import datetime
+import http.cookiejar
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PASSWORD = "github-actions-isolated-preview"
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2nUAAAAASUVORK5CYII="
+)
+
+
+def verify(base, server):
+    reader = urllib.request.build_opener()
+    admin = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def request(path, data=None, *, client=reader, content_type="application/json", expected=200):
+        if isinstance(data, dict):
+            data = (json.dumps(data) if content_type == "application/json" else urllib.parse.urlencode(data)).encode()
+        req = urllib.request.Request(base + path, data, {"Content-Type": content_type})
+        try:
+            response = client.open(req, timeout=3)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            payload = response.read()
+            assert response.code == expected, (path, expected, response.code, payload[:300])
+            return payload
+
+    for _ in range(50):
+        try:
+            request("/")
+            break
+        except urllib.error.URLError:
+            assert server.poll() is None, "Preview exited before startup"
+            time.sleep(0.1)
+    else:
+        raise AssertionError("Preview did not start")
+
+    for path in ("/styles.css", "/markdown.js", "/content.js", "/admin"):
+        request(path)
+    request("/admin/content", expected=401)
+    form = "application/x-www-form-urlencoded"
+    request("/admin/login", {"username": "admin", "password": "wrong"}, client=admin, content_type=form, expected=401)
+    request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
+    contents = json.loads(request("/admin/content", client=admin))
+    request("/admin/media", b"ordinary text", client=admin, expected=415)
+    upload = json.loads(request("/admin/media", PNG, client=admin, content_type="image/png", expected=201))
+    image = upload["url"]
+    assert request("/admin" + image, client=admin) == PNG
+    request(image, expected=404)
+
+    item = {"title": "CI example post", "topic": next(iter(contents["topics"])), "status": "draft", "summary": ""}
+    change = {"collection": "posts", "id": "", "item": item}
+    request("/admin/content", {**change, "item": {**item, "status": "published", "body": ""}}, client=admin, expected=400)
+    item["body"] = "![Sample](" + image + ")"
+    beijing = datetime.timezone(datetime.timedelta(hours=8))
+
+    def schedule(minutes):
+        at = datetime.datetime.now(beijing) + datetime.timedelta(minutes=minutes)
+        return {**change, "action": "schedule", "scheduledAt": at.strftime("%Y-%m-%dT%H:%M")}
+
+    request("/admin/content", schedule(59), client=admin, expected=400)
+    plan = schedule(65)
+    saved = json.loads(request("/admin/content", plan, client=admin))
+    entry = saved["posts"][-1]
+    assert entry["scheduledAt"] == plan["scheduledAt"]
+    assert item["title"].encode() not in request("/content.js")
+    request(image, expected=404)
+    change["id"] = entry["id"]
+    request("/admin/content", {"collection": "posts", "id": entry["id"], "action": "cancel_schedule", "expectedSchedule": plan["scheduledAt"]}, client=admin)
+    item["status"] = "published"
+    request("/admin/content", change, client=admin)
+    assert item["title"].encode() in request("/content.js")
+    assert request(image) == PNG
+    request("/admin/content", {"collection": "posts", "id": entry["id"], "action": "withdraw"}, client=admin)
+    assert item["title"].encode() not in request("/content.js")
+    request(image, expected=404)
+    request("/admin/logout", {}, client=admin, content_type=form)
+    request("/admin/content", client=admin, expected=401)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="blog-ci-") as data:
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+        env = {**os.environ, "BLOG_DATA_DIR": data, "BLOG_PREVIEW_PASSWORD": PASSWORD}
+        with subprocess.Popen([sys.executable, "-B", "server.py", "--port", str(port)], cwd=ROOT, env=env) as server:
+            try:
+                verify(f"http://127.0.0.1:{port}", server)
+            finally:
+                server.terminate()
+        print("Public routes, session, image rejection and retry, draft isolation, and publication passed.")
