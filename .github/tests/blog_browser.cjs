@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
-const {mkdtemp, writeFile, rm} = require('node:fs/promises');
+const {mkdtemp, readFile, writeFile, rm} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {setTimeout: pause} = require('node:timers/promises');
@@ -10,7 +10,7 @@ const password = 'isolated-browser-test-only';
 const title = 'Cloud browser image test';
 
 async function until(label, check) {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 250; i++) {
     const result = await check();
     if (result) return result;
     await pause(100);
@@ -143,14 +143,24 @@ async function main() {
   });
   const chrome = spawn('google-chrome', [
     '--headless', '--no-sandbox', '--remote-debugging-address=127.0.0.1',
-    '--remote-debugging-port=18392', '--user-data-dir=' + path.join(directory, 'chrome'), 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'ignore']});
+    '--remote-debugging-port=0', '--user-data-dir=' + path.join(directory, 'chrome'), 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'inherit']});
   const exited = child => new Promise(resolve => child.once('close', resolve));
   const stopped = [exited(chrome), exited(server)];
   let socket;
   try {
     await until('blog server', () => endpoint(url));
-    const tabs = await until('Chrome', () => endpoint('http://127.0.0.1:18392/json/list', true));
+    const portFile = path.join(directory, 'chrome', 'DevToolsActivePort');
+    const debugPort = await until('Chrome debug port', async () => {
+      if (chrome.exitCode !== null) throw new Error('Chrome exited with code ' + chrome.exitCode);
+      try {
+        return (await readFile(portFile, 'utf8')).split('\n')[0];
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        return false;
+      }
+    });
+    const tabs = await until('Chrome tab', () => endpoint('http://127.0.0.1:' + debugPort + '/json/list', true));
     socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       socket.addEventListener('open', resolve, {once: true});
