@@ -104,7 +104,7 @@ async function verify(socket, invalidImage) {
   await navigate('/admin');
   await wait('login form', "!!document.querySelector('[name=password]')");
   await evaluate("document.querySelector('[name=username]').value='admin'; document.querySelector('[name=password]').value=" + JSON.stringify(password) + "; document.querySelector('[name=password]').form.requestSubmit()");
-  await wait('admin loaded', "!!document.querySelector('[data-view=posts]')");
+  await wait('admin loaded', "!!document.querySelector('#quick-post')");
   for (const section of ['notes', 'projects', 'posts']) {
     await click('[data-view=' + section + ']');
     await wait(section + ' list', "!!document.querySelector('#new-item')");
@@ -128,7 +128,8 @@ async function verify(socket, invalidImage) {
   const edit = '[data-edit="' + id + '"]';
   await wait('saved draft in reloaded list', '!!' + find(edit));
   await click(edit);
-  await wait('saved draft renders same uploaded image', loaded('#article-editor img'));
+  const savedImage = await evaluate("fetch('/admin/content').then(r=>r.json()).then(data=>data.posts.find(post=>post.id === " + JSON.stringify(id) + ").body.match(/\\/media\\/[^)]+/)[0])");
+  await wait('saved draft renders same uploaded image', loaded('#article-editor img[src="/admin' + savedImage + '"]'));
   console.log('Mobile editors, upload rejection and retry, decoded image preview, and persisted draft passed');
 }
 
