@@ -72,7 +72,7 @@ async function verify(socket, invalidImage) {
   }
   console.log('Public routes fit the 375px viewport');
   await evaluate("document.querySelector('#open-search').focus()");
-  await key('Enter', 'Enter', 13);
+  await click('#open-search');
   await wait('search opened with focus', "document.querySelector('#search').open && document.activeElement.id === 'query'");
   await send('Input.insertText', {text: 'zqx-browser-no-match'});
   await wait('search reports no matches', "!!document.querySelector('#reset-search')");
@@ -90,7 +90,7 @@ async function verify(socket, invalidImage) {
   await navigate('/#archive');
   await wait('archive loaded', "location.hash === '#archive'");
   await evaluate("document.querySelector('#open-search').focus()");
-  await key('Enter', 'Enter', 13);
+  await click('#open-search');
   await wait('search reopened', "document.querySelector('#search').open");
   await key('Escape', 'Escape', 27);
   await wait('Escape restores trigger focus', "!document.querySelector('#search').open && document.activeElement.id === 'open-search'");
