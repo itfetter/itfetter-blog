@@ -56,6 +56,16 @@ async function verify(socket, invalidImage) {
   const wait = (label, expression) => until(label, () => evaluate(expression));
   const find = selector => 'document.querySelector(' + JSON.stringify(selector) + ')';
   const click = selector => evaluate(find(selector) + '.click()');
+  async function clickEditorImage() {
+    const {x, y} = await evaluate(`(() => {
+      const image = document.querySelector('#article-editor img');
+      image.scrollIntoView({block: 'center', inline: 'nearest'});
+      const rect = image.getBoundingClientRect();
+      return {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};
+    })()`);
+    await send('Input.dispatchMouseEvent', {type: 'mousePressed', x, y, button: 'left', clickCount: 1});
+    await send('Input.dispatchMouseEvent', {type: 'mouseReleased', x, y, button: 'left', clickCount: 1});
+  }
   const navigate = target => send('Page.navigate', {url: url + target});
   async function key(key, code, windowsVirtualKeyCode) {
     for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', {type, key, code, windowsVirtualKeyCode});
@@ -134,7 +144,7 @@ async function verify(socket, invalidImage) {
   const loaded = selector => "Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")).some(image => image.complete && image.naturalWidth > 0)";
   const allLoaded = (selector, count) => "(() => { const imgs = Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")); return imgs.length === " + count + " && imgs.every(image => image.complete && image.naturalWidth > 0); })()";
   await wait('uploaded image renders in visual editor', loaded('#article-editor img'));
-  await click('#article-editor img');
+  await clickEditorImage();
   await wait('clicked image gets selection frame and toolbar', "document.querySelector('#article-editor img.is-selected-image') && !document.querySelector('#article-editor .image-toolbar').hidden");
   await hasWidth('article image selected');
   await click('#article-editor [data-image-action=alt]');
@@ -170,7 +180,7 @@ async function verify(socket, invalidImage) {
   await click('#article-editor [data-upload-retry]');
   await wait('permanent invalid retry finishes', "!document.querySelector('#article-editor [data-upload-retry]').hasAttribute('aria-disabled') && document.querySelector('#article-editor [data-editor-status]').dataset.state === 'error'");
   assert.equal(await evaluate("document.querySelectorAll('#article-editor img').length"), 1, 'retrying failed file must not duplicate already inserted image');
-  await click('#article-editor img');
+  await clickEditorImage();
   await wait('partial upload image selected', "!!document.querySelector('#article-editor img.is-selected-image') && !document.querySelector('#article-editor .image-toolbar').hidden");
   await click('#article-editor [data-image-action=delete]');
   await wait('selected image deleted via toolbar', "document.querySelectorAll('#article-editor img').length === 0");
