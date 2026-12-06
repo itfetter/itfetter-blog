@@ -69,13 +69,14 @@
   }
 
   async function uploadImage(file) {
-    if (!file.size || file.size > 8 * 1024 * 1024) throw new Error('每张图片最大 8 MB。');
+    if (!file.size) throw new Error('图片文件为空，请选择有效图片。');
+    if (file.size > 8 * 1024 * 1024) throw new Error('每张图片最大 8 MB。');
     const response = await fetch('/admin/media',{method:'POST',body:file}).catch(() => {
       throw new Error('连接失败，请重试。');
     });
     if (response.status === 413) throw new Error('图片超过上传大小限制。');
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || '图片上传失败，请重试。');
+    if (!response.ok || !result.url) throw new Error(result.error || '图片上传失败，请重试。');
     return result.url;
   }
 
@@ -790,13 +791,26 @@
       try { legacy = localStorage.getItem('itfetter-draft') || ''; } catch {}
     }
     root.innerHTML = `<div class="editor-toolbar"><div class="editor-modes" role="group" aria-label="正文编辑模式"><button type="button" data-mode="document">文档编辑</button><button type="button" data-mode="source">Markdown</button><button type="button" data-mode="preview">预览</button></div><div class="admin-export"><button type="button" class="secondary" data-image-upload>插入图片</button><input type="file" accept="${imageFormats}" multiple hidden data-image-file><button type="button" class="secondary" data-export>导出 .md</button></div></div>
-      <div class="admin-action-status editor-upload-status" data-editor-status role="status"></div>
+      <div class="editor-upload-feedback" data-upload-feedback>
+        <div class="editor-upload-head">
+          <div class="admin-action-status editor-upload-status" data-editor-status role="status" aria-live="polite"></div>
+          <div class="editor-upload-actions" data-upload-actions hidden>
+            <button type="button" class="secondary" data-upload-retry hidden>重试失败项</button>
+            <button type="button" class="editor-upload-dismiss" data-upload-dismiss hidden>收起提示</button>
+          </div>
+        </div>
+        <ul class="editor-upload-list" data-upload-list aria-label="图片上传结果" hidden></ul>
+      </div>
       ${legacy ? '<button type="button" class="secondary" data-restore>带入原浏览器草稿</button>' : ''}<div id="article-canvas"></div>`;
     const canvas = root.querySelector('#article-canvas');
     const exportButton = root.querySelector('[data-export]');
     const imageButton = root.querySelector('[data-image-upload]');
     const imagePicker = root.querySelector('[data-image-file]');
     const editorStatus = root.querySelector('[data-editor-status]');
+    const uploadActions = root.querySelector('[data-upload-actions]');
+    const retryButton = root.querySelector('[data-upload-retry]');
+    const dismissUploadButton = root.querySelector('[data-upload-dismiss]');
+    const uploadList = root.querySelector('[data-upload-list]');
     const typeButtons = Object.entries(types).map(([type,label]) => `<button type="button" data-type="${type}" aria-label="${label}" title="${label}">${blockIcon(type)}</button>`).join('');
     let documentEditor = null;
     let menu = null;
@@ -811,6 +825,8 @@
     let menuBlock = null;
     let hoverOpened = false;
     let uploading = false;
+    let uploadBatch = [];
+    let uploadRun = null;
 
     function positionBlockOptions() {
       const handle = menu.querySelector('summary').getBoundingClientRect();
@@ -1130,7 +1146,7 @@
     function paint() {
       root.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
       exportButton.disabled = !markdown.trim();
-      imageButton.disabled = mode === 'preview' || uploading;
+      syncUploadControls();
       documentEditor = null;
       menuBlock = null;
       activeTable = null;
@@ -1534,74 +1550,233 @@
       placeCursor(documentEditor.children[before.length + blocks.length - 1],false);
     }
 
-    async function insertImages(files) {
-      if (!files.length || mode === 'preview') return;
+    function syncUploadControls() {
+      const previewMode = mode === 'preview';
+      const failedCount = uploadBatch.filter(item => item.status === 'error' && !item.inserted).length;
+      const retrying = uploading && Boolean(uploadRun?.retry);
+      imageButton.disabled = previewMode;
+      if (!previewMode && uploading) {
+        imageButton.setAttribute('aria-disabled','true');
+        imageButton.setAttribute('aria-busy','true');
+        imageButton.textContent = '上传中…';
+      } else {
+        imageButton.removeAttribute('aria-disabled');
+        imageButton.removeAttribute('aria-busy');
+        imageButton.textContent = '插入图片';
+      }
+      retryButton.hidden = !retrying && !failedCount;
+      retryButton.disabled = previewMode;
+      retryButton.title = previewMode && failedCount ? '切换到文档编辑或 Markdown 模式后可重试' : '';
+      if (!previewMode && retrying) {
+        retryButton.setAttribute('aria-disabled','true');
+        retryButton.setAttribute('aria-busy','true');
+        retryButton.textContent = '正在重试…';
+      } else {
+        retryButton.removeAttribute('aria-disabled');
+        retryButton.removeAttribute('aria-busy');
+        retryButton.textContent = failedCount > 1 ? `重试失败项（${failedCount}）` : '重试失败项';
+      }
+      dismissUploadButton.hidden = uploading || !uploadBatch.length;
+      uploadActions.hidden = retryButton.hidden && dismissUploadButton.hidden;
+    }
+
+    function renderUploadList() {
+      uploadList.hidden = !uploadBatch.length;
+      uploadList.innerHTML = uploadBatch.map(item => {
+        const detail = item.status === 'uploading' ? '上传中…' :
+          item.status === 'uploaded' ? '已上传，待插入' :
+          item.status === 'success' ? '已插入' :
+          `失败：${item.error}`;
+        return `<li class="editor-upload-item" data-upload-state="${item.status}"><span class="editor-upload-name">${escape(item.name)}</span><span class="editor-upload-detail">${escape(detail)}</span></li>`;
+      }).join('');
+      syncUploadControls();
+    }
+
+    function showUploadingStatus() {
+      if (!uploadRun) return;
+      const {retry, total, completed, duplicateNotice} = uploadRun;
+      const progress = total > 1 ? `（已完成 ${completed} / ${total}）` : '';
+      const base = retry ? `正在重试失败图片${progress}` : `正在上传图片${progress}`;
+      showStatus(editorStatus, duplicateNotice ? `${base}，请等待当前上传完成后再操作。` : `${base}…`, 'pending');
+    }
+
+    function makeBatchItems(files) {
+      const seen = new Map();
+      return files.map((file, index) => {
+        const rawName = file.name?.trim() || `粘贴图片 ${index + 1}`;
+        const count = (seen.get(rawName) || 0) + 1;
+        seen.set(rawName, count);
+        return {
+          file,
+          name: count === 1 ? rawName : `${rawName} (${count})`,
+          status: 'uploading',
+          url: '',
+          inserted: false,
+          error: ''
+        };
+      });
+    }
+
+    function insertImageBlocks(blocks, target, range, sourceValue, sourceSelection) {
+      if (!blocks.length) return;
+      if (!target?.isConnected) {
+        const insertedMarkdown = markdownSource(blocks);
+        markdown = markdown.trimEnd() ? `${markdown.trimEnd()}\n\n${insertedMarkdown}` : insertedMarkdown;
+        savedDocument = null;
+        onEdit();
+        paint();
+        return;
+      }
+      if (sourceSelection) {
+        const [start,end] = target.value === sourceValue ? sourceSelection : [target.selectionStart,target.selectionEnd];
+        target.setRangeText(`\n\n${markdownSource(blocks)}\n\n`,start,end,'end');
+        target.dispatchEvent(new Event('input',{bubbles:true}));
+        return;
+      }
+      applyEdit(() => {
+        const block = blockAt(range?.startContainer);
+        if (!range || !documentEditor.contains(range.commonAncestorContainer) || block?.matches('pre,.code-panel,.table-scroll,table')) {
+          const next = block?.nextElementSibling;
+          (block || documentEditor).insertAdjacentHTML(block ? 'afterend' : 'beforeend',renderMarkdown(blocks) + (next ? '' : '<p><br></p>'));
+          placeCursor(next || documentEditor.lastElementChild);
+          return;
+        }
+        insertBlocks(blocks,range);
+        const selection = window.getSelection();
+        const inserted = blockAt(selection.anchorNode);
+        if (!inserted?.matches('p') || !inserted.querySelector('img')) return;
+        let next = inserted.nextElementSibling;
+        if (!next) {
+          inserted.insertAdjacentHTML('afterend','<p><br></p>');
+          next = inserted.nextElementSibling;
+        }
+        placeCursor(next);
+      });
+    }
+
+    async function runUpload(items, {retry = false} = {}) {
+      if (!items.length || mode === 'preview') return;
       if (uploading) {
-        showStatus(editorStatus,'请等当前图片上传完成。','pending');
+        if (uploadRun) uploadRun.duplicateNotice = true;
+        showUploadingStatus();
         return;
       }
       const target = documentEditor || canvas.querySelector('textarea');
       const range = activeRange?.cloneRange();
       const sourceValue = documentEditor ? null : target.value;
       const sourceSelection = documentEditor ? null : [target.selectionStart,target.selectionEnd];
-      uploading = imageButton.disabled = true;
-      showStatus(editorStatus,'正在上传图片…','pending');
+      items.forEach(item => {
+        item.status = 'uploading';
+        item.error = '';
+      });
+      uploading = true;
+      uploadRun = {retry, total: items.length, completed: 0, duplicateNotice: false};
+      showUploadingStatus();
+      renderUploadList();
       try {
-        const uploads = await Promise.allSettled(files.map(uploadImage));
+        await Promise.allSettled(items.map(async item => {
+          try {
+            const url = await uploadImage(item.file);
+            if (signal.aborted) return;
+            item.url = url;
+            item.status = 'uploaded';
+          } catch (error) {
+            if (signal.aborted) return;
+            item.status = 'error';
+            item.error = error.message || '图片上传失败，请重试。';
+          } finally {
+            if (!signal.aborted && uploadRun) {
+              uploadRun.completed += 1;
+              showUploadingStatus();
+              renderUploadList();
+            }
+          }
+        }));
         if (signal.aborted) return;
-        if (!target.isConnected) {
-          showStatus(editorStatus,'编辑模式已切换，请重新插入图片。','error');
-          return;
-        }
-        const blocks = uploads.filter(upload => upload.status === 'fulfilled')
-          .map(({value}) => ({type:'p',text:`![正文图片](${value})`}));
-        const failure = uploads.find(upload => upload.status === 'rejected');
-        if (blocks.length && sourceSelection) {
-          const [start,end] = target.value === sourceValue ? sourceSelection : [target.selectionStart,target.selectionEnd];
-          target.setRangeText(`\n\n${markdownSource(blocks)}\n\n`,start,end,'end');
-          target.dispatchEvent(new Event('input',{bubbles:true}));
-        } else if (blocks.length) {
-          applyEdit(() => {
-            const block = blockAt(range?.startContainer);
-            if (!range || !documentEditor.contains(range.commonAncestorContainer) || block?.matches('pre,.code-panel,.table-scroll,table')) {
-              const next = block?.nextElementSibling;
-              (block || documentEditor).insertAdjacentHTML(block ? 'afterend' : 'beforeend',renderMarkdown(blocks) + (next ? '' : '<p><br></p>'));
-              placeCursor(next || documentEditor.lastElementChild);
-              return;
-            } else {
-              insertBlocks(blocks,range);
-            }
-            const selection = window.getSelection();
-            const inserted = blockAt(selection.anchorNode);
-            if (!inserted?.matches('p') || !inserted.querySelector('img')) return;
-            let next = inserted.nextElementSibling;
-            if (!next) {
-              inserted.insertAdjacentHTML('afterend','<p><br></p>');
-              next = inserted.nextElementSibling;
-            }
-            placeCursor(next);
+        const ready = items.filter(item => item.status === 'uploaded' && !item.inserted && item.url);
+        const blocks = ready.map(item => ({type:'p',text:`![正文图片](${item.url})`}));
+        if (blocks.length) {
+          insertImageBlocks(blocks,target,range,sourceValue,sourceSelection);
+          ready.forEach(item => {
+            item.inserted = true;
+            item.status = 'success';
           });
         }
-        const count = blocks.length;
-        showStatus(editorStatus,failure
-          ? `${count ? `已插入 ${count} 张。 ` : ''}${failure.reason.message}`
-          : `已插入 ${count} 张图片。`,failure ? 'error' : 'success');
+        const failed = uploadBatch.filter(item => item.status === 'error' && !item.inserted);
+        const totalInserted = uploadBatch.filter(item => item.inserted).length;
+        const newlyInserted = ready.length;
+        let message;
+        if (failed.length) {
+          message = totalInserted
+            ? `${retry && newlyInserted ? `重试成功 ${newlyInserted} 张，` : ''}已插入 ${totalInserted} 张，${failed.length} 张失败（${failed[0].error}）。`
+            : `${failed.length > 1 ? `${failed.length} 张图片上传失败：` : ''}${failed[0].error}`;
+        } else {
+          message = retry
+            ? `已重试插入 ${newlyInserted} 张，共 ${totalInserted} 张图片全部插入成功。`
+            : `已插入 ${totalInserted} 张图片。`;
+        }
+        showStatus(editorStatus,message,failed.length ? 'error' : 'success');
       } finally {
         uploading = false;
-        imageButton.disabled = mode === 'preview';
+        uploadRun = null;
+        if (!signal.aborted) renderUploadList();
       }
     }
 
-    imageButton.onclick = () => imagePicker.click();
+    function insertImages(files) {
+      if (!files.length || mode === 'preview') return;
+      if (uploading) {
+        if (uploadRun) uploadRun.duplicateNotice = true;
+        showUploadingStatus();
+        return;
+      }
+      uploadBatch = makeBatchItems(files);
+      return runUpload(uploadBatch, {retry: false});
+    }
+
+    function retryFailedImages() {
+      if (mode === 'preview') return;
+      if (uploading) {
+        if (uploadRun) uploadRun.duplicateNotice = true;
+        showUploadingStatus();
+        return;
+      }
+      const failed = uploadBatch.filter(item => item.status === 'error' && !item.inserted);
+      return runUpload(failed, {retry: true});
+    }
+
+    imageButton.onclick = () => {
+      if (mode === 'preview') return;
+      if (uploading) {
+        if (uploadRun) uploadRun.duplicateNotice = true;
+        showUploadingStatus();
+        return;
+      }
+      imagePicker.click();
+    };
     imagePicker.onchange = () => {
       const files = [...imagePicker.files];
       imagePicker.value = '';
       insertImages(files);
     };
+    retryButton.onclick = () => retryFailedImages();
+    dismissUploadButton.onclick = () => {
+      if (uploading) return;
+      uploadBatch = [];
+      showStatus(editorStatus,'','idle');
+      renderUploadList();
+      imageButton.focus();
+    };
 
     canvas.addEventListener('paste', event => {
       if (mode !== 'preview') {
-        const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
+        let files = [...(event.clipboardData?.files || [])].filter(file => file.type.startsWith('image/'));
+        if (!files.length && event.clipboardData?.items) {
+          files = [...event.clipboardData.items]
+            .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+            .map(item => item.getAsFile())
+            .filter(Boolean);
+        }
         if (files.length) {
           event.preventDefault();
           if (documentEditor) trackSelection(false);
