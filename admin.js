@@ -816,6 +816,8 @@
     let menu = null;
     let menuOptions = null;
     let selectionToolbar = null;
+    let imageToolbar = null;
+    let selectedImage = null;
     let colorPalette = null;
     let tablePicker = null;
     let tableTools = null;
@@ -947,13 +949,69 @@
       }
     }
 
+    function positionImageToolbar() {
+      if (!selectedImage || !selectedImage.isConnected || !documentEditor?.contains(selectedImage)) {
+        selectImage(null);
+        return;
+      }
+      const bounds = selectedImage.getBoundingClientRect();
+      const topEdge = editorNav.getBoundingClientRect().bottom + 8;
+      const bottomEdge = window.innerHeight - 8;
+      if (!bounds.width || !bounds.height || bounds.bottom < topEdge || bounds.top >= bottomEdge) {
+        imageToolbar.hidden = true;
+        return;
+      }
+      imageToolbar.hidden = false;
+      const {width,height} = imageToolbar.getBoundingClientRect();
+      const right = document.documentElement.clientWidth - width - 8;
+      const above = bounds.top - height - 8;
+      const below = bounds.bottom + 8;
+      const top = above >= topEdge ? above : below + height <= bottomEdge ? below : Math.max(topEdge,bounds.top + 8);
+      imageToolbar.style.left = `${Math.max(8,Math.min(bounds.left,right))}px`;
+      imageToolbar.style.top = `${Math.max(topEdge,Math.min(top,bottomEdge - height))}px`;
+    }
+
+    function selectImage(img) {
+      if (selectedImage && selectedImage !== img) selectedImage.classList.remove('is-selected-image');
+      selectedImage = img?.isConnected && documentEditor?.contains(img) ? img : null;
+      if (!imageToolbar) return;
+      const actions = imageToolbar.querySelector('[data-image-actions]');
+      const altEditor = imageToolbar.querySelector('[data-image-alt-editor]');
+      if (!selectedImage) {
+        actions.hidden = false;
+        altEditor.hidden = true;
+        imageToolbar.hidden = true;
+        return;
+      }
+      selectedImage.classList.add('is-selected-image');
+      selectionToolbar.hidden = true;
+      showColorPalette(false);
+      hoverOpened = false;
+      menu.open = false;
+      closeTableMenu();
+      const meta = imageToolbar.querySelector('[data-image-meta]');
+      meta.textContent = selectedImage.naturalWidth && selectedImage.naturalHeight ?
+        `${selectedImage.naturalWidth} × ${selectedImage.naturalHeight}` : '图片';
+      actions.hidden = false;
+      altEditor.hidden = true;
+      if (!documentEditor.contains(document.activeElement)) documentEditor.focus({preventScroll:true});
+      positionImageToolbar();
+    }
+
     document.addEventListener('selectionchange', () => {
-      if (!documentEditor || selectionToolbar.contains(document.activeElement)) return;
+      if (!documentEditor || selectionToolbar.contains(document.activeElement) || imageToolbar?.contains(document.activeElement)) return;
       const selection = window.getSelection();
       if (documentEditor.contains(selection.anchorNode) && documentEditor.contains(selection.focusNode)) {
+        if (selectedImage) {
+          const anchorBlock = blockAt(selection.anchorNode);
+          if (selection.toString().trim() || (anchorBlock && !anchorBlock.contains(selectedImage))) {
+            selectImage(null);
+          }
+        }
         trackSelection();
         positionSelectionToolbar();
       } else {
+        selectImage(null);
         selectionToolbar.hidden = true;
         showColorPalette(false);
       }
@@ -962,6 +1020,7 @@
       if (!documentEditor) return;
       if (menu.open) positionBlockOptions();
       if (!selectionToolbar.hidden) positionSelectionToolbar();
+      if (selectedImage) positionImageToolbar();
       if (activeTable) positionTableTools(activeTable);
     }
     window.addEventListener('scroll',positionOverlays,{signal,passive:true});
@@ -1074,8 +1133,8 @@
     function snapshot() {
       trackSelection(false);
       const content = documentEditor.cloneNode(true);
-      content.querySelectorAll('.block-menu-target,[class=""]').forEach(node => {
-        node.classList.remove('block-menu-target');
+      content.querySelectorAll('.block-menu-target,.is-selected-image,[class=""]').forEach(node => {
+        node.classList.remove('block-menu-target','is-selected-image');
         if (!node.className) node.removeAttribute('class');
       });
       const point = (node, offset) => {
@@ -1110,6 +1169,7 @@
     }
 
     function restoreSnapshot(state) {
+      selectImage(null);
       hoverOpened = false;
       menu.open = false;
       positionMenu(null);
@@ -1149,6 +1209,8 @@
       syncUploadControls();
       documentEditor = null;
       menuBlock = null;
+      selectedImage = null;
+      imageToolbar = null;
       activeTable = null;
       tableTarget = null;
       hoverOpened = false;
@@ -1192,6 +1254,23 @@
           </div>`);
         colorPalette = selectionToolbar.querySelector('.color-palette');
         documentEditor.after(selectionToolbar);
+        imageToolbar = document.createElement('div');
+        imageToolbar.className = 'image-toolbar';
+        imageToolbar.hidden = true;
+        imageToolbar.setAttribute('role','group');
+        imageToolbar.setAttribute('aria-label','图片操作');
+        imageToolbar.innerHTML = `<span class="image-toolbar-meta mono" data-image-meta></span>
+          <div class="image-toolbar-actions" data-image-actions>
+            <button type="button" data-image-action="alt">替代文字</button>
+            <button type="button" data-image-action="below">下方换行</button>
+            <button type="button" class="image-toolbar-danger" data-image-action="delete">删除图片</button>
+          </div>
+          <div class="image-alt-editor" data-image-alt-editor hidden>
+            <input type="text" maxlength="150" placeholder="输入图片说明（alt）" aria-label="图片替代文字" data-image-alt-input>
+            <button type="button" data-image-action="save-alt">确定</button>
+            <button type="button" data-image-action="cancel-alt">取消</button>
+          </div>`;
+        selectionToolbar.after(imageToolbar);
         menu.addEventListener('toggle', event => {
           if (event.currentTarget !== menu) return;
           menuBlock?.classList.toggle('block-menu-target',menu.open);
@@ -1378,12 +1457,77 @@
         }
         return;
       }
+      if (documentEditor?.contains(event.target) && event.target.matches('img.article-image')) {
+        event.preventDefault();
+        selectImage(event.target);
+        positionMenu(blockAt(event.target));
+        return;
+      }
       const button = event.target.closest('button');
+      if (selectedImage && !imageToolbar?.contains(event.target)) selectImage(null);
       if (!button) {
         if (documentEditor?.contains(event.target)) {
           hoverOpened = false;
           menu.open = false;
           trackSelection();
+        }
+        return;
+      }
+      if (button.dataset.imageAction && selectedImage) {
+        const action = button.dataset.imageAction;
+        const actions = imageToolbar.querySelector('[data-image-actions]');
+        const altEditor = imageToolbar.querySelector('[data-image-alt-editor]');
+        const altInput = imageToolbar.querySelector('[data-image-alt-input]');
+        if (action === 'alt') {
+          actions.hidden = true;
+          altEditor.hidden = false;
+          altInput.value = selectedImage.alt === '正文图片' ? '' : selectedImage.alt;
+          positionImageToolbar();
+          altInput.focus();
+          altInput.select();
+        } else if (action === 'cancel-alt') {
+          altEditor.hidden = true;
+          actions.hidden = false;
+          positionImageToolbar();
+          imageToolbar.querySelector('[data-image-action=alt]').focus();
+        } else if (action === 'save-alt') {
+          const nextAlt = altInput.value.trim() || '正文图片';
+          applyEdit(() => { selectedImage.alt = nextAlt; });
+          altEditor.hidden = true;
+          actions.hidden = false;
+          positionImageToolbar();
+          imageToolbar.querySelector('[data-image-action=alt]').focus();
+        } else if (action === 'below') {
+          const block = blockAt(selectedImage) || selectedImage.closest('p,div') || documentEditor.lastElementChild;
+          selectImage(null);
+          const next = block?.nextElementSibling;
+          if (next?.matches('p') && !next.querySelector('img')) {
+            placeCursor(next,true);
+          } else {
+            applyEdit(() => {
+              const paragraph = document.createElement('p');
+              paragraph.append(document.createElement('br'));
+              (block || documentEditor).insertAdjacentElement(block ? 'afterend' : 'beforeend',paragraph);
+              placeCursor(paragraph,true);
+            });
+          }
+        } else if (action === 'delete') {
+          const img = selectedImage;
+          const block = blockAt(img);
+          selectImage(null);
+          applyEdit(() => {
+            const parent = img.parentElement;
+            img.remove();
+            if (parent && parent !== documentEditor && !parent.textContent.trim() && !parent.querySelector('img,table,pre')) {
+              const next = parent.nextElementSibling;
+              const previous = parent.previousElementSibling;
+              parent.remove();
+              if (!documentEditor.children.length) documentEditor.innerHTML = '<p><br></p>';
+              placeCursor(next || previous || documentEditor.firstElementChild,Boolean(next));
+            } else {
+              placeCursor(block || documentEditor.firstElementChild,false);
+            }
+          });
         }
         return;
       }
@@ -1833,6 +1977,7 @@
     });
     canvas.addEventListener('mousedown', event => {
       if ((menu?.contains(event.target) || selectionToolbar?.contains(event.target) ||
+           (imageToolbar?.contains(event.target) && !event.target.matches('input')) ||
            tableTools?.contains(event.target) || tableMenu?.contains(event.target)) && event.button === 0) {
         trackSelection(false);
         // Keep the browser's text selection while the pointer operates either toolbar.
@@ -1841,6 +1986,7 @@
     });
     document.addEventListener('pointerdown',event => {
       if (tableTarget && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) closeTableMenu();
+      if (selectedImage && !selectedImage.contains(event.target) && !imageToolbar?.contains(event.target)) selectImage(null);
     },{signal});
     for (const eventType of ['focusin','keyup','pointerup']) {
       canvas.addEventListener(eventType, event => {
@@ -1849,7 +1995,52 @@
     }
     root.addEventListener('keydown', event => {
       if (event.isComposing || !documentEditor) return;
+      if (event.target.matches?.('[data-image-alt-input]')) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          imageToolbar.querySelector('[data-image-action=save-alt]').click();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          imageToolbar.querySelector('[data-image-action=cancel-alt]').click();
+        }
+        return;
+      }
       const key = event.key.toLowerCase();
+      const undo = key === 'z' && !event.shiftKey;
+      const redo = key === 'y' || (key === 'z' && event.shiftKey);
+      if ((event.ctrlKey || event.metaKey) && (undo || redo)) {
+        event.preventDefault();
+        stepHistory(undo);
+        return;
+      }
+      if (selectedImage) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          const block = blockAt(selectedImage);
+          selectImage(null);
+          if (block) placeCursor(block,false);
+          return;
+        }
+        if (event.key === 'Backspace' || event.key === 'Delete') {
+          event.preventDefault();
+          imageToolbar.querySelector('[data-image-action=delete]').click();
+          return;
+        }
+        if (event.key === 'Enter' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          imageToolbar.querySelector('[data-image-action=below]').click();
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          const block = blockAt(selectedImage);
+          const previous = block?.previousElementSibling;
+          selectImage(null);
+          if (previous) placeCursor(previous,false);
+          else if (block) placeCursor(block,true);
+          return;
+        }
+      }
       const tile = event.target.closest('[data-rows]');
       const gridMovement = {arrowup:[-1,0],arrowdown:[1,0],arrowleft:[0,-1],arrowright:[0,1]}[key];
       if (tile && gridMovement) {
@@ -1877,12 +2068,7 @@
           return;
         }
       }
-      const undo = key === 'z' && !event.shiftKey;
-      const redo = key === 'y' || (key === 'z' && event.shiftKey);
-      if ((event.ctrlKey || event.metaKey) && (undo || redo)) {
-        event.preventDefault();
-        stepHistory(undo);
-      } else if (event.key === '/' && documentEditor.contains(event.target)) {
+      if (event.key === '/' && documentEditor.contains(event.target)) {
         trackSelection();
         const block = blockAt(activeRange?.startContainer);
         if (activeRange?.collapsed && !(block || documentEditor).textContent.trim()) {
