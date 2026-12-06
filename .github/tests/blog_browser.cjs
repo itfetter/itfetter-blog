@@ -8,6 +8,8 @@ const {setTimeout: pause} = require('node:timers/promises');
 const url = 'http://127.0.0.1:18391';
 const password = 'isolated-browser-test-only';
 const title = 'Cloud browser image test';
+const pythonBin = process.env.BLOG_PYTHON || 'python3';
+const chromeBin = process.env.BLOG_CHROME || 'google-chrome';
 
 async function until(label, check) {
   for (let i = 0; i < 250; i++) {
@@ -21,7 +23,11 @@ async function until(label, check) {
 async function endpoint(address, json = false) {
   let response;
   try { response = await fetch(address); } catch { return false; }
-  return response.ok && (json ? await response.json() : true);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    return false;
+  }
+  return json ? await response.json() : (await response.arrayBuffer(), true);
 }
 
 async function verify(socket, invalidImage) {
@@ -58,11 +64,19 @@ async function verify(socket, invalidImage) {
     const sizes = await evaluate('[innerWidth, document.documentElement.scrollWidth]');
     assert.deepEqual(sizes, [375, 375], label);
   }
-  async function chooseFile(file) {
+  async function chooseFiles(files, rootSelector = '#article-editor') {
     const {root} = await send('DOM.getDocument');
-    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: '#article-editor [data-image-file]'});
+    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: rootSelector + ' [data-image-file]'});
     assert.ok(nodeId);
-    await send('DOM.setFileInputFiles', {nodeId, files: [file]});
+    await send('DOM.setFileInputFiles', {nodeId, files: Array.isArray(files) ? files : [files]});
+  }
+  async function leaveEditorToView(section) {
+    await click('[data-view=' + section + ']');
+    await wait(section + ' list or leave dialog', "!!document.querySelector('#new-item') || document.querySelector('#admin-confirm')?.open");
+    if (await evaluate("!!document.querySelector('#admin-confirm')?.open")) {
+      await click('#admin-confirm [value=confirm]');
+    }
+    await wait(section + ' list', "!!document.querySelector('#new-item')");
   }
   await send('Emulation.setDeviceMetricsOverride', {width: 375, height: 800, deviceScaleFactor: 1, mobile: true});
   for (const route of ['home', 'archive', 'notes', 'projects', 'about']) {
@@ -114,10 +128,11 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
-  await chooseFile(invalidImage);
+  await chooseFiles(invalidImage);
   await wait('upload failure appears in editor', "document.querySelector('[data-editor-status]').dataset.state === 'error'");
-  await chooseFile(path.resolve('assets/markdown-preview.jpg'));
+  await chooseFiles(path.resolve('assets/markdown-preview.jpg'));
   const loaded = selector => "Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")).some(image => image.complete && image.naturalWidth > 0)";
+  const allLoaded = (selector, count) => "(() => { const imgs = Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")); return imgs.length === " + count + " && imgs.every(image => image.complete && image.naturalWidth > 0); })()";
   await wait('uploaded image renders in visual editor', loaded('#article-editor img'));
   await click('#article-editor [data-mode=preview]');
   await wait('uploaded image renders in preview', loaded('#article-editor .editor-preview img'));
@@ -131,17 +146,122 @@ async function verify(socket, invalidImage) {
   const savedImage = await evaluate("fetch('/admin/content').then(r=>r.json()).then(data=>data.posts.find(post=>post.id === " + JSON.stringify(id) + ").body.match(/\\/media\\/[^)]+/)[0])");
   await wait('saved draft renders same uploaded image', loaded('#article-editor img[src="/admin' + savedImage + '"]'));
   console.log('Mobile editors, upload rejection and retry, decoded image preview, and persisted draft passed');
+
+  await leaveEditorToView('posts');
+  await click('#new-item');
+  await wait('partial failure post editor', "!!document.querySelector('#article-editor [data-image-upload]')");
+  await chooseFiles([path.resolve('assets/markdown-preview.jpg'), invalidImage]);
+  await wait('partial upload failure settles', "document.querySelector('#article-editor [data-editor-status]').dataset.state === 'error' && !document.querySelector('#article-editor [data-image-upload]').hasAttribute('aria-disabled')");
+  assert.equal(await evaluate("document.querySelectorAll('#article-editor [data-upload-list] [data-upload-state=success]').length"), 1);
+  assert.equal(await evaluate("document.querySelectorAll('#article-editor [data-upload-list] [data-upload-state=error]').length"), 1);
+  assert.equal(await evaluate("document.querySelector('#article-editor [data-upload-retry]').hidden"), false);
+  await wait('partial upload inserted image decodes', allLoaded('#article-editor img', 1));
+  await hasWidth('article partial failure');
+  await click('#article-editor [data-upload-retry]');
+  await wait('permanent invalid retry finishes', "!document.querySelector('#article-editor [data-upload-retry]').hasAttribute('aria-disabled') && document.querySelector('#article-editor [data-editor-status]').dataset.state === 'error'");
+  assert.equal(await evaluate("document.querySelectorAll('#article-editor img').length"), 1, 'retrying failed file must not duplicate already inserted image');
+
+  await leaveEditorToView('posts');
+  await click('#new-item');
+  await wait('retry recovery post editor', "!!document.querySelector('#article-editor [data-image-upload]')");
+  await evaluate(`(() => {
+    const originalFetch = window.fetch.bind(window);
+    let mediaCall = 0;
+    let releaseFirst;
+    const firstGate = new Promise(resolve => { releaseFirst = resolve; });
+    window.__uploadTest = {
+      mediaRequests: 0,
+      releaseFirst: () => releaseFirst(),
+      restore: () => { window.fetch = originalFetch; delete window.__uploadTest; }
+    };
+    window.fetch = async (input, init) => {
+      const target = typeof input === 'string' ? input : input?.url || '';
+      if (target === '/admin/media' && init?.method === 'POST') {
+        window.__uploadTest.mediaRequests += 1;
+        mediaCall += 1;
+        if (mediaCall === 1) {
+          await firstGate;
+          return originalFetch(input, init);
+        }
+        if (mediaCall === 2) {
+          throw new TypeError('Failed to fetch');
+        }
+      }
+      return originalFetch(input, init);
+    };
+  })()`);
+  try {
+    await chooseFiles([path.resolve('assets/markdown-preview.jpg'), path.resolve('assets/ai-workflow.jpg')]);
+    await wait('upload shows pending state', "document.querySelector('#article-editor [data-editor-status]').dataset.state === 'pending' && document.querySelector('#article-editor [data-image-upload]').getAttribute('aria-disabled') === 'true'");
+    await hasWidth('article uploading');
+    await click('#article-editor [data-image-upload]');
+    await wait('duplicate upload action gives feedback', "document.querySelector('#article-editor [data-editor-status]').textContent.includes('请等待')");
+    assert.equal(await evaluate('window.__uploadTest.mediaRequests'), 2, 'duplicate click during upload must not start new requests');
+    await evaluate('window.__uploadTest.releaseFirst()');
+    await wait('transient partial failure settles', "document.querySelector('#article-editor [data-editor-status]').dataset.state === 'error' && !document.querySelector('#article-editor [data-image-upload]').hasAttribute('aria-disabled')");
+    await wait('first image decodes before retry', allLoaded('#article-editor img', 1));
+    assert.equal(await evaluate("document.querySelectorAll('#article-editor [data-upload-list] [data-upload-state=success]').length"), 1);
+    assert.equal(await evaluate("document.querySelectorAll('#article-editor [data-upload-list] [data-upload-state=error]').length"), 1);
+    await evaluate('window.__uploadTest.mediaRequests = 0');
+    await click('#article-editor [data-upload-retry]');
+    await wait('retry succeeds for failed file only', "document.querySelector('#article-editor [data-editor-status]').dataset.state === 'success'");
+    assert.equal(await evaluate('window.__uploadTest.mediaRequests'), 1, 'retry must upload only the failed file');
+    await wait('both distinct images decode after retry', allLoaded('#article-editor img', 2));
+    assert.equal(await evaluate("new Set(Array.from(document.querySelectorAll('#article-editor img')).map(i => i.getAttribute('src'))).size"), 2);
+    assert.equal(await evaluate("document.querySelector('#article-editor [data-upload-retry]').hidden"), true);
+    await hasWidth('article retry recovery');
+  } finally {
+    await evaluate('window.__uploadTest?.restore()');
+  }
+
+  await leaveEditorToView('notes');
+  await click('#new-item');
+  await wait('note editor for paste upload', "!!document.querySelector('#note-editor .document-editor')");
+  const noteTitle = 'Cloud note paste image test';
+  await evaluate("document.querySelector('#content-form [name=title]').focus()");
+  await send('Input.insertText', {text: noteTitle});
+  await evaluate("document.querySelector('#content-form [name=text]').focus()");
+  await send('Input.insertText', {text: 'Note upload summary'});
+  await evaluate("document.querySelector('#content-form .publication-settings').open = true; document.querySelector('#content-form [name=kind]').focus()");
+  await send('Input.insertText', {text: '测试记录'});
+  const noteImageBase64 = (await readFile(path.resolve('assets/local-metrics.jpg'))).toString('base64');
+  await evaluate(`(() => {
+    const bytes = Uint8Array.from(atob(${JSON.stringify(noteImageBase64)}), ch => ch.charCodeAt(0));
+    const file = new File([bytes], 'local-metrics.jpg', {type: 'image/jpeg'});
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const editor = document.querySelector('#note-editor .document-editor');
+    editor.focus();
+    editor.dispatchEvent(new ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData: transfer}));
+  })()`);
+  await wait('pasted note image decodes in visual editor', allLoaded('#note-editor img', 1));
+  await wait('note paste upload status succeeds', "document.querySelector('#note-editor [data-editor-status]').dataset.state === 'success'");
+  await hasWidth('note image upload');
+  await click('#note-editor [data-mode=preview]');
+  await wait('pasted note image decodes in preview', allLoaded('#note-editor .editor-preview img', 1));
+  await click('#content-form .admin-save button[type=submit]');
+  const noteId = await wait('note saved with image', "fetch('/admin/content').then(r=>r.json()).then(data=>data.notes.find(note=>note.title === " + JSON.stringify(noteTitle) + " && note.detail.includes('/media/'))?.id)");
+  await navigate('/admin#notes');
+  await send('Page.reload');
+  const editNote = '[data-edit="' + noteId + '"]';
+  await wait('saved note in reloaded list', '!!' + find(editNote));
+  await click(editNote);
+  const savedNoteImage = await evaluate("fetch('/admin/content').then(r=>r.json()).then(data=>data.notes.find(note=>note.id === " + JSON.stringify(noteId) + ").detail.match(/\\/media\\/[^)]+/)[0])");
+  await wait('saved note renders same uploaded image', loaded('#note-editor img[src="/admin' + savedNoteImage + '"]'));
+  await click('#note-editor [data-mode=preview]');
+  await wait('saved note preview renders same uploaded image', loaded('#note-editor .editor-preview img[src="/admin' + savedNoteImage + '"]'));
+  console.log('Partial failure, in-flight duplicate feedback, failed-only retry, and note paste upload passed');
 }
 
 async function main() {
   const directory = await mkdtemp(path.join(tmpdir(), 'blog-browser-'));
   const invalidImage = path.join(directory, 'not-an-image.png');
   await writeFile(invalidImage, 'Invalid image used to check upload recovery.');
-  const server = spawn('python3', ['-B', 'server.py', '--port', '18391'], {
+  const server = spawn(pythonBin, ['-B', 'server.py', '--port', '18391'], {
     env: {...process.env, BLOG_DATA_DIR: directory, BLOG_PREVIEW_PASSWORD: password},
     stdio: 'inherit'
   });
-  const chrome = spawn('google-chrome', [
+  const chrome = spawn(chromeBin, [
     '--headless', '--no-sandbox', '--remote-debugging-address=127.0.0.1',
     '--remote-debugging-port=0', '--user-data-dir=' + path.join(directory, 'chrome'), 'about:blank'
   ], {stdio: ['ignore', 'ignore', 'inherit']});

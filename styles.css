@@ -395,7 +395,22 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .danger-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid #a32332;border-radius:8px;background:#a32332;color:#fff;padding:5px 12px;min-height:42px;font-size:.875rem;font-weight:600}
 .danger-button:hover{background:#861b28;border-color:#861b28}
 .editor-toolbar{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;border-block:1px solid var(--line);padding:7px 0;margin-top:7px}
-.editor-upload-status:not(:empty){padding-block:6px 0}
+.editor-upload-feedback{display:grid;gap:6px;min-width:0}
+.editor-upload-feedback:not(:has(.editor-upload-status:not(:empty))):not(:has(.editor-upload-actions:not([hidden]))):not(:has(.editor-upload-list:not([hidden]))){display:none}
+.editor-upload-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding-top:6px;min-width:0}
+.editor-upload-status{min-width:0;flex:1 1 200px}
+.editor-upload-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.editor-upload-actions[hidden],.editor-upload-list[hidden]{display:none}
+.editor-upload-actions .secondary{min-height:36px;padding:4px 10px}
+.editor-upload-dismiss{min-height:36px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:.875rem}
+.editor-upload-dismiss:hover{background:var(--hover);color:var(--ink)}
+.editor-upload-list{list-style:none;margin:0;padding:8px 10px;display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--subtle);min-width:0}
+.editor-upload-item{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:.875rem;line-height:1.45;min-width:0}
+.editor-upload-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.editor-upload-detail{color:var(--muted);overflow-wrap:anywhere;min-width:0}
+.editor-upload-item[data-upload-state=uploading] .editor-upload-detail{color:var(--ink)}
+.editor-upload-item[data-upload-state=success] .editor-upload-detail{color:var(--accent)}
+.editor-upload-item[data-upload-state=error] .editor-upload-detail{color:var(--danger-ink)}
 .editor-modes{display:flex;flex-wrap:wrap;gap:4px}
 .editor-modes button{min-height:44px;padding:6px 8px;font-size:.875rem;border:0;border-radius:7px;background:transparent}
 .editor-modes button[aria-pressed=true]{color:var(--accent);background:var(--selected);font-weight:650}
@@ -571,12 +586,15 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .admin-list li{grid-template-columns:minmax(0,1fr) auto}
   .admin-row-actions{grid-column:1/-1;justify-self:end}
   .admin-row-actions :is(a,button){min-height:44px}
+  .editor-upload-head{align-items:flex-start}
+  .editor-upload-actions .secondary,.editor-upload-dismiss{min-height:44px}
   .admin-metric{padding:9px}
 }
 @media(pointer:coarse){.block-menu summary{min-height:42px}}
 @media(pointer:coarse){
   .pill,.comment-actions button,.comment-reply-button,.admin-back{min-height:44px}
   .selection-toolbar button,.block-options button,.table-axis-menu button{min-height:44px}
+  .editor-upload-actions .secondary,.editor-upload-dismiss{min-height:44px}
   .block-options .table-size-grid button{min-height:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
