@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`fad90a4` 已上线正文图片上传反馈与失败重试，验证见 [任务卡](.harness/tasks/issue-3-editor-image-upload.md)。生产镜像摘要 `sha256:4e27b7d739cf10f7176deb5afb2771d4b00707f633c314249010ba3e44529e`。
+
 当前任务的状态、验证证据和下一步维护在 [Harness 当前任务](.harness/CURRENT.md)。本文件保留历史变更与已记录的部署基线。
 
 `41e6c7c` 的写作台固定返回栏已通过 GitHub Actions 并部署。容器健康，公开内容入口可用，容器内已核对返回栏脚本和粘性定位样式。镜像摘要为 `sha256:7feee8a03d323e360f2f81b4feb64068eab22cf5c64ef1010eb9b31854c3560c`。
