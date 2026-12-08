@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`550d42d` 已上线写作台列表、表单和排期控件优化。Gemini 实现，Codex 验收与部署。375px 浏览器回归和生产健康检查通过，详见 [PR #8 任务卡](.harness/tasks/pr-8-gemini-admin-polish.md)。
+
 `fad90a4` 已上线正文图片上传反馈与失败重试，验证见 [任务卡](.harness/tasks/issue-3-editor-image-upload.md)。生产镜像摘要 `sha256:4e27b7d739cf10f7176deb5afb2771d4b00707f633c314249010ba3e44529e`。
 
 当前任务的状态、验证证据和下一步维护在 [Harness 当前任务](.harness/CURRENT.md)。本文件保留历史变更与已记录的部署基线。
