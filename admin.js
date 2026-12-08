@@ -16,8 +16,9 @@
     const title = `${label}：${colorLabels[name] || (kind === 'ink' ? '默认' : '无')}`;
     return `<button type="button" class="color-swatch" data-color-kind="${kind}" data-color="${name}" aria-label="${title}" title="${title}"${value ? ` style="--swatch:${schemeColor(value)}"` : ''}>${kind === 'ink' ? 'A' : ''}</button>`;
   }).join('');
-  const input = (name, label, value, limit, type = 'text', required = true) => `<label class="admin-field">${label}<input name="${name}" type="${type}" value="${escape(value || '')}" maxlength="${limit}"${required ? ' required' : ''}></label>`;
-  const textarea = (name, label, value, limit, required = true) => `<label class="admin-field">${label}<textarea name="${name}" maxlength="${limit}"${required ? ' required' : ''}>${escape(value || '')}</textarea></label>`;
+  const fieldLabel = (label, required) => required ? `<span>${label} <span class="required-mark" aria-hidden="true">*</span></span>` : label;
+  const input = (name, label, value, limit, type = 'text', required = true, placeholder = '') => `<label class="admin-field">${fieldLabel(label,required)}<input name="${name}" type="${type}" value="${escape(value || '')}" maxlength="${limit}"${placeholder ? ` placeholder="${escape(placeholder)}"` : ''}${required ? ' required' : ''}></label>`;
+  const textarea = (name, label, value, limit, required = true, placeholder = '') => `<label class="admin-field">${fieldLabel(label,required)}<textarea name="${name}" maxlength="${limit}"${placeholder ? ` placeholder="${escape(placeholder)}"` : ''}${required ? ' required' : ''}>${escape(value || '')}</textarea></label>`;
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const requestedView = location.hash.slice(1);
@@ -216,7 +217,7 @@
     let published = isPost && entry.status === 'published';
     const status = select('status','发布状态', [['draft','草稿'],['published','已发布']], item.status || 'draft');
     const date = '<div class="admin-field">首次发布日期<span class="subtle" data-publication-date></span></div>';
-    const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40);
+    const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40,'text',true,collection === 'notes' ? '例如：开发记录、AI 体验' : '例如：持续更新中、已归档');
     const isProject = collection === 'projects';
     const isNote = collection === 'notes';
     let scheduledAt = entry.scheduledAt || null;
@@ -243,14 +244,14 @@
     </div>`;
     const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
     const fields = isPost ? `${select('topic','文章分类',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : `${kind}${collection === 'notes' ? date : ''}${status}`;
-    const noteFields = isNote ? `<div class="document-header">${input('title','笔记标题',item.title,150)}
-      ${textarea('text','笔记摘要',item.text,350)}
+    const noteFields = isNote ? `<div class="document-header">${input('title','笔记标题',item.title,150,'text',true,'输入笔记标题')}
+      ${textarea('text','笔记摘要',item.text,350,true,'一句话概括这条笔记的要点')}
       <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${scheduleSettings}</details></div>
       <section class="note-workspace" aria-labelledby="note-body-label">
         <h3 id="note-body-label">笔记正文</h3><div id="note-editor"></div>
       </section>` : '';
-    const details = `${textarea('text','项目简介',item.text,350)}${input('url','项目链接',item.url,300,'url',false)}`;
-    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false)}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150)}<div class="admin-fields">${fields}</div>${details}`;
+    const details = `${textarea('text','项目简介',item.text,350,true,'简要介绍项目目标、方案与当前成果')}${input('url','项目链接',item.url,300,'url',false,'https://example.com（选填）')}`;
+    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
     const actions = isPost ? `<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a><button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${isPost ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
@@ -263,7 +264,7 @@
           <p role="status" data-series-results></p><ul aria-label="可添加的文章"></ul>
         </details>
         <p class="sr-only" role="status" data-series-status></p>
-      </section><details class="admin-card project-extra"><summary>独立项目详情</summary><p>项目没有公开关联文章时显示。</p>${textarea('detail','项目详情（Markdown）',item.detail,8000,false)}</details>` : ''}
+      </section><details class="admin-card project-extra"><summary>独立项目详情</summary><p>项目没有公开关联文章时显示。</p>${textarea('detail','项目详情（Markdown）',item.detail,8000,false,'使用 Markdown 补充项目背景、亮点或说明（选填）')}</details>` : ''}
       ${saveBar(actions,initial)}</form>${isPost || isNote ? '<form id="schedule-form" novalidate></form>' : ''}`;
     const form = page.querySelector('#content-form');
     const feedback = form.querySelector('[data-save-status]');
@@ -552,7 +553,8 @@
       function showCalendar(open) {
         calendar.hidden = !open;
         dateButton.setAttribute('aria-expanded',String(open));
-        if (!open) dateButton.focus();
+        if (open) calendar.scrollIntoView({block:'nearest'});
+        else dateButton.focus();
       }
       function renderCalendar() {
         const year = month.getUTCFullYear();
@@ -1109,9 +1111,15 @@
       guide.style.height = `${(column ? bounds.bottom : target.bottom) - top}px`;
     }
 
+    function syncExportState() {
+      const empty = !markdown.trim();
+      exportButton.disabled = empty;
+      exportButton.title = empty ? '输入正文内容后即可导出 .md' : '';
+    }
+
     function sync() {
       markdown = markdownSource(readDocument(documentEditor));
-      exportButton.disabled = !markdown.trim();
+      syncExportState();
       onEdit();
     }
 
@@ -1189,7 +1197,7 @@
         placeCursor(documentEditor.lastElementChild || documentEditor,false);
       }
       markdown = state.markdown;
-      exportButton.disabled = !markdown.trim();
+      syncExportState();
       onEdit();
       trackSelection();
     }
@@ -1205,7 +1213,7 @@
 
     function paint() {
       root.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
-      exportButton.disabled = !markdown.trim();
+      syncExportState();
       syncUploadControls();
       documentEditor = null;
       menuBlock = null;
@@ -1218,7 +1226,7 @@
       beforeInput = null;
       composing = false;
       if (mode === 'source') {
-        canvas.innerHTML = `<label class="admin-field editor-source">Markdown 正文<textarea maxlength="${limit}">${escape(markdown)}</textarea></label>`;
+        canvas.innerHTML = `<label class="admin-field editor-source">Markdown 正文<textarea maxlength="${limit}" placeholder="支持标准 Markdown 语法…">${escape(markdown)}</textarea></label>`;
       } else if (mode === 'preview') {
         canvas.innerHTML = `<div class="editor-preview reading">${renderMarkdown(parseMarkdown(markdown),true) || '<p class="subtle">还没有正文。</p>'}</div>`;
       } else {
@@ -1671,7 +1679,7 @@
     canvas.addEventListener('input', event => {
       if (mode === 'source') {
         markdown = event.target.value;
-        exportButton.disabled = !markdown.trim();
+        syncExportState();
         onEdit();
       } else if (!applyingEdit && !composing && documentEditor?.contains(event.target)) {
         sync();
