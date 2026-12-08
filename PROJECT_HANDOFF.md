@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`7a2bfca` 已上线笔记发布状态只读、明确的发布与撤回入口。发布、撤回和公开可见性通过 Chrome 回归，生产健康检查通过。详见 [笔记发布任务卡](.harness/tasks/note-publish-actions.md)。
+
 `550d42d` 已上线写作台列表、表单和排期控件优化。Gemini 实现，Codex 验收与部署。375px 浏览器回归和生产健康检查通过，详见 [PR #8 任务卡](.harness/tasks/pr-8-gemini-admin-polish.md)。
 
 `fad90a4` 已上线正文图片上传反馈与失败重试，验证见 [任务卡](.harness/tasks/issue-3-editor-image-upload.md)。生产镜像摘要 `sha256:4e27b7d739cf10f7176deb5afb2771d4b00707f633c314249010ba3e44529e`。
