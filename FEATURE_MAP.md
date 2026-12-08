@@ -12,7 +12,7 @@
 | 归档和筛选 | `archive()`、`row()`、`.filter-bar`、`.pill` | 年份分组、结果计数、重新筛选后的焦点 |
 | 文章阅读 | `article()`、`.article-page`、`#article-return`、`updateProgress()`、`[data-copy]` | 正文与固定返回对齐、桌面固定目录与当前章节、窄屏折叠目录、阅读进度、代码复制和表格横滚 |
 | 搜索弹层 | `#search`、`search()`、`openSearch()`、`openResult()`、`#query` 键盘处理 | `/` 或 `Ctrl/Cmd+K`、正文关键词、无结果恢复、方向键、Enter 与 Esc |
-| 笔记和项目 | `notesPage()`、`projectsPage()`、`projectCards()`、`admin.js` 的 `openEditor()`、`content_store.py` 的 `update_content()` | 笔记分类和正文展开、项目详情与关联文章、后台 Markdown 保存 |
+| 笔记和项目 | `notesPage()`、`projectsPage()`、`projectCards()`、`admin.js` 的 `openEditor()`、`content_store.py` 的 `update_content()` | 笔记分类和正文展开、项目详情、按顺序关联多篇文章、公开目录只显示已发布文章 |
 | 后台登录 | `server.py` 的 `GET /admin`、`POST /admin/login`、`POST /admin/logout` | 未登录、错误密码、有效会话、退出、直接请求模板 |
 | 修改后台密码 | 站点设置的「修改登录密码」、`POST /admin/password`、数据目录下的 `admin-password.hash` | 校验当前密码和确认值、新密码至少 6 位、旧会话失效、重启后新密码可用 |
 | 后台栏目 | `admin.js` 初始化的 `requestedView` 和 `switchView()` | 栏目切换更新地址，刷新与直达恢复栏目，无效片段回到总览 |
@@ -23,6 +23,7 @@
 | 高亮块与文字配色 | `markdown.js` 的高亮块和行内配色往返、`admin.js` 的选区工具栏、`styles.css` 的高亮块与色板 | 块转换、字体颜色、背景颜色、恢复默认、撤销，编辑、预览和发布一致 |
 | 文章表格和封面 | `admin.js` 的尺寸网格和行列操作，`markdown.js` 的表格读写与 `coverImage()`，`content_store.py` 的旧样稿兼容 | 网格选行列数、表格边缘圆点就地插入和删除、撤销、Tab 换格、前台对照、封面与替代文字、窄屏表格独立滚动 |
 | 文章发布与草稿 | `admin.js` 的 `contentList()`、`openEditor()`、`saveBar()` 和 `save()`，`content_store.py` 的 `update_content()`、`public_script()` | 同一操作栏反馈自动保存、草稿和发布结果，发布与撤回确认，保存后保留正文及编辑模式，草稿与已发布版本隔离 |
+| 笔记发布与草稿 | `admin.js` 的 `openEditor()`、`saveEditor()` 和 `updateEditor()`，`content_store.py` 的 `update_content()` | 发布状态只读，保存草稿后前台不可见，发布与撤回需确认，定时发布显示待发布 |
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 站点设置 | `admin.js` 的 `settingsForm()`、`content_store.py` 的 `public_script()`、`index.html` 的 `settings` | 首页、页脚和关于页同步，置顶关联，静态导出排除草稿 |

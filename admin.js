@@ -212,14 +212,15 @@
     editorEvents?.abort();
     const collection = view;
     const isPost = collection === 'posts';
+    const isNote = collection === 'notes';
+    const hasPublishActions = isPost || isNote;
     const item = entry.draft || entry;
     let itemId = entry.id || '';
-    let published = isPost && entry.status === 'published';
+    let published = entry.status === 'published';
     const status = select('status','发布状态', [['draft','草稿'],['published','已发布']], item.status || 'draft');
     const date = '<div class="admin-field">首次发布日期<span class="subtle" data-publication-date></span></div>';
     const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40,'text',true,collection === 'notes' ? '例如：开发记录、AI 体验' : '例如：持续更新中、已归档');
     const isProject = collection === 'projects';
-    const isNote = collection === 'notes';
     let scheduledAt = entry.scheduledAt || null;
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
       <fieldset class="schedule-picker" aria-describedby="schedule-help schedule-error">
@@ -243,7 +244,7 @@
       <div class="schedule-actions"><button type="submit" form="schedule-form" class="secondary" data-schedule-submit>设为定时发布</button><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
     </div>`;
     const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
-    const fields = isPost ? `${select('topic','文章分类',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : `${kind}${collection === 'notes' ? date : ''}${status}`;
+    const fields = isPost ? `${select('topic','文章分类',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : isNote ? `${kind}${date}<div class="admin-field">发布状态<span class="subtle" data-note-status></span></div>` : `${kind}${status}`;
     const noteFields = isNote ? `<div class="document-header">${input('title','笔记标题',item.title,150,'text',true,'输入笔记标题')}
       ${textarea('text','笔记摘要',item.text,350,true,'一句话概括这条笔记的要点')}
       <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${scheduleSettings}</details></div>
@@ -252,9 +253,9 @@
       </section>` : '';
     const details = `${textarea('text','项目简介',item.text,350,true,'简要介绍项目目标、方案与当前成果')}${input('url','项目链接',item.url,300,'url',false,'https://example.com（选填）')}`;
     const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
-    const actions = isPost ? `<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a><button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
+    const actions = hasPublishActions ? `${isPost ? '<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a>' : ''}<button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
-    page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${isPost ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
+    page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
       <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : isNote ? 'note-editor' : ''}">${isNote ? noteFields : editorFields}</div>
       ${isProject ? `<section class="admin-card project-series" aria-labelledby="project-series-title">
         <div class="project-series-head"><div><h3 id="project-series-title">合集文章</h3><p>按阅读顺序排列，前台只显示已发布文章。</p></div><span class="subtle" data-series-count></span></div>
@@ -291,13 +292,20 @@
         settings.hidden = saved.status === 'published';
         settings.querySelector('[data-schedule-submit]').textContent = scheduledAt ? '更新定时发布' : '设为定时发布';
         settings.querySelector('[data-schedule-cancel]').hidden = !scheduledAt;
-        form.querySelector('.publication-settings summary').textContent = `发布设置 · ${scheduledAt ? '待发布' : saved.status === 'published' ? '已发布' : '草稿'}`;
-        if (isPost) form.querySelector('button[value=draft]').textContent = scheduledAt ? '保存待发内容' : '保存草稿';
+        const state = scheduledAt ? '待发布' : saved.status === 'published' ? '已发布' : '草稿';
+        form.querySelector('.publication-settings summary').textContent = `发布设置 · ${state}`;
+        const draftButton = form.querySelector('button[value=draft]');
+        draftButton.textContent = scheduledAt ? '保存待发内容' : '保存草稿';
+        if (isNote) {
+          form.querySelector('[data-note-status]').textContent = state;
+          draftButton.hidden = draftButton.disabled = saved.status === 'published';
+        }
       }
-      if (!isPost) return;
+      if (!hasPublishActions) return;
       published = saved.status === 'published';
       withdraw.hidden = !published;
-      form.querySelector('[value=published]').textContent = published ? '发布更新' : '发布文章';
+      form.querySelector('button[value=published]').textContent = published ? '发布更新' : `发布${labels[collection]}`;
+      if (!isPost) return;
       const live = form.querySelector('[data-live-post]');
       live.hidden = !published;
       if (published) live.href = `/#post/${itemId}`;
@@ -412,25 +420,22 @@
       const values = Object.fromEntries(new FormData(form));
       if (isProject) values.posts = linkedPosts;
       if (isNote) values.detail = editor();
-      if (isPost) {
-        values.body = editor();
-        values.status = status;
-      }
+      if (isPost) values.body = editor();
+      if (hasPublishActions) values.status = status;
       return values;
     }
 
     function submitContent(values, automatic = false, plan = null) {
-      const isPublishing = isPost && values.status === 'published';
+      const isPublishing = hasPublishActions && values.status === 'published';
       const change = {collection,id:itemId,item:values};
       if (isNote || isPost) change.expectedSchedule = scheduledAt;
       if (plan) Object.assign(change,{action:'schedule',scheduledAt:plan});
       return save(change,{
         form,status:feedback,buttons:automatic ? [] : buttons,
         pending:automatic ? '正在自动保存…' : isPublishing ? '正在发布…' : '正在保存…',
-        message:plan ? `已安排在 ${plan.replace('T',' ')}（北京时间）发布。` : isPublishing ? '已发布到博客。' : scheduledAt && values.status === 'draft' ? '待发内容已保存。' : isPost ? (automatic ? '草稿已自动保存。' : '草稿已保存。') : `${labels[collection]}已保存。`,
+        message:plan ? `已安排在 ${plan.replace('T',' ')}（北京时间）发布。` : isPublishing ? '已发布到博客。' : scheduledAt && values.status === 'draft' ? '待发内容已保存。' : hasPublishActions ? (automatic ? '草稿已自动保存。' : '草稿已保存。') : `${labels[collection]}已保存。`,
         onSaved() {
           updateEditor(itemId ? data[collection].find(item => item.id === itemId) : data[collection].at(-1));
-          if (plan && isNote && !dirty) form.elements.status.value = 'draft';
         }
       });
     }
@@ -464,12 +469,12 @@
       try {
         await draftRequest;
         if (!form.isConnected || busy || !published) return;
-        const detail = '撤回后，文章将保留为草稿，读者将暂时无法访问。';
+        const detail = `撤回后，${labels[collection]}将保留为草稿，读者将暂时无法访问。`;
         if (!await confirmAction('撤回发布？',detail + (dirty ? ' 尚未保存的改动会丢失。' : ''),'确认撤回',true)) return;
         clearTimeout(saveTimer);
         const discard = dirty;
         await save({collection,id:itemId,action:'withdraw'},{
-          form,status:feedback,buttons,pending:'正在撤回…',message:'已撤回发布，文章保留为草稿。',
+          form,status:feedback,buttons,pending:'正在撤回…',message:`已撤回发布，${labels[collection]}保留为草稿。`,
           onSaved() {
             const saved = data[collection].find(item => item.id === itemId);
             if (discard && !dirty) {
@@ -499,16 +504,14 @@
           showStatus(feedback,`笔记正文最多 ${noteBodyLimit} 个字符，请缩短后再保存。`,'error');
           return;
         }
-        if (isPost && (status === 'published' || scheduling)) {
-          if (!values.body.trim()) {
-            showStatus(feedback,'发布前请填写文章正文。','error');
-            return;
-          }
-          if (!scheduling) {
-            const action = published ? '发布更新' : '发布文章';
-            const detail = published ? '发布后，读者会看到本次编辑的版本。' : '发布后，读者可以在博客上看到这篇文章。';
-            if (!await confirmAction(`${action}？`,detail,action)) return;
-          }
+        if (isPost && (status === 'published' || scheduling) && !values.body.trim()) {
+          showStatus(feedback,'发布前请填写文章正文。','error');
+          return;
+        }
+        if (hasPublishActions && status === 'published' && !scheduling) {
+          const action = published ? '发布更新' : `发布${labels[collection]}`;
+          const detail = published ? '发布后，读者会看到本次编辑的版本。' : `发布后，读者可以在博客上看到这${isPost ? '篇文章' : '条笔记'}。`;
+          if (!await confirmAction(`${action}？`,detail,action)) return;
         }
         if (scheduling && !await confirmAction('确认定时发布？',`内容将在 ${plan.replace('T',' ')}（北京时间）自动发布。`,'确认定时发布')) return;
         clearTimeout(saveTimer);
@@ -519,7 +522,7 @@
     }
     form.addEventListener('submit',event => {
       event.preventDefault();
-      saveEditor(event.submitter?.value || 'draft');
+      saveEditor(isNote && published ? 'published' : event.submitter?.value || 'draft');
     });
     if (isPost || isNote) {
       const picker = form.querySelector('.schedule-picker');

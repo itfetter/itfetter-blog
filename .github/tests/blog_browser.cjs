@@ -293,7 +293,29 @@ async function verify(socket, invalidImage) {
   await wait('saved note renders same uploaded image', loaded('#note-editor img[src="/admin' + savedNoteImage + '"]'));
   await click('#note-editor [data-mode=preview]');
   await wait('saved note preview renders same uploaded image', loaded('#note-editor .editor-preview img[src="/admin' + savedNoteImage + '"]'));
-  console.log('Partial failure, in-flight duplicate feedback, failed-only retry, and note paste upload passed');
+  await evaluate("document.querySelector('#content-form .publication-settings').open = true");
+  assert.equal(await evaluate("!!document.querySelector('#content-form select[name=status]')"), false);
+  const noteState = state => "document.querySelector('[data-note-status]').textContent === " + JSON.stringify(state);
+  const publicNote = "fetch('/content.js').then(r => r.text()).then(script => script.includes(" + JSON.stringify(noteTitle) + "))";
+  await wait('saved note remains draft', noteState('草稿'));
+  assert.equal(await evaluate(publicNote), false);
+  await click('#content-form button[value=published]');
+  await wait('note publish asks for confirmation', "document.querySelector('#admin-confirm').open");
+  await key('Escape', 'Escape', 27);
+  await wait('note publish cancelled', "!document.querySelector('#admin-confirm').open");
+  assert.equal(await evaluate(publicNote), false);
+  await click('#content-form button[value=published]');
+  await wait('note publish confirmation reopens', "document.querySelector('#admin-confirm').open");
+  await click('#admin-confirm [value=confirm]');
+  await wait('published note shows read-only status', noteState('已发布'));
+  assert.equal(await evaluate(publicNote), true);
+  await hasWidth('published note actions');
+  await click('#withdraw-post');
+  await wait('note withdrawal asks for confirmation', "document.querySelector('#admin-confirm').open");
+  await click('#admin-confirm [value=confirm]');
+  await wait('withdrawn note returns to draft', noteState('草稿'));
+  assert.equal(await evaluate(publicNote), false);
+  console.log('Upload recovery and note draft, publish confirmation, and withdrawal passed');
 }
 
 async function main() {
