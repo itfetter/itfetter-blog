@@ -129,12 +129,28 @@ async function verify(socket, invalidImage) {
   await wait('login form', "!!document.querySelector('[name=password]')");
   await evaluate("document.querySelector('[name=username]').value='admin'; document.querySelector('[name=password]').value=" + JSON.stringify(password) + "; document.querySelector('[name=password]').form.requestSubmit()");
   await wait('admin loaded', "!!document.querySelector('#quick-post')");
+  await hasWidth('admin overview');
+  await click('[data-view=settings]');
+  await wait('settings loaded', "!!document.querySelector('#export-site')");
+  await hasWidth('admin settings');
   for (const section of ['notes', 'projects', 'posts']) {
     await click('[data-view=' + section + ']');
     await wait(section + ' list', "!!document.querySelector('#new-item')");
+    await hasWidth(section + ' list');
     await click('#new-item');
     await wait(section + ' editor', "!!document.querySelector('#content-form [name=title]')");
     await hasWidth(section + ' editor');
+    if (section === 'posts') {
+      await evaluate("document.querySelector('.publication-settings').open = true");
+      const appearance = await evaluate("getComputedStyle(document.querySelector('[name=topic]')).appearance");
+      assert.equal(appearance, 'none', 'admin select must suppress native caret');
+      await click('[data-calendar-toggle]');
+      await wait('schedule calendar opens', "!document.querySelector('#schedule-calendar').hidden");
+      await hasWidth('schedule calendar');
+      await key('Escape', 'Escape', 27);
+      await wait('Escape closes schedule calendar', "document.querySelector('#schedule-calendar').hidden && document.activeElement?.matches('[data-calendar-toggle]')");
+      await evaluate("document.querySelector('.publication-settings').open = false");
+    }
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
