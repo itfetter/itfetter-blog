@@ -111,8 +111,8 @@ def update_content(data, change):
         if scheduled_time.isoformat(timespec="minutes")[:16] != scheduled_at or scheduled_time < datetime.now(BLOG_TIMEZONE) + timedelta(hours=1):
             raise ValueError("计划发布时间至少要比当前北京时间晚一小时。")
     if change.get("action") == "withdraw":
-        if collection != "posts" or not current or current["status"] != "published":
-            raise ValueError("只能撤回已发布的文章。")
+        if collection not in ("posts", "notes") or not current or current["status"] != "published":
+            raise ValueError("只能撤回已发布的文章或笔记。")
         first_date = current.get("firstPublishedDate") or current["date"]
         draft = current.get("draft", {**current, "status": "draft"})
         items[items.index(current)] = {**draft, "date": first_date, "firstPublishedDate": first_date}
