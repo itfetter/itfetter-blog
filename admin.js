@@ -837,7 +837,53 @@
       </div>
       ${legacy ? '<button type="button" class="secondary" data-restore>带入原浏览器草稿</button>' : ''}<div id="article-canvas"></div>`;
     const canvas = root.querySelector('#article-canvas');
-    window.blogMarkdown.watchCode(canvas,signal);
+    // 下拉框放在可编辑区域外，避免选项文字混入复制、撤销和 Markdown 导出。
+    const languageMenus = new Map();
+    const languageNames = {python:'Python',json:'JSON',javascript:'JavaScript',typescript:'TypeScript',sql:'SQL',bash:'Bash',yaml:'YAML',text:'纯文本'};
+    function positionLanguages() {
+      for (const [pre, select] of languageMenus) {
+        const box = pre.getBoundingClientRect();
+        const workspace = select.parentElement;
+        const origin = workspace.getBoundingClientRect();
+        select.style.left = (box.left - origin.left + 6) + 'px';
+        select.style.top = (box.top - origin.top + 3) + 'px';
+        select.style.maxWidth = Math.max(0,box.width - 16) + 'px';
+      }
+    }
+    const codeSizes = new ResizeObserver(positionLanguages);
+    signal.addEventListener('abort', () => codeSizes.disconnect(), {once:true});
+    canvas.addEventListener('load',positionLanguages,{capture:true,signal});
+    window.blogMarkdown.watchCode(canvas,signal, blocks => {
+      for (const [pre,select] of languageMenus) {
+        if (canvas.contains(pre)) continue;
+        codeSizes.unobserve(pre);
+        select.remove();
+        languageMenus.delete(pre);
+      }
+      for (const pre of blocks) {
+        let select = languageMenus.get(pre);
+        const label = pre.dataset.language || '';
+        if (!select) {
+          select = document.createElement('select');
+          select.className = 'code-language';
+          select.setAttribute('aria-label','代码语言');
+          select.add(new Option('自动识别',''));
+          for (const [key,name] of Object.entries(languageNames)) select.add(new Option(name,key));
+          if (label && !Object.hasOwn(languageNames,label)) select.add(new Option(label,label));
+          select.addEventListener('change', () => applyEdit(() => {
+            if (select.value) pre.dataset.language = select.value;
+            else delete pre.dataset.language;
+          }));
+          pre.closest('.document-workspace').append(select);
+          languageMenus.set(pre,select);
+          codeSizes.observe(pre);
+        }
+        const detected = languageNames[pre.dataset.caption];
+        select.options[0].textContent = !label && detected ? '自动识别 · ' + detected : '自动识别';
+        select.value = label;
+      }
+      positionLanguages();
+    });
     const exportButton = root.querySelector('[data-export]');
     const imageButton = root.querySelector('[data-image-upload]');
     const imagePicker = root.querySelector('[data-image-file]');
@@ -1053,6 +1099,7 @@
     }, {signal});
     function positionOverlays() {
       if (!documentEditor) return;
+      positionLanguages();
       if (menu.open) positionBlockOptions();
       if (!selectionToolbar.hidden) positionSelectionToolbar();
       if (selectedImage) positionImageToolbar();

@@ -154,7 +154,27 @@ async function verify(socket, invalidImage) {
   await click('[data-compose=notes]');
   await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
   await hasWidth('quick note');
+  const fence = String.fromCharCode(96).repeat(3);
+  const sampleCode = fence + '\n{"count": 42}\n' + fence;
+  const sourceMode = '#note-editor [data-mode=source]';
+  const documentMode = '#note-editor [data-mode=document]';
+  await click(sourceMode);
+  await evaluate("document.querySelector('#note-editor textarea').focus()");
+  await send('Input.insertText', {text:sampleCode});
+  await click(documentMode);
+  await wait('JSON detected', "document.querySelector('#note-editor .code-language')?.selectedOptions[0].text.includes('JSON')");
+  await hasWidth('language menu');
+  for (const choice of ['python','']) {
+    await evaluate("(() => { const picker = document.querySelector('#note-editor .code-language'); picker.value = " + JSON.stringify(choice) + "; picker.dispatchEvent(new Event('change',{bubbles:true})); })()");
+    await click(sourceMode);
+    const expected = fence + choice + sampleCode.slice(3);
+    await wait('language saved in Markdown', "document.querySelector('#note-editor textarea').value.trim() === " + JSON.stringify(expected));
+    await click(documentMode);
+    await wait('restore language', "document.querySelector('#note-editor .code-language')?.value === " + JSON.stringify(choice));
+  }
   await click('[data-view=overview]');
+  await wait('leave quick note', "document.querySelector('#admin-confirm').open");
+  await click('#admin-confirm [value=confirm]');
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");

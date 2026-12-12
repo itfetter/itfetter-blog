@@ -292,7 +292,7 @@
   }
 
   // 用浏览器的高亮层保留 contenteditable 的光标、撤销栈和原始文本。
-  function watchCode(editor, signal) {
+  function watchCode(editor, signal, updateLanguages) {
     const palette = new Map();
     function refresh() {
       for (const highlight of palette.values()) highlight.clear();
@@ -300,7 +300,7 @@
         const source = pre.innerText;
         const lang = identifyCode(source, pre.dataset.language);
         pre.dataset.lines = source.split('\n').map((_,i) => i + 1).join('\n');
-        pre.dataset.caption = pre.dataset.language || lang || '代码';
+        pre.dataset.caption = lang;
         if (!window.Highlight || !CSS.highlights) continue;
         const nodes = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
         while (nodes.nextNode()) {
@@ -318,9 +318,12 @@
           });
         }
       }
+      updateLanguages(editor.querySelectorAll('.document-editor pre'));
     }
-    const observer = new MutationObserver(refresh);
-    observer.observe(editor,{childList:true,subtree:true,characterData:true});
+    const observer = new MutationObserver(records => {
+      if (records.some(({target}) => target === editor || target.closest?.('.document-editor') || target.parentElement?.closest('.document-editor'))) refresh();
+    });
+    observer.observe(editor,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-language']});
     refresh();
     signal.addEventListener('abort', () => {
       observer.disconnect();
