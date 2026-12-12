@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`db81a1e` 已上线 [代码块识别与高亮](.harness/tasks/code-colors.md)。Markdown 语言标记优先，行号和颜色仅用于显示。
+
 `244ca67` 已上线 [阅读、评论与设置](.harness/tasks/reader-settings.md)。文章页新增讨论直达和阅读时长，评论提示分离，站点设置按页面分组并实时预览。
 
 `223fbf2` 已上线 [海岸首页与写作台](.harness/tasks/coast-studio.md)。首页按昼夜主题显示插画，后台总览支持续写草稿、查看待发内容和快速写笔记。
