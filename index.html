@@ -130,12 +130,15 @@
         ${!related.length && project.detail ? `<section class="reading project-description" aria-label="项目详情">${renderMarkdown(markdownBlocks(project.detail),false,true)}</section>` : ''}</article>`;
     }
 
+    function readingMinutes(post) {
+      return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
+    }
+
     function latestStory(post) {
-      const minutes = Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
       return `<li><a class="story" href="${postLink(post)}">
         <span class="story-art" aria-hidden="true" data-topic="${escapeHtml(post.topic)}">${cover(post)}</span>
         <span class="story-copy"><strong>${escapeHtml(post.title)}</strong><span class="story-summary">${escapeHtml(post.summary)}</span>
-        <span class="meta">${date(post)}<span>约 ${minutes} 分钟</span><span class="story-topic"># ${escapeHtml(topics[post.topic])}</span></span></span>
+        <span class="meta">${date(post)}<span>约 ${readingMinutes(post)} 分钟</span><span class="story-topic"># ${escapeHtml(topics[post.topic])}</span></span></span>
       </a></li>`;
     }
 
@@ -173,12 +176,12 @@
         `<li><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
       const discussion = `<a class="toc-comments" href="${linkSection('comments')}"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
       const toc = `${links ? `<ol>${links}</ol>` : ''}${discussion}`;
-      return `<div class="article-grid"><article class="reading">${series ? `<div class="meta series-position"><a class="quiet" href="${projectLink(series.project)}">${escapeHtml(series.project.title)}</a><span>第 ${series.index + 1} / ${series.items.length} 篇</span></div>` : ''}${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}
-        <div class="article-engagement"><span data-view-count>${post.viewCount ?? 0} 次浏览</span><button type="button" class="secondary" aria-label="点赞文章" aria-pressed="false" disabled><span aria-hidden="true">♡</span><span data-like-label>点赞 ${post.likeCount ?? 0}</span></button><span role="status"></span></div>
+      return `<div class="article-grid"><article class="reading"><header class="story-header">${series ? `<div class="meta series-position"><a class="quiet" href="${projectLink(series.project)}">${escapeHtml(series.project.title)}</a><span>第 ${series.index + 1} / ${series.items.length} 篇</span></div>` : ''}${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}
+        <div class="article-engagement"><span>约 ${readingMinutes(post)} 分钟</span><span data-view-count>${post.viewCount ?? 0} 次浏览</span><a class="quiet" href="${linkSection('comments')}" data-comment-count>${commentLabel(post)}</a><button type="button" class="secondary" aria-label="点赞文章" aria-pressed="false" disabled><span aria-hidden="true">♡</span><span data-like-label>点赞 ${post.likeCount ?? 0}</span></button><span role="status"></span></div></header>
         <details class="toc toc-inline"><summary>本文目录</summary><div>${toc}</div></details><div id="article-body">${body}</div>
-        ${seriesNav || (related ? `<div class="related"><span class="subtle">继续阅读</span><br><a href="${postLink(related)}">${escapeHtml(related.title)}</a></div>` : '')}
+        ${seriesNav || (related ? `<a class="next-story" href="${postLink(related)}"><span><small>继续阅读</small><strong>${escapeHtml(related.title)}</strong></span><span aria-hidden="true">→</span></a>` : '')}
         <section class="article-comments" aria-labelledby="section-comments"><div class="discussion-heading"><h2 id="section-comments" tabindex="-1">讨论与评论</h2><span class="comment-count" data-comment-count>${commentLabel(post)}</span></div>
-        <div class="comment-composer"><form class="comment-form" hidden><div class="comment-reply" hidden><strong></strong><button type="button">取消回复</button></div><label><span class="sr-only">评论内容</span><textarea name="body" rows="3" maxlength="2000" required placeholder="分享你的想法，或提一个问题"></textarea></label><div class="comment-form-actions"><label>昵称<input name="author" maxlength="40" autocomplete="nickname" required></label><button type="submit" class="primary">发表评论</button></div><p class="comment-feedback" data-compose-status role="status"></p></form></div>
+        <div class="comment-composer"><form class="comment-form" hidden><div class="comment-reply" hidden><strong></strong><button type="button">取消回复</button></div><label><span class="sr-only">评论内容</span><textarea name="body" rows="3" aria-describedby="comment-meter" maxlength="2000" required placeholder="分享你的想法，或提一个问题"></textarea></label><div class="comment-hints"><span>Ctrl / ⌘ + Enter 发布</span><span id="comment-meter">0 / 2000</span></div><div class="comment-form-actions"><label>昵称<input name="author" maxlength="40" autocomplete="nickname" required></label><button type="submit" class="primary">发表评论</button></div><p class="comment-feedback" data-compose-status role="status"></p></form></div>
         <p class="comment-feedback" role="status">正在加载评论…</p><button type="button" class="secondary comment-retry" hidden>重新加载</button><div class="comment-list"></div></section></article><nav class="toc" aria-label="本文目录"><strong>本文目录</strong>${toc}</nav></div>`;
     }
 
@@ -223,10 +226,16 @@
       const endpoint = `./api/comments?post=${encodeURIComponent(post.id)}`;
       const form = section.querySelector('form');
       const list = section.querySelector('.comment-list');
-      const status = section.querySelector('.comment-feedback');
+      const status = section.querySelector(':scope > .comment-feedback');
       const retry = section.querySelector('.comment-retry');
       const reply = section.querySelector('.comment-reply');
       const home = form.parentElement;
+      const meter = form.querySelector('#comment-meter');
+      function updateMeter() {
+        const {value,maxLength} = form.elements.body;
+        meter.textContent = `${value.length} / ${maxLength}`;
+      }
+      form.elements.body.addEventListener('input', updateMeter);
       const feedback = form.querySelector('[data-compose-status]');
       const submit = form.querySelector('[type=submit]');
       let comments = [];
@@ -269,6 +278,7 @@
         } else home.append(form);
         form.classList.toggle('is-reply', Boolean(item));
         form.elements.body.value = drafts.get(parent) || '';
+        updateMeter();
         form.elements.body.placeholder = item ? '写下你的回复' : '分享你的想法，或提一个问题';
         reply.hidden = !item;
         reply.querySelector('strong').textContent = item ? `回复 ${item.author}` : '';
@@ -327,6 +337,7 @@
           const result = await response.json();
           if (!response.ok) throw new Error(result.error || '发布失败，请重试。');
           form.elements.body.value = '';
+          updateMeter();
           setReply();
           display(result);
           list.querySelector(`[data-comment-id="${CSS.escape(result.at(-1).id)}"]`)?.focus();

@@ -227,6 +227,16 @@ main.wrap:has(.note-list){max-width:760px}
 .about-feature small{margin-bottom:2px;color:var(--accent);font-size:.8125rem}
 .reading .meta{margin-bottom:9px}
 .reading .lede{font-size:1.125rem;margin:12px 0 16px}
+.story-header{margin:8px 0 30px;border-bottom:1px solid var(--line)}
+.story-header .meta{gap:12px;margin-bottom:12px}
+.story-header .tag{font-weight:650;color:var(--accent)}
+.story-header .lede{line-height:1.75;text-wrap:pretty}
+.story-header .article-engagement button{margin-inline-start:auto;border-radius:24px}
+.story-header .article-engagement [role=status]:empty{display:none}
+.next-story{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 22px;border-radius:12px;margin-top:40px;background:var(--subtle);overflow-wrap:anywhere}
+.next-story small{display:block;color:var(--muted);margin-bottom:4px}
+.next-story:is(:hover,:focus-visible){background:var(--selected);color:var(--accent)}
+.next-story>span:last-child{color:var(--accent);font-size:1.4rem}
 .article-engagement{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0 20px}
 .article-engagement button{gap:6px}
 .article-engagement button[aria-pressed=true]{color:var(--accent);background:var(--selected);border-color:var(--accent)}
@@ -446,7 +456,25 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
   .project-series-row{align-items:flex-start;flex-direction:column;gap:6px}
 }
 .admin-save{position:sticky;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;margin:12px 0;border-top:1px solid var(--line);background:var(--surface);box-shadow:0 -4px 12px rgba(22,25,31,.03)}
-.admin-editor:not(:has(.document-card,.note-editor,.project-series)) .admin-save{position:static;margin-bottom:0;box-shadow:none}
+.settings-preview{position:relative;isolation:isolate;background:var(--selected);border-radius:10px;overflow:hidden}
+.settings-preview::before{content:"";position:absolute;inset:0;background:url("./assets/coast.jpg") right top/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 22%,#0001 46%,#000 75%);z-index:-1}
+:root[data-theme=dark] .settings-preview::before{background-position:right bottom}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .settings-preview::before{background-position:right bottom}}
+.settings-preview>div{display:grid;gap:5px;max-width:58%;padding:22px;overflow-wrap:anywhere}
+.settings-preview small{color:var(--accent);font-weight:600}
+.settings-preview strong{font-size:clamp(1.4rem,3vw,2rem);line-height:1.3}
+.settings-preview span{font-size:.875rem}
+.site-settings .admin-card{gap:16px;padding:clamp(16px,2vw,24px);margin-bottom:20px}
+.site-settings :is(input,textarea){scroll-margin-block:100px}
+.site-settings textarea[name=about]{min-height:210px}
+.site-settings .admin-fields{gap:16px}
+.site-settings .admin-save{margin-bottom:20px}
+@media(max-width:600px){
+  .settings-preview>div{max-width:100%;padding:16px 16px 112px}
+  .settings-preview::before{top:auto;height:112px;mask-image:linear-gradient(transparent,#000 40%)}
+  .site-settings .admin-fields{grid-template-columns:minmax(0,1fr)}
+}
+.admin-editor:not(.site-settings):not(:has(.document-card,.note-editor,.project-series)) .admin-save{position:static;margin-bottom:0;box-shadow:none}
 .admin-save-buttons,.admin-export{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .admin-save-buttons{justify-content:flex-end;flex:none}
 .admin-workspace [hidden]:is(a,button){display:none}
@@ -459,8 +487,16 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .article-comments{border-top:1px solid var(--line);margin-top:36px;padding-top:24px}
 .discussion-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 12px;margin-bottom:16px}
 .discussion-heading h2{margin:0}
-.comment-list{display:grid;gap:12px}
-.comment-thread{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:16px}
+.comment-list{display:grid;min-width:0}
+.comment-list .comment-content{min-width:0;overflow-wrap:anywhere}
+.comment-thread+.comment-thread{border-top:1px solid var(--line)}
+.discussion-heading .comment-count{font-size:.875rem;color:var(--muted)}
+.comment-hints{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.comment-form:focus-within{border-color:var(--accent)}
+.comment-form textarea:focus-visible{outline-offset:1px}
+.comment-form [data-compose-status]:not(:empty){margin:0}
+@media(pointer:coarse){.comment-hints span:first-child{display:none}.comment-hints{justify-content:flex-end}}
+.comment-thread{padding:20px 0}
 .comment{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
 .comment-avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--selected);color:var(--accent);font-size:.875rem;font-weight:650}
 .comment-content header{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;overflow-wrap:anywhere}
@@ -475,12 +511,12 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .comment-feedback{color:var(--muted);font-size:.875rem}
 .reading .comment-feedback:empty{display:none}
 .comment-retry[hidden]{display:none}
-.comment-form:not([hidden]){display:grid;gap:8px;margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--subtle)}
+.comment-form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:18px;padding:clamp(12px,2vw,18px);border:1px solid var(--strong-line);border-radius:12px;background:var(--subtle)}
 .comment-thread .comment-form.is-reply{margin:8px 0 12px 48px}
 .comment-form [data-compose-status]:empty{display:none}
 .comment-form label{display:grid;gap:4px;font-size:.9rem;font-weight:650}
 .comment-form :is(input,textarea){min-width:0;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--strong-line);border-radius:7px;padding:8px 10px;font-weight:400}
-.comment-form textarea{resize:vertical;min-height:76px}
+.comment-form textarea{resize:vertical;min-height:108px;line-height:1.7;font-size:1rem;font-weight:400}
 .comment-form input{min-height:44px}
 .comment-form-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted)}
 .comment-form-actions label{display:flex;align-items:center;gap:8px;flex:0 1 230px}
