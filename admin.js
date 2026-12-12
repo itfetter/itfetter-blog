@@ -110,16 +110,33 @@
     if (view === 'settings') {
       settingsForm();
     } else if (view === 'overview') {
-      page.innerHTML = `<div class="admin-page-head"><div><h2>总览</h2><p>查看博客的发布状态，继续整理内容。</p></div><button type="button" class="primary" id="quick-post">新建文章</button></div>
-        <div class="admin-metrics">${Object.entries(labels).map(([key,label]) => `<button type="button" class="admin-metric" data-open="${key}"><strong>${data[key].filter(item => item.status === 'published').length}</strong><span>已发布${label}</span><small>${data[key].filter(item => item.status === 'draft' || item.draft).length} 条草稿</small></button>`).join('')}</div>
-        <section class="admin-card"><h3>站点</h3><p>${escape(data.settings.author)} · ${escape(data.settings.title)}</p><button type="button" class="secondary" data-open="settings">编辑站点设置</button></section>`;
-      page.querySelector('#quick-post').addEventListener('click', async () => {
-        if (await switchView('posts')) openEditor();
-      });
+      page.innerHTML = `<div class="admin-page-head"><div><h2>写作台</h2><p>${escape(data.settings.author)} · ${escape(data.settings.title)}</p></div><div class="compose-actions"><button type="button" class="secondary" data-compose="notes">写笔记</button><button type="button" class="primary" id="quick-post" data-compose="posts">新建文章</button></div></div>
+        <div class="admin-metrics">${Object.entries(labels).map(([key,label]) => `<button type="button" class="admin-metric" data-open="${key}"><strong>${data[key].filter(item => item.status === 'published').length}</strong><span>已发布${label}</span><small>${data[key].filter(item => !item.scheduledAt && (item.status === 'draft' || item.draft)).length} 条草稿</small></button>`).join('')}</div>
+        ${writingQueues()}
+        <div class="studio-links"><a href="/" target="_blank" rel="noopener">查看博客 ↗</a><button type="button" class="admin-back" data-open="settings">编辑站点设置</button></div>`;
+      page.querySelectorAll('[data-compose]').forEach(button => button.addEventListener('click', async () => {
+        const {compose,entry} = button.dataset;
+        if (await switchView(compose)) openEditor(data[compose].find(item => item.id === entry));
+      }));
       page.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.open)));
     } else {
       contentList();
     }
+  }
+
+  function writingQueues() {
+    const entries = Object.keys(labels).flatMap(key => data[key].map(item => ({key,item})));
+    const drafts = entries.filter(({item}) => !item.scheduledAt && (item.status === 'draft' || item.draft));
+    const plans = entries.filter(({item}) => item.scheduledAt)
+      .sort((a,b) => a.item.scheduledAt.localeCompare(b.item.scheduledAt));
+    function queue(title, list, empty) {
+      return `<section class="writing-queue"><h3>${title} <span>${list.length}</span></h3>
+        ${list.length ? list.map(({key,item}) => `<button type="button" data-compose="${key}" data-entry="${escape(item.id)}">
+          <span><strong>${escape((item.draft || item).title)}</strong><small>${labels[key]} · ${item.scheduledAt ? escape(item.scheduledAt.replace('T',' ')) + ' 北京时间' : item.draft ? '未发布修订' : '草稿'}</small></span>
+          <span aria-hidden="true">→</span></button>`).join('') : `<p>${empty}</p>`}
+      </section>`;
+    }
+    return `<div class="writing-queues">${queue('继续写作', drafts, '保存的草稿会出现在这里。')}${queue('定时发布', plans, '暂无待发布内容。')}</div>`;
   }
 
   function contentList() {
@@ -147,7 +164,7 @@
       const keyword = query.value.trim().toLowerCase();
       const visible = data[view].filter(item => (!filter || (item.scheduledAt ? 'scheduled' : item.status) === filter || (filter === 'revision' && item.draft)) && [item.title,item.draft?.title].some(title => title?.toLowerCase().includes(keyword)));
       page.querySelector('#item-count').textContent = `共 ${visible.length} 条`;
-      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><strong class="admin-item-title">${escape(item.title)}</strong><small>${escape(item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.scheduledAt ? '待发布' : item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
+      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><button type="button" class="admin-item-title" data-edit="${item.id}">${escape(item.title)}</button><small>${escape(item.scheduledAt ? item.scheduledAt.replace('T',' ') + ' 北京时间' : item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.scheduledAt ? '待发布' : item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
     }
     query.addEventListener('input',refresh);
     state.addEventListener('change',refresh);
@@ -255,7 +272,7 @@
     const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
     const actions = hasPublishActions ? `${isPost ? '<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a>' : ''}<button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
-    page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button></div><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div>
+    page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div></div>
       <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : isNote ? 'note-editor' : ''}">${isNote ? noteFields : editorFields}</div>
       ${isProject ? `<section class="admin-card project-series" aria-labelledby="project-series-title">
         <div class="project-series-head"><div><h3 id="project-series-title">合集文章</h3><p>按阅读顺序排列，前台只显示已发布文章。</p></div><span class="subtle" data-series-count></span></div>

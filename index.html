@@ -70,6 +70,9 @@
     const cover = item => item.id === 'project-markdown-preview' && item.sample ?
       coverImage({cover:'assets/markdown-preview.jpg',coverAlt:'显示文档和预览分栏的电脑与纸质笔记本'}) : coverImage(item);
     const row = post => `<li><a class="row" href="${postLink(post)}">${date(post)}<div class="row-content"><strong>${escapeHtml(post.title)}</strong><small>${escapeHtml(post.summary)}</small></div><span class="row-meta"><span class="tag">${topics[post.topic]}</span><span class="article-counts">${engagementLabel(post)} <span aria-hidden="true">·</span> ${commentLabel(post)}</span></span></a></li>`;
+    document.addEventListener('error', event => {
+      if (event.target instanceof HTMLImageElement && event.target.matches('.story-art img,.feature img')) event.target.hidden = true;
+    }, true);
     const progress = document.querySelector('#progress');
     let currentPage = '';
     let currentPost = '';
@@ -127,18 +130,26 @@
         ${!related.length && project.detail ? `<section class="reading project-description" aria-label="项目详情">${renderMarkdown(markdownBlocks(project.detail),false,true)}</section>` : ''}</article>`;
     }
 
+    function latestStory(post) {
+      const minutes = Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
+      return `<li><a class="story" href="${postLink(post)}">
+        <span class="story-art" aria-hidden="true" data-topic="${escapeHtml(post.topic)}">${cover(post)}</span>
+        <span class="story-copy"><strong>${escapeHtml(post.title)}</strong><span class="story-summary">${escapeHtml(post.summary)}</span>
+        <span class="meta">${date(post)}<span>约 ${minutes} 分钟</span><span class="story-topic"># ${escapeHtml(topics[post.topic])}</span></span></span>
+      </a></li>`;
+    }
+
     function home() {
-      const latest = posts.slice(0,4);
-      return `<section class="hero" aria-labelledby="welcome">
+      const latest = posts.slice(0,6);
+      return `<section class="hero" aria-labelledby="welcome"><div class="wrap">
         <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p><h1 id="welcome">${escapeHtml(settings.title)}</h1>
         <p class="hero-description">${escapeHtml(settings.description)}</p>
-        <div class="actions"><a class="primary" href="#archive">浏览文章</a><a class="secondary" href="#about">关于我</a></div></div>
-        ${settings.cardTitle ? `<article class="feature">${cover({cover:settings.cardImage,coverAlt:settings.cardImageAlt})}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}
+        <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
         </section>
-        <div class="home-grid"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(row).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
-        <aside class="home-aside" aria-label="主题和笔记"><section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${name}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
+        <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(latestStory).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
+        <aside class="home-aside" aria-label="主题和笔记">${settings.cardTitle ? `<article class="feature">${cover({cover:settings.cardImage,coverAlt:settings.cardImageAlt})}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}<section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${name}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
         ${notes.length ? `<section><h2>最近笔记</h2>${notes.slice(0,2).map(note => `<a class="aside-link" href="${noteLink(note)}"><strong>${escapeHtml(note.title)}</strong><small>${date(note)}</small></a>`).join("")}<a class="quiet" href="#notes">全部笔记 →</a></section>` : ""}</aside></div>
-        <section class="section projects-section"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
+        <section class="section projects-section wrap"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
     }
 
     function archive(topic) {

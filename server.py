@@ -32,6 +32,7 @@ STATIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/markdown.js": ("markdown.js", "text/javascript; charset=utf-8"),
+    "/assets/coast.jpg": ("assets/coast.jpg", "image/jpeg"),
     "/assets/ai-workflow.jpg": ("assets/ai-workflow.jpg", "image/jpeg"),
     "/assets/first-release.jpg": ("assets/first-release.jpg", "image/jpeg"),
     "/assets/markdown-preview.jpg": ("assets/markdown-preview.jpg", "image/jpeg"),
