@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`489abbb` 已上线 [代码语言菜单](.harness/tasks/code-language.md)。文档编辑时从代码块左上角切换自动识别、指定语言和纯文本。
+
 `db81a1e` 已上线 [代码块识别与高亮](.harness/tasks/code-colors.md)。Markdown 语言标记优先，行号和颜色仅用于显示。
 
 `244ca67` 已上线 [阅读、评论与设置](.harness/tasks/reader-settings.md)。文章页新增讨论直达和阅读时长，评论提示分离，站点设置按页面分组并实时预览。
