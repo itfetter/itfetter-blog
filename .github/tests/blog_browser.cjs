@@ -117,6 +117,19 @@ async function verify(socket, invalidImage) {
   await key('Enter', 'Enter', 13);
   await wait('article opened', "location.hash.startsWith('#post/') && !!document.querySelector('#main h1')");
   await hasWidth('article');
+  await wait('highlighted code preserves source', `(() => {
+    const host = document.createElement('div');
+    for (const [text,lang,token] of [
+      ['{"name":"<b>","count":2}', 'json', 'key'],
+      ['from pathlib import Path\\n\\nprint("中文")', 'python', 'keyword'],
+      ['const total = 1;', 'javascript', 'literal']
+    ]) {
+      host.innerHTML = blogMarkdown.render([{type:'code',text}],true);
+      if (host.querySelector('code').textContent !== text || host.querySelector('b') ||
+          host.querySelector('pre').dataset.language !== lang || !host.querySelector('.syntax-' + token)) return false;
+    }
+    return true;
+  })()`);
   await wait('discussion shortcut', "!!document.querySelector('.story-header a[href$=\"/comments\"]')");
   await wait('comment status separate from form', "!!document.querySelector('.article-comments > .comment-feedback')");
   await navigate('/#archive');

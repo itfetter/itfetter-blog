@@ -837,6 +837,7 @@
       </div>
       ${legacy ? '<button type="button" class="secondary" data-restore>带入原浏览器草稿</button>' : ''}<div id="article-canvas"></div>`;
     const canvas = root.querySelector('#article-canvas');
+    window.blogMarkdown.watchCode(canvas,signal);
     const exportButton = root.querySelector('[data-export]');
     const imageButton = root.querySelector('[data-image-upload]');
     const imagePicker = root.querySelector('[data-image-file]');
