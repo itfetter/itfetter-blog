@@ -93,6 +93,12 @@ async function verify(socket, invalidImage) {
     await navigate('/#' + route);
     await wait(route, "location.hash === '#" + route + "' && !!document.querySelector('#main h1')");
     await hasWidth(route);
+    if (route === 'home') {
+      await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
+      await evaluate("document.documentElement.dataset.theme = 'dark'");
+      await hasWidth('night home');
+      await evaluate("delete document.documentElement.dataset.theme");
+    }
   }
   console.log('Public routes fit the 375px viewport');
   await evaluate("document.querySelector('#open-search').focus()");
@@ -130,6 +136,11 @@ async function verify(socket, invalidImage) {
   await evaluate("document.querySelector('[name=username]').value='admin'; document.querySelector('[name=password]').value=" + JSON.stringify(password) + "; document.querySelector('[name=password]').form.requestSubmit()");
   await wait('admin loaded', "!!document.querySelector('#quick-post')");
   await hasWidth('admin overview');
+  await click('[data-compose=notes]');
+  await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
+  await hasWidth('quick note');
+  await click('[data-view=overview]');
+  await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");
   await hasWidth('admin settings');
