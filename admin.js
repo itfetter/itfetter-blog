@@ -242,18 +242,16 @@
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
       <fieldset class="schedule-picker" aria-describedby="schedule-help schedule-error">
         <legend>计划发布时间（北京时间）</legend>
-        <div class="schedule-inputs">
-          <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期</button>
-          <div class="schedule-clock" role="group" aria-label="选择时间">
-            <label class="admin-field"><span class="sr-only">小时（24 小时制）</span><select form="schedule-form" data-schedule-hour required><option value="">时</option></select></label>
-            <span aria-hidden="true">:</span>
-            <label class="admin-field"><span class="sr-only">分钟</span><select form="schedule-form" data-schedule-minute required><option value="">分</option></select></label>
-          </div>
-        </div>
+        <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期和时间</button>
         <div id="schedule-calendar" class="schedule-calendar" hidden>
+          <div class="schedule-dates">
           <div class="schedule-month"><button type="button" class="secondary" data-calendar-month="-1" aria-label="上个月">‹</button><strong aria-live="polite"></strong><button type="button" class="secondary" data-calendar-month="1" aria-label="下个月">›</button></div>
           <div class="schedule-days" aria-hidden="true">${[...'一二三四五六日'].map(day => `<span>${day}</span>`).join('')}</div>
           <div class="schedule-days" data-calendar-days role="group" aria-label="选择日期"></div>
+          </div>
+          <div class="time-column" role="group" aria-label="小时"><span>时</span><div data-schedule-hour></div></div>
+          <div class="time-column" role="group" aria-label="分钟"><span>分</span><div data-schedule-minute></div></div>
+          <div class="schedule-footer"><span data-schedule-value aria-live="polite"></span><button type="button" class="secondary" data-calendar-done>完成</button></div>
         </div>
       </fieldset>
       <p id="schedule-help">最早可安排在一小时后。服务器离线时，恢复运行后补发。</p>
@@ -555,25 +553,42 @@
       const pad = value => String(value).padStart(2,'0');
       let selectedDate = '';
       let month;
-      for (const [select,count] of [[hour,24],[minute,60]]) {
-        for (let i = 0; i < count; i++) select.add(new Option(pad(i),pad(i)));
+      const selected = column => column.querySelector(':checked')?.value || '';
+      for (const [column,count,name] of [[hour,24,'hour'],[minute,60,'minute']]) {
+        column.innerHTML = Array.from({length:count}, (_,i) =>
+          `<label><input type="radio" form="schedule-form" name="${name}" value="${pad(i)}"><span>${pad(i)}</span></label>`
+        ).join('');
       }
       function updateTimeOptions(clearInvalid = false) {
         const minimum = earliest();
-        for (const option of Array.from(hour.options).slice(1)) {
-          option.disabled = Boolean(selectedDate) && `${selectedDate}T${option.value}:59` < minimum;
+        for (const column of [hour,minute]) {
+          const chosenHour = selected(hour);
+          const prefix = selectedDate + 'T' + (column === minute ? chosenHour + ':' : '');
+          for (const option of column.querySelectorAll('input')) {
+            option.disabled = Boolean(selectedDate && (column === hour || chosenHour)) &&
+              prefix + option.value + (column === hour ? ':59' : '') < minimum;
+            if (clearInvalid && option.disabled) option.checked = false;
+          }
         }
-        if (clearInvalid && hour.selectedOptions[0]?.disabled) hour.value = '';
-        for (const option of Array.from(minute.options).slice(1)) {
-          option.disabled = Boolean(selectedDate && hour.value) && `${selectedDate}T${hour.value}:${option.value}` < minimum;
-        }
-        if (clearInvalid && minute.selectedOptions[0]?.disabled) minute.value = '';
+        const time = (selected(hour) || '--') + ':' + (selected(minute) || '--');
+        const label = selectedDate || selected(hour) || selected(minute) ? (selectedDate || '选择日期') + '  ' + time : '选择日期和时间';
+        dateButton.textContent = label;
+        calendar.querySelector('[data-schedule-value]').textContent = label;
+        calendar.querySelector('[data-calendar-done]').disabled = !selectedDate || !selected(hour) || !selected(minute);
       }
-
+      function alignTime(column) {
+        const option = column.querySelector(':checked') || column.querySelector('input:enabled');
+        if (option) column.scrollTop = option.parentElement.offsetTop - column.clientHeight / 2 + option.parentElement.offsetHeight / 2;
+      }
       function showCalendar(open) {
         calendar.hidden = !open;
         dateButton.setAttribute('aria-expanded',String(open));
-        if (open) calendar.scrollIntoView({block:'nearest'});
+        if (open) {
+          updateTimeOptions(true);
+          alignTime(hour);
+          alignTime(minute);
+          calendar.scrollIntoView({block:'nearest'});
+        }
         else dateButton.focus();
       }
       function renderCalendar() {
@@ -594,15 +609,11 @@
         scheduleError.textContent = message;
         scheduleError.hidden = !message;
       }
-      function setDate(date) {
-        selectedDate = date;
-        dateButton.textContent = date || '选择日期';
-        dateButton.setAttribute('aria-label',date ? `选择日期，当前为 ${date}` : '选择日期');
-      }
       setScheduleSelection = plan => {
-        setDate(plan?.slice(0,10) || '');
-        hour.value = plan?.slice(11,13) || '';
-        minute.value = plan?.slice(14,16) || '';
+        selectedDate = plan?.slice(0,10) || '';
+        for (const input of calendar.querySelectorAll('input')) {
+          input.checked = input.value === (input.name === 'hour' ? plan?.slice(11,13) : plan?.slice(14,16));
+        }
         updateTimeOptions();
         setError('');
         calendar.hidden = true;
@@ -629,9 +640,13 @@
             days.querySelector('button:not(:disabled)')?.focus();
             return;
           }
-          setDate(button.dataset.day);
+          selectedDate = button.dataset.day;
+          for (const day of days.querySelectorAll('button')) day.setAttribute('aria-pressed',String(day === button));
           updateTimeOptions(true);
           setError('');
+          alignTime(hour);
+          alignTime(minute);
+        } else if (button.hasAttribute('data-calendar-done')) {
           showCalendar(false);
         } else {
           month.setUTCMonth(month.getUTCMonth() + Number(button.dataset.calendarMonth));
@@ -646,21 +661,22 @@
         }
       };
       picker.oninput = () => setError('');
-      hour.onchange = () => updateTimeOptions(true);
-      for (const select of [hour,minute]) {
-        select.addEventListener('focus',() => updateTimeOptions());
-        select.addEventListener('pointerdown',() => updateTimeOptions());
-      }
+      calendar.onchange = event => {
+        updateTimeOptions(true);
+        if (hour.contains(event.target)) alignTime(minute);
+      };
       page.querySelector('#schedule-form').onsubmit = event => {
         event.preventDefault();
-        const invalidTime = [hour,minute].find(input => !input.validity.valid);
-        const plan = `${selectedDate}T${pad(Number(hour.value))}:${pad(Number(minute.value))}`;
+        const invalidTime = [hour,minute].find(column => !selected(column));
+        const plan = `${selectedDate}T${selected(hour)}:${selected(minute)}`;
         if (!selectedDate || invalidTime) {
           setError('请选择日期，并填写有效的小时和分钟。');
-          (selectedDate ? invalidTime : dateButton).focus();
+          if (calendar.hidden) dateButton.click();
+          if (selectedDate) invalidTime.querySelector('input:enabled')?.focus();
         } else if (plan < earliest()) {
           setError('计划发布时间至少要比当前北京时间晚一小时。');
-          hour.focus();
+          if (calendar.hidden) dateButton.click();
+          hour.querySelector('input:enabled')?.focus();
         } else if (form.reportValidity()) {
           setError('');
           saveEditor('draft',plan);
