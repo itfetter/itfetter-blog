@@ -223,6 +223,111 @@
       block.type === 'p' ? block.text.split('\n').filter(line => line.trim()).map(text => ({type:'p',text})) : [block]);
   }
 
+  const names = {py:'python',js:'javascript',jsx:'javascript',ts:'typescript',tsx:'typescript',sh:'bash',shell:'bash',yml:'yaml'};
+  const jsWords = 'const let var function new this throw catch switch case default export extends typeof of try finally if else while do for return in break continue class import from async await yield delete void instanceof';
+  const keywords = Object.fromEntries(Object.entries({
+    python:'from import as def class return if else elif for in while break continue try except finally raise with yield lambda and or not is pass async await global nonlocal assert del',
+    javascript:jsWords,
+    typescript:jsWords + ' interface type public private static string number boolean enum implements declare',
+    sql:'select insert update delete from where order by group join on left right inner outer into values create table limit distinct having set asc desc as and or not is',
+    bash:'if else do then fi done echo for while in case esac export function'
+  }).map(([lang,words]) => [lang,new Set(words.split(' '))]));
+
+  function identifyCode(text, label) {
+    const key = (label || '').trim().toLowerCase().split(/\s/)[0];
+    if (key) return Object.hasOwn(names,key) ? names[key] : key;
+    const sample = text.trimStart();
+    if (/^(?:\{|\[)/.test(sample)) {
+      try { JSON.parse(sample); return 'json'; } catch {}
+      if (/^\{\s*"[^"]+"\s*:/.test(sample)) return 'json';
+    }
+    if (/^\s*(?:from [\w.]+ import |import [\w.]+(?:\s+as \w+)?\s*$|(?:async )?def \w+\(|print\(|(?:if|for|class|while) .+:\s*$)/m.test(sample)) return 'python';
+    if (/^\s*(?:interface \w+|type \w+ =|(?:const|let) \w+:\s*\w+)/m.test(sample)) return 'typescript';
+    if (/^\s*(?:(?:export )?(?:const|let|var|function) [\w$]+|console\.|import .+ from )/m.test(sample)) return 'javascript';
+    if (/^(?:SELECT\b[\s\S]*?\bFROM\b|INSERT INTO |UPDATE \w+ SET |CREATE TABLE |DELETE FROM )/i.test(sample)) return 'sql';
+    if (/^(?:#!.*\b(?:ba)?sh\b|(?:git|npm|pip|curl|docker|sudo|echo) )/.test(sample)) return 'bash';
+    if (/^[\w.-]+:\s/m.test(sample) && /\n\s*[\w.-]+:\s/.test(sample)) return 'yaml';
+    return '';
+  }
+
+  function scanCode(text, language, emit) {
+    if (!/^(python|json|javascript|typescript|bash|sql|yaml)$/.test(language)) return;
+    const comments = {python:'#',yaml:'#',bash:'#',sql:'--',javascript:'//',typescript:'//'};
+    const pattern = /"(?:\\[^\n]|[^"\\\n])*"|'(?:\\[^\n]|[^'\\\n])*'|\x60(?:\\[\s\S]|[^\x60\\])*\x60|\/\/|\/\*|#|--|\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|[a-zA-Z_$][\w$]*/g;
+    let match;
+    while ((match = pattern.exec(text))) {
+      const word = match[0];
+      const block = word === '/*' && ['sql','javascript','typescript'].includes(language);
+      if (word === comments[language] || block) {
+        const end = text.indexOf(block ? '*/' : '\n',pattern.lastIndex);
+        pattern.lastIndex = end < 0 ? text.length : end + (block ? 2 : 0);
+        emit(match.index,pattern.lastIndex - match.index,'comment');
+        continue;
+      }
+      const value = language === 'sql' ? word.toLowerCase() : word;
+      let end = match.index + word.length;
+      while (end < text.length && /\s/.test(text[end])) end++;
+      const next = text[end];
+      let kind;
+      if (/^["'\x60]/.test(word)) kind = next === ':' ? 'key' : 'string';
+      else if (/^(?:\d|true$|false$|null$|none$|undefined$)/i.test(value)) kind = 'literal';
+      else if (language === 'yaml' && next === ':') kind = 'key';
+      else if (keywords[language]?.has(value)) kind = 'keyword';
+      else if (next === '(') kind = 'call';
+      if (kind) emit(match.index, word.length, kind);
+    }
+  }
+
+  function codePanel(text, language) {
+    const lang = identifyCode(text, language);
+    let html = '', offset = 0;
+    scanCode(text, lang, (start, length, kind) => {
+      html += escape(text.slice(offset,start)) + '<span class="syntax-' + kind + '">' + escape(text.slice(start,start + length)) + '</span>';
+      offset = start + length;
+    });
+    const numbers = text.split('\n').map((_,i) => i + 1).join('\n');
+    return '<div class="code-panel"><div class="code-bar"><span class="subtle mono">' + escape(language || lang || '代码') +
+      '</span><button type="button" data-copy>复制</button></div><pre tabindex="0" data-language="' + escape(language || lang) +
+      '" data-lines="' + numbers + '"><code>' + html + escape(text.slice(offset)) + '</code></pre></div>';
+  }
+
+  // 用浏览器的高亮层保留 contenteditable 的光标、撤销栈和原始文本。
+  function watchCode(editor, signal) {
+    const palette = new Map();
+    function refresh() {
+      for (const highlight of palette.values()) highlight.clear();
+      for (const pre of editor.querySelectorAll('.document-editor pre')) {
+        const source = pre.innerText;
+        const lang = identifyCode(source, pre.dataset.language);
+        pre.dataset.lines = source.split('\n').map((_,i) => i + 1).join('\n');
+        pre.dataset.caption = pre.dataset.language || lang || '代码';
+        if (!window.Highlight || !CSS.highlights) continue;
+        const nodes = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+        while (nodes.nextNode()) {
+          const node = nodes.currentNode;
+          scanCode(node.data,lang,(start,length,kind) => {
+            if (!palette.has(kind)) {
+              const highlight = new Highlight();
+              palette.set(kind,highlight);
+              CSS.highlights.set('syntax-' + kind,highlight);
+            }
+            const range = new Range();
+            range.setStart(node,start);
+            range.setEnd(node,start + length);
+            palette.get(kind).add(range);
+          });
+        }
+      }
+    }
+    const observer = new MutationObserver(refresh);
+    observer.observe(editor,{childList:true,subtree:true,characterData:true});
+    refresh();
+    signal.addEventListener('abort', () => {
+      observer.disconnect();
+      for (const key of palette.keys()) CSS.highlights.delete('syntax-' + key);
+    }, {once:true});
+  }
+
   function render(blocks, article = false, copyCode = article) {
     let headingIndex = 0;
     return blocks.map(({type,text,language,start = 1,rows,alignment}) => {
@@ -239,8 +344,8 @@
         return `<${tag}${attrs}>${inline(text)}</${tag}>`;
       }
       if (type === 'code') {
-        const code = `<pre${language ? ` data-language="${escape(language)}"` : ''}><code>${escape(text)}</code></pre>`;
-        return copyCode ? `<div class="code-panel"><div class="code-bar"><span class="subtle mono">${escape(language || '代码')}</span><button type="button" data-copy>复制</button></div>${code}</div>` : code;
+        if (copyCode) return codePanel(text,language);
+        return `<pre${language ? ` data-language="${escape(language)}"` : ''}><code>${escape(text)}</code></pre>`;
       }
       if (type === 'ul' || type === 'ol') return `<${type}${type === 'ol' && start !== 1 ? ` start="${start}"` : ''}>${text.split('\n').map(line => `<li>${inline(line)}</li>`).join('')}</${type}>`;
       if (type === 'callout') return `<div class="markdown-callout" data-block-type="callout">${inline(text).replaceAll('\n','<br>') || '<br>'}</div>`;
@@ -259,5 +364,5 @@
     if (event.target.matches?.('img.cover-image')) event.target.hidden = true;
   }, true);
 
-  window.blogMarkdown = {escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
+  window.blogMarkdown = {watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
 })();

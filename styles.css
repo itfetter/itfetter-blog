@@ -260,6 +260,28 @@ main.wrap:has(.note-list){max-width:760px}
 .toc-comments .comment-count{color:inherit}
 .article-grid .toc-inline{display:none}
 .related{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}
+pre[data-lines]{position:relative;padding-inline-start:4.6em;tab-size:4;white-space:pre;overflow-wrap:normal;font-family:Consolas,"Liberation Mono",Menlo,monospace}
+pre[data-lines]::before{content:attr(data-lines);position:absolute;inset-inline-start:0;width:3.4em;padding-inline-end:.8em;box-sizing:border-box;text-align:end;color:var(--muted);border-inline-end:1px solid var(--line);pointer-events:none;user-select:none;white-space:pre}
+pre[data-lines] code{font:inherit}
+.document-editor pre[data-caption]{padding-top:3.1em}
+.document-editor pre[data-caption]::after{content:attr(data-caption);position:absolute;top:.5em;left:1em;color:var(--muted);font-size:.9em;pointer-events:none;user-select:none}
+.code-panel:focus-within,.document-editor pre:focus-within{border-color:var(--accent)}
+.code-panel pre:focus-visible{outline-offset:-2px}
+pre{--syn-key:#167142;--syn-keyword:#8540aa;--syn-string:#9e431c;--syn-literal:#125bb9;--syn-call:#006970}
+:root[data-theme=dark] pre{--syn-key:#80dda0;--syn-keyword:#d2a0ff;--syn-string:#ffbe8c;--syn-literal:#91c5ff;--syn-call:#6ddbd9}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) pre{--syn-key:#80dda0;--syn-keyword:#d2a0ff;--syn-string:#ffbe8c;--syn-literal:#91c5ff;--syn-call:#6ddbd9}}
+.syntax-key{color:var(--syn-key)}
+pre ::highlight(syntax-key),pre::highlight(syntax-key){color:var(--syn-key)}
+.syntax-keyword{color:var(--syn-keyword)}
+pre ::highlight(syntax-keyword),pre::highlight(syntax-keyword){color:var(--syn-keyword)}
+.syntax-string{color:var(--syn-string)}
+pre ::highlight(syntax-string),pre::highlight(syntax-string){color:var(--syn-string)}
+.syntax-literal{color:var(--syn-literal)}
+pre ::highlight(syntax-literal),pre::highlight(syntax-literal){color:var(--syn-literal)}
+.syntax-call{color:var(--syn-call)}
+pre ::highlight(syntax-call),pre::highlight(syntax-call){color:var(--syn-call)}
+.syntax-comment{color:var(--muted)}
+pre ::highlight(syntax-comment),pre::highlight(syntax-comment){color:var(--muted)}
 .code-panel{border:1px solid var(--line);border-radius:9px;background:var(--subtle);overflow:hidden;margin:12px 0 20px}
 .code-bar{border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:4px 12px}
 .code-bar button{border:0;border-radius:6px;background:transparent;padding:5px 9px;color:var(--accent);min-height:36px}
