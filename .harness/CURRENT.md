@@ -2,6 +2,6 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| 海岸首页与写作台 | 验证中 | Codex 检查昼夜首页和快速写作，验证后发布 |
+| 当前没有进行中的任务 | — | [海岸首页与写作台上线记录](tasks/coast-studio.md) |
 
 [验证入口](VERIFY.md) · [项目交接](../PROJECT_HANDOFF.md) · [整理前的当前任务记录](https://github.com/itfetter/itfetter-blog/blob/fb660f1f9759897fb9f2cb17d8a943773884dfdf/.harness/CURRENT.md)
