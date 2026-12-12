@@ -106,7 +106,7 @@
       if (!items.length) return '<p class="subtle">暂无已发布项目。</p>';
       return `<div class="index-grid">${items.map(project => {
         const count = projectPosts(project).length;
-        return `<article class="index-card"><div class="meta"><span class="project-status">${escapeHtml(project.kind)}</span>${count ? `<span>${count} 篇文章</span>` : ''}${sampleLabel(project)}</div><h3>${escapeHtml(project.title)}</h3><p>${escapeHtml(project.text)}</p><a class="project-link" href="${projectLink(project)}">${count ? '查看合集' : '查看项目'} <span aria-hidden="true">→</span><span class="sr-only"> ${escapeHtml(project.title)}</span></a></article>`;
+        return `<article class="index-card"><div class="meta"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z"/><path d="M3 10h18"/></svg><span class="project-status">${escapeHtml(project.kind)}</span>${count ? `<span>${count} 篇文章</span>` : ''}${sampleLabel(project)}</div><h3>${escapeHtml(project.title)}</h3><p>${escapeHtml(project.text)}</p><a class="project-link" href="${projectLink(project)}">${count ? '查看合集' : '查看项目'} <span aria-hidden="true">→</span><span class="sr-only"> ${escapeHtml(project.title)}</span></a></article>`;
       }).join("")}</div>`;
     }
 
@@ -432,7 +432,7 @@
       else if (page === 'notes') main.innerHTML = notesPage(key, section);
       else if (page === 'projects') main.innerHTML = projectsPage(key);
       else if (page === 'about') main.innerHTML = about();
-      else main.innerHTML = '<div class="page-intro"><h1>没有找到这个页面</h1><a class="quiet" href="#archive">浏览文章归档</a></div>';
+      else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';
       const heading = post && section ? document.getElementById(`section-${section}`) : main.querySelector('#selected-note');
       if (returning) {
         main.focus({preventScroll:true});
