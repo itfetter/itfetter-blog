@@ -204,6 +204,15 @@ async function verify(socket, invalidImage) {
       await click('[data-calendar-toggle]');
       await wait('schedule calendar opens', "!document.querySelector('#schedule-calendar').hidden");
       await hasWidth('schedule calendar');
+      await click('[data-calendar-month="1"]');
+      await click('[data-day]:enabled');
+      await wait('date keeps time columns open', "!document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-schedule-hour]').getBoundingClientRect().left > document.querySelector('[data-day]').getBoundingClientRect().left");
+      await click('[data-schedule-hour] input[value="00"]');
+      await click('[data-schedule-minute] input[value="05"]');
+      await click('[data-calendar-done]');
+      await wait('combined time', "document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-calendar-toggle]').textContent.endsWith('00:05')");
+      await click('[data-calendar-toggle]');
+      await wait('time retained', "document.querySelector('[data-schedule-minute] :checked').value === '05'");
       await key('Escape', 'Escape', 27);
       await wait('Escape closes schedule calendar', "document.querySelector('#schedule-calendar').hidden && document.activeElement?.matches('[data-calendar-toggle]')");
       await evaluate("document.querySelector('.publication-settings').open = false");
