@@ -263,8 +263,9 @@ main.wrap:has(.note-list){max-width:760px}
 pre[data-lines]{position:relative;padding-inline-start:4.6em;tab-size:4;white-space:pre;overflow-wrap:normal;font-family:Consolas,"Liberation Mono",Menlo,monospace}
 pre[data-lines]::before{content:attr(data-lines);position:absolute;inset-inline-start:0;width:3.4em;padding-inline-end:.8em;box-sizing:border-box;text-align:end;color:var(--muted);border-inline-end:1px solid var(--line);pointer-events:none;user-select:none;white-space:pre}
 pre[data-lines] code{font:inherit}
-.document-editor pre[data-caption]{padding-top:3.1em}
-.document-editor pre[data-caption]::after{content:attr(data-caption);position:absolute;top:.5em;left:1em;color:var(--muted);font-size:.9em;pointer-events:none;user-select:none}
+.document-editor pre[data-caption]{padding-top:52px}
+.document-workspace .code-language{position:absolute;z-index:1;min-height:42px;width:auto;padding:4px 10px;border:1px solid transparent;border-radius:7px;background:var(--subtle);color:var(--muted);font:600 .84rem/1.4 system-ui,sans-serif;cursor:pointer}
+.document-workspace .code-language:is(:hover,:focus-visible){border-color:var(--strong-line);color:var(--accent);background:var(--surface)}
 .code-panel:focus-within,.document-editor pre:focus-within{border-color:var(--accent)}
 .code-panel pre:focus-visible{outline-offset:-2px}
 pre{--syn-key:#167142;--syn-keyword:#8540aa;--syn-string:#9e431c;--syn-literal:#125bb9;--syn-call:#006970}
