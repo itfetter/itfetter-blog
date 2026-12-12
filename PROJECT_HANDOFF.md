@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`94359cb` 已上线 [一体式日期时间选择](.harness/tasks/schedule-columns.md)。文章和笔记在日历右侧选择时分，完成后仍需单独提交定时发布。
+
 `200e6c9` 已上线 [全站界面复查](.harness/tasks/site-audit.md)。调整关于、登录、项目入口、搜索、404，以及窄屏写作台导航、统计、内容列表和编辑工具。
 
 `489abbb` 已上线 [代码语言菜单](.harness/tasks/code-language.md)。文档编辑时从代码块左上角切换自动识别、指定语言和纯文本。
