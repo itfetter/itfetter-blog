@@ -117,6 +117,8 @@ async function verify(socket, invalidImage) {
   await key('Enter', 'Enter', 13);
   await wait('article opened', "location.hash.startsWith('#post/') && !!document.querySelector('#main h1')");
   await hasWidth('article');
+  await wait('discussion shortcut', "!!document.querySelector('.story-header a[href$=\"/comments\"]')");
+  await wait('comment status separate from form', "!!document.querySelector('.article-comments > .comment-feedback')");
   await navigate('/#archive');
   await wait('archive loaded', "location.hash === '#archive'");
   await evaluate("document.querySelector('#open-search').focus()");
@@ -144,6 +146,17 @@ async function verify(socket, invalidImage) {
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");
   await hasWidth('admin settings');
+  await evaluate(`(() => {
+    const title = document.querySelector('.site-settings input[name=title]');
+    title.value = 'A'.repeat(70);
+    title.dispatchEvent(new Event('input', {bubbles:true}));
+  })()`);
+  await wait('live title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
+  await hasWidth('long site title');
+  await click('[data-view=overview]');
+  await wait('discard preview', "document.querySelector('#admin-confirm').open");
+  await click('#admin-confirm [value=confirm]');
+  await wait('overview restored', "!!document.querySelector('#quick-post')");
   for (const section of ['notes', 'projects', 'posts']) {
     await click('[data-view=' + section + ']');
     await wait(section + ' list', "!!document.querySelector('#new-item')");
