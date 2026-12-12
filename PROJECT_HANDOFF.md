@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`200e6c9` 已上线 [全站界面复查](.harness/tasks/site-audit.md)。调整关于、登录、项目入口、搜索、404，以及窄屏写作台导航、统计、内容列表和编辑工具。
+
 `489abbb` 已上线 [代码语言菜单](.harness/tasks/code-language.md)。文档编辑时从代码块左上角切换自动识别、指定语言和纯文本。
 
 `db81a1e` 已上线 [代码块识别与高亮](.harness/tasks/code-colors.md)。Markdown 语言标记优先，行号和颜色仅用于显示。
