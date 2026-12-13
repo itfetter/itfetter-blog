@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`dadb66a` 已上线 [四季灯塔](.harness/tasks/seasons.md)。首页插画按访客设备时间切换，右下角可单独选择季节与昼夜。
+
 `0baf3bd` 已上线 [首页备用配图](.harness/tasks/home-fallback.md)。无封面时按主题补图，列表保持对齐。
 
 `ffad0ff` 已上线 [首页无图文章排版修复](.harness/tasks/no-cover.md)。
