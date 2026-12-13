@@ -120,6 +120,13 @@ async function verify(socket, invalidImage) {
           latestStory(base,used) + latestStory(base,used) + latestStory({...base,title:'周末随笔'},used);
         return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.getAttribute('src') || '-').join(',');
       })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,-,-');
+      for (const width of [1280,375]) {
+        await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===375});
+        await wait('text spans missing cover at '+width, `(() => {
+          const text = document.querySelector('.story-copy:only-child');
+          return text && text.offsetWidth === text.parentElement.clientWidth;
+        })()`);
+      }
       await evaluate("delete document.documentElement.dataset.theme");
     }
   }

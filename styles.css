@@ -91,6 +91,8 @@ main:focus{outline:none}
 
 .story-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .story-copy{display:grid;gap:8px}
+.story-art:has(img[hidden]){display:none}
+.story-copy:only-child,.story-art:has(img[hidden]) + .story-copy{grid-column:1/-1}
 .story strong{font-size:1.2rem;line-height:1.45}
 .story:is(:hover,:focus-visible) strong,.story-topic{color:var(--accent)}
 .story-summary{font-size:.93rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
