@@ -134,21 +134,13 @@
       return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
     }
 
-    const storyCovers = [
-      [/发布前清单|上线检查|发布检查|发布前.{0,8}检查/, 'assets/release-checklist.jpg'],
-      [/Markdown.{0,8}(预览|导出)/i, 'assets/markdown-preview.jpg'],
-      [/页面加载|网站性能|网页性能/, 'assets/local-metrics.jpg'],
-      [/AI.{0,6}(编程|代码审查|审一遍改动)/i, 'assets/ai-workflow.jpg'],
-      [/首次发布|第一个可用版本/, 'assets/first-release.jpg']
-    ];
-
     function latestStory(post, usedCovers) {
       let image = coverImage(post);
       if (!image) {
-        const match = storyCovers.find(([pattern]) => pattern.test(post.title + ' ' + post.summary));
-        if (match && !usedCovers.has(match[1])) {
-          usedCovers.add(match[1]);
-          image = coverImage({cover:match[1]});
+        const match = window.blogMarkdown.suggestedCover(post);
+        if (match && !usedCovers.has(match)) {
+          usedCovers.add(match);
+          image = coverImage({cover:match});
         }
       }
       return `<li><a class="story" href="${postLink(post)}">

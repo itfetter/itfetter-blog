@@ -225,6 +225,44 @@
     return `<div class="admin-save"><p class="admin-action-status" data-save-status role="status">${initial}</p><div class="admin-save-buttons">${buttons}</div></div>`;
   }
 
+  function bindCoverUpload(form,field) {
+    const trigger = form.querySelector('[data-cover-upload]');
+    const picker = form.querySelector('[data-cover-file]');
+    const result = form.querySelector('[data-cover-status]');
+    const remove = form.querySelector('[data-cover-remove]');
+    function setCover(url) {
+      if (field.name === 'cover') form.elements.coverAlt.value = '';
+      field.value = url;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      trigger.textContent = field.name === 'cover' ? (url ? '更换封面' : '上传封面') : (url ? '更换图片' : '上传图片');
+      remove.hidden = !url;
+    }
+    trigger.onclick = () => picker.click();
+    remove.onclick = () => {
+      setCover('');
+      showStatus(result,'图片已移除。','success');
+      trigger.focus();
+    };
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      picker.value = '';
+      trigger.disabled = true;
+      remove.disabled = true;
+      showStatus(result,'正在上传图片…','pending');
+      try {
+        setCover(await uploadImage(file));
+        showStatus(result,'图片已添加。','success');
+      } catch (error) {
+        showStatus(result,error.message,'error');
+      } finally {
+        trigger.disabled = false;
+        remove.disabled = false;
+      }
+    };
+    return trigger;
+  }
+
   function openEditor(entry = {}, focus = true) {
     editorEvents?.abort();
     const collection = view;
@@ -267,7 +305,24 @@
         <h3 id="note-body-label">笔记正文</h3><div id="note-editor"></div>
       </section>` : '';
     const details = `${textarea('text','项目简介',item.text,350,true,'简要介绍项目目标、方案与当前成果')}${input('url','项目链接',item.url,300,'url',false,'https://example.com（选填）')}`;
-    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
+    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label>
+        <section class="post-cover" aria-label="文章封面">
+          <input type="hidden" name="cover" value="${escape(item.cover || '')}">
+          <div class="post-cover-row">
+            <div class="post-thumbnail"></div>
+            <div class="post-cover-info"><strong>文章封面</strong><span data-cover-kind></span>
+              <p>用于首页最近文章 · 支持 JPG、PNG、WebP、GIF，单张不超过 8 MB</p>
+            </div>
+            <div class="post-cover-actions">
+              <button type="button" class="secondary" data-cover-upload>${item.cover ? '更换封面' : '上传封面'}</button>
+              <button type="button" class="admin-back" data-cover-remove>移除</button>
+              <input type="file" accept="${imageFormats}" hidden data-cover-file>
+            </div>
+          </div>
+          <label class="admin-field" data-cover-alt>封面替代文字（选填）<input name="coverAlt" maxlength="150" value="${escape(item.coverAlt || '')}" placeholder="简短描述图片内容"></label>
+          <span role="status" data-cover-status class="admin-action-status"></span>
+        </section>
+        <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
     const actions = hasPublishActions ? `${isPost ? '<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a>' : ''}<button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div></div>
@@ -347,6 +402,29 @@
       acceptLegacyDraft: isPost,
       onEdit: isPost ? () => scheduledAt ? markChanged() : scheduleDraft() : markChanged
     }) : null;
+    const coverButton = isPost && bindCoverUpload(form,form.elements.cover);
+    if (isPost) {
+      const thumbnail = form.querySelector('.post-thumbnail');
+      const kind = form.querySelector('[data-cover-kind]');
+      function refreshCover() {
+        const {cover,coverAlt,title,summary} = form.elements;
+        const custom = cover.value;
+        const src = custom || window.blogMarkdown.suggestedCover({title:title.value,summary:summary.value});
+        kind.textContent = custom ? '自定义封面' : src ? '自动配图候选' : '未上传';
+        form.querySelector('[data-cover-remove]').hidden = !custom;
+        form.querySelector('[data-cover-alt]').hidden = !custom;
+        if (thumbnail.dataset.src !== src) {
+          thumbnail.dataset.src = src;
+          thumbnail.innerHTML = src ? coverImage({cover:src,coverAlt:coverAlt.value},true) : '';
+        }
+        const image = thumbnail.querySelector('img');
+        if (image) image.alt = coverAlt.value;
+      }
+      refreshCover();
+      form.addEventListener('input',event => {
+        if (['cover','coverAlt','title','summary'].includes(event.target.name)) refreshCover();
+      });
+    }
     if (isNote) {
       form.addEventListener('invalid',event => {
         const settings = event.target.closest('.publication-settings');
@@ -354,6 +432,7 @@
       },true);
     }
     trackForm(form,event => {
+      if (event.target.matches('[data-cover-file]')) return;
       if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
       if (event.target.closest('.schedule-picker')) return;
       if (isPost) {
@@ -457,7 +536,7 @@
 
     function saveDraftWhenReady() {
       if (!form.isConnected || !dirty || scheduledAt) return;
-      if (busy || manualPending || confirmation.open) {
+      if (busy || manualPending || confirmation.open || coverButton.disabled) {
         saveTimer = setTimeout(saveDraftWhenReady,1200);
       } else if (!form.elements.title.value.trim()) {
         showStatus(feedback,'填写标题后会自动保存。');
@@ -512,6 +591,10 @@
       try {
         await draftRequest;
         if (!form.isConnected || busy) return;
+        if (coverButton && coverButton.disabled) {
+          showStatus(feedback,'请等封面上传完成。','pending');
+          return;
+        }
         const scheduling = plan !== null;
         const values = readFields(status);
         if (scheduling) values.status = 'draft';
@@ -731,39 +814,7 @@
     previewIntro();
     form.addEventListener('input', previewIntro);
     const saveResult = form.querySelector('[data-save-status]');
-    const trigger = form.querySelector('[data-cover-upload]');
-    const picker = form.querySelector('[data-cover-file]');
-    const result = form.querySelector('[data-cover-status]');
-    const remove = form.querySelector('[data-cover-remove]');
-    function setCover(url) {
-      form.elements.cardImage.value = url;
-      form.elements.cardImage.dispatchEvent(new Event('input',{bubbles:true}));
-      trigger.textContent = url ? '更换图片' : '上传图片';
-      remove.hidden = !url;
-    }
-    trigger.onclick = () => picker.click();
-    remove.onclick = () => {
-      setCover('');
-      showStatus(result,'图片已移除。','success');
-      trigger.focus();
-    };
-    picker.onchange = async () => {
-      const file = picker.files[0];
-      if (!file) return;
-      picker.value = '';
-      trigger.disabled = true;
-      remove.disabled = true;
-      showStatus(result,'正在上传图片…','pending');
-      try {
-        setCover(await uploadImage(file));
-        showStatus(result,'图片已添加。','success');
-      } catch (error) {
-        showStatus(result,error.message,'error');
-      } finally {
-        trigger.disabled = false;
-        remove.disabled = false;
-      }
-    };
+    const trigger = bindCoverUpload(form,form.elements.cardImage);
     trackForm(form,event => {
       if (['cardImage','cardImageAlt'].includes(event.target.name)) {
         form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);

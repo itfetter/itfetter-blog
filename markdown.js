@@ -357,6 +357,18 @@
     }).join('');
   }
 
+  const storyCovers = [
+    [/发布前清单|上线检查|发布检查|发布前.{0,8}检查/, 'assets/release-checklist.jpg'],
+    [/Markdown.{0,8}(预览|导出)/i, 'assets/markdown-preview.jpg'],
+    [/页面加载|网站性能|网页性能/, 'assets/local-metrics.jpg'],
+    [/AI.{0,6}(编程|代码审查|审一遍改动)/i, 'assets/ai-workflow.jpg'],
+    [/首次发布|第一个可用版本/, 'assets/first-release.jpg']
+  ];
+
+  function suggestedCover(post) {
+    return storyCovers.find(([pattern]) => pattern.test(post.title + ' ' + post.summary))?.[1] || '';
+  }
+
   function coverImage({cover, coverAlt}, admin = false) {
     if (!validImageSource(cover)) return '';
     const src = admin && cover.startsWith('/media/') ? '/admin' + cover : cover;
@@ -367,5 +379,5 @@
     if (event.target.matches?.('img.cover-image')) event.target.hidden = true;
   }, true);
 
-  window.blogMarkdown = {watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
+  window.blogMarkdown = {suggestedCover, watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
 })();
