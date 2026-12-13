@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`82ededf` 已上线 [归档封面](.harness/tasks/archive-covers.md)。归档缩略图与首页共用配图逻辑。
+
 `49c75f1` 已上线 [栏目插画](.harness/tasks/section-scenes.md)。四个栏目共用后台风景配置。
 
 `ae8ea0a` 已上线 [首页风景管理](.harness/tasks/scene-settings.md)。移除前台风景设置，改在站点设置中保存。
@@ -40,9 +42,19 @@
 
 `550d42d` 已上线写作台列表、表单和排期控件优化。Gemini 实现，Codex 验收与部署。375px 浏览器回归和生产健康检查通过，详见 [PR #8 任务卡](.harness/tasks/pr-8-gemini-admin-polish.md)。
 
+`a9810fe` 已上线写作台编辑器外框、图片选中工具栏与表单控件调整。[PR #7](https://github.com/itfetter/itfetter-blog/pull/7) 初次 Chrome 测试在部分上传失败重试后等待选中超时。测试改用 Chrome 指针点击后，375px 布局、选中、替代文字编辑、取消选中和删除撤销均通过。主分支的 [Verify blog](https://github.com/itfetter/itfetter-blog/actions/runs/47674978590) 与 [镜像发布](https://github.com/itfetter/itfetter-blog/actions/runs/47674978618) 通过。生产使用镜像 `sha256:682bc655df53928af5b3d19f91fdd521c73fc047bcdc167834178eec5527d1db`，容器健康，首页与公开内容返回 200，未登录后台接口返回 401。测试使用隔离数据。
+
 `fad90a4` 已上线正文图片上传反馈与失败重试，验证见 [任务卡](.harness/tasks/issue-3-editor-image-upload.md)。生产镜像摘要 `sha256:4e27b7d739cf10f7176deb5afb2771d4b00707f633c314249010ba3e44529e`。
 
 当前任务的状态、验证证据和下一步维护在 [Harness 当前任务](.harness/CURRENT.md)。本文件保留历史变更与已记录的部署基线。
+
+`17567d2` 已部署标题框与封面上传设置改动。镜像摘要 `sha256:66ed99ecf6f1b900a97a19d5f68aabb72b9a0899406d0df8278a8a2261df393e`，容器与发布文件检查通过。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46678066072)
+
+`e185442` 已部署文章与笔记的新排期控件及一小时限制，已移除「最早可用」。镜像摘要为 `sha256:7b77c8c3e90d580bfbf8189fd9dfc37d32127625f3f9cbdfc3b6af5eaf51889d`。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46460923103)
+
+`4c547fa` 已部署写作台改进、只读首次发布日期和定时发布，包括计划时间的日期下限。镜像摘要为 `sha256:484ea5aa51643db83d90b6bacb39d53e3a09bfb135b9ccd8261edde27f02b04b`。构建、容器健康、服务器回环检查与发布文件校验通过。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46284024442)
+
+`2120cb6` 的文章合集已通过 GitHub Actions 并部署。镜像摘要为 `sha256:c117347b1f5e67ee6235f2b554044c61f1a1888f63be135f27da20c2cdbbdc01`。服务器容器健康，公开内容入口可用，未登录后台内容接口返回 401，合集页面文件与本地验证版一致。
 
 `41e6c7c` 的写作台固定返回栏已通过 GitHub Actions 并部署。容器健康，公开内容入口可用，容器内已核对返回栏脚本和粘性定位样式。镜像摘要为 `sha256:7feee8a03d323e360f2f81b4feb64068eab22cf5c64ef1010eb9b31854c3560c`。
 
@@ -57,6 +69,36 @@ SQLite 版首次启动会导入旧的 `blog-data.json`。正文粘贴和封面�
 `407260b` 已通过 GitHub Actions 构建并部署。升级前备份了旧 JSON，线上 SQLite 完整性检查通过，原有 10 篇文章、9 条笔记和 6 个项目的标识均已导入。容器健康检查、公开内容接口和未登录上传权限检查通过。
 
 ## 变更记录
+
+- `9cd4cc9` 已上线文章摘要选填。镜像摘要为 `sha256:3bbad9ddca608cf25970d6604ef056403ad81cd2c94886a5c3a49d2e8ba97b22`。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46691338518)
+
+- `7bcd64f` 已上线首页独立卡片和文章封面移除。生产旧置顶数据迁移校验通过，镜像摘要 `sha256:30cf04bc6ad836b2cec337ab8c7e0557a0f72a899ab3ce77c7da47d035e60e88`。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46687454791)
+
+- 首页置顶卡片由站点设置独立管理，旧置顶文章的标题、摘要和封面复制为初始卡片。文章详情只渲染正文内的图片。验证见 [Harness](.harness/CURRENT.md)。
+
+- `dcab54d` 已部署文章分类文案及发布必填标记。镜像摘要为 `sha256:6bf0015ac363c37c8fd6874bf06b7c542cb7980462d7def49b1555d04fffaec6`。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46683383607)
+
+- 写作台文章编辑使用「文章分类」作为字段标签和校验提示。
+
+- `6bf0f74` 已上线文章必填提示。镜像摘要为 `sha256:fe1e36fbd4112fd4fd616be7ba072fdb86cb3d5e77df959e71adc0cff2543a61`。[构建记录](https://github.com/itfetter/itfetter-blog/actions/runs/46681606200)
+
+- 文章标题输入框在失焦时保留边框，空白时显示输入提示。验证见 [Harness](.harness/CURRENT.md)。
+
+- 文章封面使用上传入口，已有封面继续随文章保存，替代文字可编辑。
+
+- 写作台的定时发布使用内嵌日历和时分下拉选项。新安排与改期至少提前一小时，前端与服务端均按北京时间校验。验证见 [Harness](.harness/CURRENT.md)。
+
+- 文章和笔记草稿支持定时发布。计划时间按北京时间保存，服务器运行时每 10 秒检查一次，到期后使用既有发布存储流程，重启时补发已到期内容。验证见 [Harness](.harness/CURRENT.md)。
+
+- 笔记与文章的首次发布日期由服务端记录。旧的已发布条目以现有保存日期为基准，之后编辑、撤回和重新发布都沿用该日期。后续部署及验证见 [Harness](.harness/CURRENT.md)。
+
+- 笔记正文默认复用文章的可视化编辑器，支持切换 Markdown 源码与预览，保存继续使用笔记的 detail 字段。项目编辑把合集目录和可搜索的文章选择器放在独立区域，可添加、排序及移除文章。验证见 [Harness](.harness/CURRENT.md)。
+
+- 项目支持有序文章合集。已有 `post` 单篇关联继续可读，编辑保存时使用 `posts` 列表。验证见 [Harness](.harness/CURRENT.md)。
+
+- 有关联文章的项目卡片显示文章数量和「查看合集」。合集页展示简介和单列文章目录。没有公开关联文章的项目仍可展示独立详情。阅读位置与连读导航继续使用合集上下文。验证见 [Harness](.harness/CURRENT.md)。
+
+- 项目详情中的开发手记展示关联文章摘要，初始书签整理器示例补充了使用流程和计划。验证状态见 [Harness](.harness/CURRENT.md)。
 
 - 写作台编辑页的返回按钮单独吸顶，编辑器浮层避让返回栏。Chrome 隔离预览验证了桌面、375px 视口和键盘返回。
 
