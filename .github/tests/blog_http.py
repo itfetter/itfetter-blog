@@ -99,6 +99,9 @@ def verify(base, server):
         return json.loads(request("/admin/cover", {"action": action, **fields}, client=admin))
 
     token = "isolated-persistence-test-key"
+    generation = {"action":"generate", "provider":"template", "title":"开发记录", "summary":"", "hint":""}
+    for body in (None, "文" * 2401):
+        request("/admin/cover", {**generation, "body":body}, client=admin, expected=400)
     state = cover("save", key=token)
     assert state["source"] == "encrypted" and token not in json.dumps(state)
     request("/admin/logout", {}, client=admin, content_type=form)
@@ -120,7 +123,7 @@ def verify_cover_provider():
     from unittest.mock import patch
     sys.path.insert(0, str(ROOT))
     import server
-    article = {"title": "版本检查", "summary": "准备上线", "hint": "清单"}
+    article = {"title": "版本检查", "summary": "准备上线", "hint": "清单", "body": "## 部署\n检查服务健康状态。"}
     design = {"theme": "server", "palette": "slate", "layout": "night", "label": "发布"}
     def response(value):
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())

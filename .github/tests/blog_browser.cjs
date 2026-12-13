@@ -331,6 +331,18 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
+  const coverBodies = [];
+  const observeCover = ({data}) => {
+    const {method,params} = JSON.parse(data);
+    if (method === 'Network.requestWillBeSent' && params.request.url.endsWith('/admin/cover')) {
+      coverBodies.push(JSON.parse(params.request.postData).body);
+    }
+  };
+  await send('Network.enable');
+  socket.addEventListener('message', observeCover);
+  await click('#article-editor [data-mode=source]');
+  await evaluate("document.querySelector('#article-editor textarea').focus()");
+  await send('Input.insertText',{text:'开头' + '文'.repeat(1500) + '中间' + '🌊'.repeat(1500) + '结尾'});
   await click('[data-design]');
   await wait('manual cover changes redraw preview', `(() => {
     const dialog = document.querySelector('.cover-design');
@@ -350,7 +362,21 @@ async function verify(socket, invalidImage) {
   })()`);
   await click('[data-generate]');
   await wait('missing key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
+  assert.ok(await evaluate("document.querySelector('.cover-design p').textContent.includes('2,400')"));
+  assert.equal(Array.from(coverBodies[0]).length,2400);
+  assert.match(coverBodies[0],/^开头.*中间.*结尾$/s);
   await hasWidth('cover designer');
+  await click('.cover-design [data-close]');
+  await evaluate("document.querySelector('#article-editor textarea').select()");
+  await send('Input.insertText',{text:''});
+  await click('#article-editor [data-mode=document]');
+  await click('[data-design]');
+  await click('[data-generate]');
+  await wait('retry without body', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
+  assert.equal(coverBodies[1],'');
+  assert.ok(await evaluate("document.querySelector('.cover-design p').textContent.includes('正文为空')"));
+  socket.removeEventListener('message',observeCover);
+  await send('Network.disable');
   await click('[data-use]');
   await wait('local cover applied', "document.querySelector('[name=cover]').value.endsWith('.png') && document.querySelector('.post-thumbnail img')?.naturalWidth === 1320");
   await click('[data-cover-remove]');
