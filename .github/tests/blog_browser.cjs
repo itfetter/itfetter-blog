@@ -123,6 +123,15 @@ async function verify(socket, invalidImage) {
         return image.naturalWidth > 0 && banner.dataset.season === expected.season && banner.dataset.period === expected.period;
       })()`), true);
     }
+    if (route === 'archive') {
+      await wait('archive thumbnail', "document.querySelector('.row .story-art img')?.naturalWidth > 0");
+      assert.equal(await evaluate(`[...document.querySelectorAll('.row')].every(row => {
+        const art = row.querySelector('.story-art').getBoundingClientRect();
+        return art.width > 0 && art.right < row.querySelector('.row-content').getBoundingClientRect().left;
+      })`), true);
+      await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
+      await wait('broken archive thumbnail fallback', "!!document.querySelector('.row img[hidden]') && getComputedStyle(document.querySelector('.row .story-art')).backgroundImage !== 'none'");
+    }
     if (route === 'home') {
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
       assert.equal(await evaluate(`[
@@ -141,10 +150,10 @@ async function verify(socket, invalidImage) {
       await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
       assert.equal(await evaluate(`(() => {
         const base = {...blogContent.posts[0], title:'发布前清单', summary:'', cover:'', topic:'ai'};
-        const used = new Set(["assets/ai-workflow.jpg"]);
         const host = document.createElement('ul');
-        host.innerHTML = latestStory({...base,cover:'assets/ai-workflow.jpg'},used) +
-          latestStory(base,used) + latestStory(base,used) + latestStory({...base,title:'周末随笔'},used);
+        const samples = [{...base,cover:'assets/ai-workflow.jpg'},base,{...base},{...base,title:'周末随笔'}];
+        const covers = listCovers(samples);
+        host.innerHTML = samples.map(post => latestStory(post,covers.get(post))).join('');
         return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.getAttribute('src') || '-').join(',');
       })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,assets/markdown-preview.jpg,assets/first-release.jpg');
       await evaluate("document.querySelector('.story-art').replaceChildren()");
