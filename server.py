@@ -41,6 +41,7 @@ STATIC_FILES = {
     "/assets/coast-summer.jpg": ("assets/coast-summer.jpg", "image/jpeg"),
     "/assets/coast-autumn.jpg": ("assets/coast-autumn.jpg", "image/jpeg"),
     "/assets/coast-winter.jpg": ("assets/coast-winter.jpg", "image/jpeg"),
+    "/assets/sections.webp": ("assets/sections.webp", "image/webp"),
     "/assets/coast.jpg": ("assets/coast.jpg", "image/jpeg"),
     "/assets/ai-workflow.jpg": ("assets/ai-workflow.jpg", "image/jpeg"),
     "/assets/first-release.jpg": ("assets/first-release.jpg", "image/jpeg"),

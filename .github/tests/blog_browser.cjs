@@ -112,6 +112,17 @@ async function verify(socket, invalidImage) {
     await navigate('/#' + route);
     await wait(route, "location.hash === '#" + route + "' && !!document.querySelector('#main h1')");
     await hasWidth(route);
+    if (route !== 'home') {
+      await wait(route + ' scene', "document.querySelector('.section-scene[data-season][data-period]')?.dataset.section === '" + route + "'");
+      assert.equal(await evaluate(`(async () => {
+        const banner = document.querySelector('.section-scene');
+        const image = new Image();
+        image.src = getComputedStyle(banner, '::after').backgroundImage.split('"')[1];
+        await image.decode();
+        const expected = lighthouseAt(new Date(), blogContent.settings);
+        return image.naturalWidth > 0 && banner.dataset.season === expected.season && banner.dataset.period === expected.period;
+      })()`), true);
+    }
     if (route === 'home') {
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
       assert.equal(await evaluate(`[
