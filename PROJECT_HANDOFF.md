@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`49c75f1` 已上线 [栏目插画](.harness/tasks/section-scenes.md)。四个栏目共用后台风景配置。
+
 `ae8ea0a` 已上线 [首页风景管理](.harness/tasks/scene-settings.md)。移除前台风景设置，改在站点设置中保存。
 
 `dadb66a` 已上线 [四季灯塔](.harness/tasks/seasons.md)。首页插画按访客设备时间切换，右下角可单独选择季节与昼夜。
