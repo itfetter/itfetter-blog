@@ -910,3 +910,15 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .cover-design canvas{display:block;width:100%;height:auto;border-radius:10px;margin:12px 0 18px}
 .cover-design p,.cover-design [role=status]{font-size:.86rem;line-height:1.6;margin-top:10px}
 .cover-design p{color:var(--muted)}
+
+.design-options{display:grid;grid-template-columns:1.15fr 1.15fr 1fr;gap:10px;margin-bottom:14px}
+.design-options .admin-field{min-width:0}
+.design-options select{min-width:0;width:100%}
+@media(max-width:480px){
+  .design-options{gap:6px}
+  .cover-design .design-options select{font-size:13px;padding:0 18px 0 6px;background-position:right 4px center}
+}
+@media(max-width:360px){
+  .design-options{grid-template-columns:1fr 1fr}
+  .design-options label:first-child{grid-column:1/-1}
+}
