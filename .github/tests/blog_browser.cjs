@@ -109,6 +109,34 @@ async function verify(socket, invalidImage) {
     await hasWidth(route);
     if (route === 'home') {
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
+      assert.equal(await evaluate(`[
+        [2,28,5,59],[3,1,6,0],[6,1,17,59],[9,1,18,0],[12,1,0,0],[1,1,12,0]
+      ].map(([m,d,h,min])=>{
+        const {season,period}=lighthouseAt(new Date(2026,m-1,d,h,min),{});
+        return season+'-'+period;
+      }).join(',')`),'winter-night,spring-day,summer-day,autumn-night,winter-night,winter-day');
+      await click('.scene-toggle');
+      await hasWidth('open lighthouse menu');
+      for (const season of ['spring','summer','autumn','winter']) {
+        await click('#scene-panel [data-season='+season+']');
+        await wait('loaded '+season, `(async()=>{
+          const hero=document.querySelector('.hero');
+          if(hero.dataset.season !== '${season}')return false;
+          const img = new Image();
+          img.src = getComputedStyle(hero,'::before').backgroundImage.split('"')[1];
+          await img.decode();
+          return img.src.endsWith('coast-${season}.jpg') && img.naturalWidth===1536;
+        })()`);
+      }
+      await click('#scene-panel [data-period=night]');
+      await key('Escape', 'Escape', 27);
+      await wait('scene Escape', "document.querySelector('#scene-panel').hidden && document.activeElement.matches('.scene-toggle')");
+      await reload();
+      await wait('saved lighthouse', "!!document.querySelector('.hero[data-season=winter][data-period=night]')");
+      await click('.scene-toggle');
+      await click('#scene-panel [data-reset]');
+      await wait('automatic restored', "document.querySelectorAll('#scene-panel [aria-pressed=true]:is([data-period=auto],[data-season=auto])').length === 2");
+      await click('.scene-toggle');
       await evaluate("document.documentElement.dataset.theme = 'dark'");
       await hasWidth('night home');
       await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
