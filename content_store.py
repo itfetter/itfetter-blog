@@ -76,6 +76,12 @@ def update_content(data, change):
         card_fields = {"cardTitle": 150, "cardSummary": 350, "cardImage": 500, "cardImageAlt": 150}
         current_card = {field: data["settings"].get(field, "") for field in card_fields}
         settings = text_fields({**current_card, **values}, {"title": 70, "author": 50, "description": 350, "about": 8000, "github": 300, **card_fields}, ("github", *card_fields))
+        for field, options in (("season", ("auto", "spring", "summer", "autumn", "winter")),
+                               ("period", ("auto", "day", "night"))):
+            choice = values.get(field, data["settings"].get(field, "auto"))
+            if choice not in options:
+                raise ValueError("请选择有效的首页季节和昼夜。")
+            settings[field] = choice
         validate_url(settings["github"])
         image = settings["cardImage"]
         if image and not MEDIA_URL.fullmatch(image) and not image.startswith("assets/"):

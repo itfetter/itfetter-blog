@@ -102,6 +102,11 @@ async function verify(socket, invalidImage) {
     }
     await wait(section + ' list', "!!document.querySelector('#new-item')");
   }
+  socket.addEventListener('message', ({data}) => {
+    const event = JSON.parse(data);
+    if (event.method === 'Runtime.exceptionThrown') console.error(event.params.exceptionDetails.exception?.description);
+  });
+  await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: 375, height: 800, deviceScaleFactor: 1, mobile: true});
   for (const route of ['home', 'archive', 'notes', 'projects', 'about']) {
     await navigate('/#' + route);
@@ -115,28 +120,11 @@ async function verify(socket, invalidImage) {
         const {season,period}=lighthouseAt(new Date(2026,m-1,d,h,min),{});
         return season+'-'+period;
       }).join(',')`),'winter-night,spring-day,summer-day,autumn-night,winter-night,winter-day');
-      await click('.scene-toggle');
-      await hasWidth('open lighthouse menu');
-      for (const season of ['spring','summer','autumn','winter']) {
-        await click('#scene-panel [data-season='+season+']');
-        await wait('loaded '+season, `(async()=>{
-          const hero=document.querySelector('.hero');
-          if(hero.dataset.season !== '${season}')return false;
-          const img = new Image();
-          img.src = getComputedStyle(hero,'::before').backgroundImage.split('"')[1];
-          await img.decode();
-          return img.src.endsWith('coast-${season}.jpg') && img.naturalWidth===1536;
-        })()`);
-      }
-      await click('#scene-panel [data-period=night]');
-      await key('Escape', 'Escape', 27);
-      await wait('scene Escape', "document.querySelector('#scene-panel').hidden && document.activeElement.matches('.scene-toggle')");
+      assert.equal(await evaluate("!!document.querySelector('.scene-toggle,#scene-panel')"),false);
+      await evaluate("localStorage.setItem('itfetter-lighthouse', JSON.stringify({season:'summer',period:'day'}))");
       await reload();
-      await wait('saved lighthouse', "!!document.querySelector('.hero[data-season=winter][data-period=night]')");
-      await click('.scene-toggle');
-      await click('#scene-panel [data-reset]');
-      await wait('automatic restored', "document.querySelectorAll('#scene-panel [aria-pressed=true]:is([data-period=auto],[data-season=auto])').length === 2");
-      await click('.scene-toggle');
+      await wait('site controls lighthouse', "!!document.querySelector('.hero[data-season]')");
+      assert.equal(await evaluate("document.querySelector('.hero').dataset.season"),await evaluate("lighthouseAt(new Date(),{}).season"));
       await evaluate("document.documentElement.dataset.theme = 'dark'");
       await hasWidth('night home');
       await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
@@ -241,6 +229,24 @@ async function verify(socket, invalidImage) {
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");
   await hasWidth('admin settings');
+  for (const season of ['spring','summer','winter','autumn']) {
+    await evaluate(`(() => {
+      const form = document.querySelector('.site-settings');
+      form.elements.season.value = '${season}';
+      form.elements.period.value = 'night';
+      form.elements.season.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await wait('admin preview '+season, `(async()=>{
+      const preview = document.querySelector('.settings-preview[data-season=${season}][data-period=night]');
+      if (!preview) return false;
+      const img = new Image();
+      img.src = getComputedStyle(preview,'::before').backgroundImage.split('"')[1];
+      await img.decode();
+      return img.src.endsWith('coast-${season}.jpg') && img.naturalWidth===1536;
+    })()`);
+  }
+  await click('.site-settings [type=submit]');
+  await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
   await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
   await evaluate("document.querySelector('#design-settings input').value='isolated-cover-test-key';document.querySelector('#design-settings').requestSubmit()");
   await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '已加密保存' && !document.querySelector('#design-settings input').value");
@@ -484,6 +490,8 @@ async function verify(socket, invalidImage) {
   await click('#admin-confirm [value=confirm]');
   await wait('withdrawn note returns to draft', noteState('草稿'));
   assert.equal(await evaluate(publicNote), false);
+  await navigate('/#home');
+  await wait('administrator selection overrides old browser preference', "!!document.querySelector('.hero[data-season=autumn][data-period=night]')");
   console.log('Upload recovery and note draft, publish confirmation, and withdrawal passed');
 }
 
