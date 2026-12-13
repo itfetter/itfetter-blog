@@ -134,7 +134,7 @@
       return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
     }
 
-    function latestStory(post, usedCovers) {
+    function latestStory(post, usedCovers, reserved = new Set()) {
       let image = coverImage(post);
       if (!image) {
         const match = window.blogMarkdown.suggestedCover(post);
@@ -143,8 +143,20 @@
           image = coverImage({cover:match});
         }
       }
+      if (!image) {
+        const choices = {
+          ai:['ai-workflow','markdown-preview','first-release'],
+          dev:['local-metrics','first-release','markdown-preview'],
+          note:['first-release','markdown-preview','ai-workflow']
+        };
+        const spare = (choices[post.topic] || []).map(name => 'assets/' + name + '.jpg').find(src => !usedCovers.has(src) && !reserved.has(src));
+        if (spare) {
+          usedCovers.add(spare);
+          image = coverImage({cover:spare});
+        }
+      }
       return `<li><a class="story" href="${postLink(post)}">
-        ${image ? `<span class="story-art" aria-hidden="true">${image}</span>` : ''}
+        <span class="story-art" data-topic="${escapeHtml(post.topic)}" aria-hidden="true">${image || ''}</span>
         <span class="story-copy"><strong>${escapeHtml(post.title)}</strong><span class="story-summary">${escapeHtml(post.summary)}</span>
         <span class="meta">${date(post)}<span>约 ${readingMinutes(post)} 分钟</span><span class="story-topic"># ${escapeHtml(topics[post.topic])}</span></span></span>
       </a></li>`;
@@ -152,13 +164,14 @@
 
     function home() {
       const latest = posts.slice(0,6);
+      const reserved = new Set(latest.filter(post => !post.cover).map(window.blogMarkdown.suggestedCover));
       const usedCovers = new Set([settings.cardImage, ...latest.map(post => post.cover)]);
       return `<section class="hero" aria-labelledby="welcome"><div class="wrap">
         <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p><h1 id="welcome">${escapeHtml(settings.title)}</h1>
         <p class="hero-description">${escapeHtml(settings.description)}</p>
         <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
         </section>
-        <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(post => latestStory(post,usedCovers)).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
+        <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(post => latestStory(post,usedCovers,reserved)).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
         <aside class="home-aside" aria-label="主题和笔记">${settings.cardTitle ? `<article class="feature">${cover({cover:settings.cardImage,coverAlt:settings.cardImageAlt})}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}<section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${name}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
         ${notes.length ? `<section><h2>最近笔记</h2>${notes.slice(0,2).map(note => `<a class="aside-link" href="${noteLink(note)}"><strong>${escapeHtml(note.title)}</strong><small>${date(note)}</small></a>`).join("")}<a class="quiet" href="#notes">全部笔记 →</a></section>` : ""}</aside></div>
         <section class="section projects-section wrap"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
