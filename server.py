@@ -70,11 +70,52 @@ def password_matches(password):
 
 
 SESSION_COVER_KEYS = {}
+MASTER_FILE = Path(os.environ["BLOG_COVER_MASTER_FILE"]) if os.environ.get("BLOG_COVER_MASTER_FILE") else None
 
 
-def cover_key(session):
-    if session in SESSION_COVER_KEYS:
-        return SESSION_COVER_KEYS[session], "session"
+def encrypted_cover(action, token):
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    master = MASTER_FILE.read_bytes()
+    if len(master) != 32:
+        raise OSError("Invalid cover master key")
+    cipher = AESGCM(master)
+    context = b"itfetter:deepseek:v1"
+    with database(write=action != "status") as db:
+        if action == "save":
+            nonce = secrets.token_bytes(12)
+            value = nonce + cipher.encrypt(nonce, token.encode("ascii"), context)
+            db.execute("CREATE TABLE IF NOT EXISTS cover_secret (id INTEGER PRIMARY KEY, value BLOB NOT NULL)")
+            db.execute("INSERT OR REPLACE INTO cover_secret VALUES (1, ?)", (value,))
+            return token
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cover_secret'").fetchone():
+            return ""
+        if action == "remove":
+            db.execute("DELETE FROM cover_secret WHERE id=1")
+            return ""
+        row = db.execute("SELECT value FROM cover_secret WHERE id=1").fetchone()
+        if not row:
+            return ""
+        value = row[0]
+        try:
+            return cipher.decrypt(value[:12], value[12:], context).decode("ascii")
+        except (InvalidTag, ValueError) as error:
+            raise OSError("Cannot decrypt cover key") from error
+
+
+def cover_key(session, action="status", token=""):
+    if MASTER_FILE is not None:
+        saved = encrypted_cover(action, token)
+        if saved:
+            return saved, "encrypted"
+    else:
+        if action == "save":
+            SESSION_COVER_KEYS[session] = token
+        elif action == "remove":
+            SESSION_COVER_KEYS.pop(session, None)
+        if session in SESSION_COVER_KEYS:
+            return SESSION_COVER_KEYS[session], "session"
     try:
         key = Path("/run/secrets/deepseek-api-key").read_text(encoding="ascii").strip()
     except FileNotFoundError:
@@ -377,13 +418,8 @@ class BlogHandler(BaseHTTPRequestHandler):
                 if action == "save" and not (isinstance(key, str) and 16 <= len(key) <= 256
                                              and key.isascii() and key.isprintable() and " " not in key):
                     raise ValueError
-                session = self.session_token()
-                if action == "save":
-                    SESSION_COVER_KEYS[session] = key
-                elif action == "remove":
-                    SESSION_COVER_KEYS.pop(session, None)
-                active, source = cover_key(session)
-                return self.send_json(200, {"configured": bool(active), "source": source})
+                active, source = cover_key(self.session_token(), action, key)
+                return self.send_json(200, {"configured": bool(active), "source": source, "persistent": MASTER_FILE is not None})
             if action != "generate" or data["provider"] not in COVER_PROVIDERS:
                 raise ValueError
             article = {}
@@ -397,8 +433,8 @@ class BlogHandler(BaseHTTPRequestHandler):
             key, _ = cover_key(self.session_token())
         except (KeyError, TypeError, ValueError):
             return self.send_json(400, {"error": "请检查密钥或封面参数。"})
-        except OSError:
-            return self.send_json(500, {"error": "无法读取服务器密钥。"})
+        except (OSError, sqlite3.Error, ImportError):
+            return self.send_json(500, {"error": "无法读写密钥，请检查服务器主密钥与加密环境。"})
         if not key:
             return self.send_json(409, {"error": "请先在站点设置中保存 DeepSeek API Key。"})
         try:

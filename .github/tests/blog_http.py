@@ -92,6 +92,22 @@ def verify(base, server):
     request("/admin/content", {"collection": "posts", "id": entry["id"], "action": "withdraw"}, client=admin)
     assert item["title"].encode() not in request("/content.js")
     request(image, expected=404)
+    def cover(action, **fields):
+        return json.loads(request("/admin/cover", {"action": action, **fields}, client=admin))
+
+    token = "isolated-persistence-test-key"
+    state = cover("save", key=token)
+    assert state["source"] == "encrypted" and token not in json.dumps(state)
+    request("/admin/logout", {}, client=admin, content_type=form)
+    request("/admin/cover", {"action": "status"}, client=admin, expected=401)
+    request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
+    assert cover("status") == state
+    assert token.encode() not in request("/admin/content", client=admin)
+    assert token.encode() not in request("/content.js")
+    cover("save", key="replacement-test-key")
+    assert not cover("remove")["configured"]
+    assert not cover("status")["configured"]
+    cover("save", key=token)
     request("/admin/logout", {}, client=admin, content_type=form)
     request("/admin/content", client=admin, expected=401)
 
@@ -121,13 +137,32 @@ def verify_cover_provider():
 if __name__ == "__main__":
     verify_cover_provider()
     with tempfile.TemporaryDirectory(prefix="blog-ci-") as data:
+        master = Path(data) / "test-master"
+        master.write_bytes(os.urandom(32))
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
-        env = {**os.environ, "BLOG_DATA_DIR": data, "BLOG_PREVIEW_PASSWORD": PASSWORD}
+        env = {**os.environ, "BLOG_DATA_DIR": data, "BLOG_COVER_MASTER_FILE": str(master), "BLOG_PREVIEW_PASSWORD": PASSWORD}
         with subprocess.Popen([sys.executable, "-B", "server.py", "--port", str(port)], cwd=ROOT, env=env) as server:
             try:
                 verify(f"http://127.0.0.1:{port}", server)
             finally:
                 server.terminate()
+        check = """
+import server
+assert server.cover_key("new-login") == ("isolated-persistence-test-key", "encrypted")
+value = server.MASTER_FILE.read_bytes()
+server.MASTER_FILE.write_bytes(bytes(32))
+try:
+    server.cover_key("new-login")
+except OSError:
+    pass
+else:
+    raise AssertionError("wrong master accepted")
+server.MASTER_FILE.write_bytes(value)
+assert server.cover_key("new-login")[0] == "isolated-persistence-test-key"
+assert server.cover_key("new-login", "remove")[0] == ""
+"""
+        assert b"isolated-persistence-test-key" not in (Path(data) / "blog.sqlite3").read_bytes()
+        subprocess.run([sys.executable, "-B", "-c", check], cwd=ROOT, env=env, check=True)
         print("Public routes, session, image rejection and retry, draft isolation, and publication passed.")
