@@ -358,6 +358,11 @@
   }
 
   const storyCovers = [
+    [/审一遍改动|代码审查|代码评审/, 'assets/code-review.jpg'],
+    [/留一份笔记|整理笔记|笔记整理/, 'assets/notes-keeping.jpg'],
+    [/两种提示|提示词.{0,6}(对比|比较)|对比.{0,6}提示词/, 'assets/prompt-comparison.jpg'],
+    [/书签.{0,6}(整理|导出|去重)|整理.{0,6}书签/, 'assets/bookmark-export.jpg'],
+    [/周末.{0,8}复盘|项目复盘|每周回顾/, 'assets/weekly-review.jpg'],
     [/发布前清单|上线检查|发布检查|发布前.{0,8}检查/, 'assets/release-checklist.jpg'],
     [/Markdown.{0,8}(预览|导出)/i, 'assets/markdown-preview.jpg'],
     [/页面加载|网站性能|网页性能/, 'assets/local-metrics.jpg'],

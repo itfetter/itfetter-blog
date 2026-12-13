@@ -124,6 +124,16 @@ async function verify(socket, invalidImage) {
       })()`), true);
     }
     if (route === 'archive') {
+      assert.deepEqual(await evaluate(`(async () => {
+        const titles = ['留一份笔记','比较两种提示写法','浏览器书签整理','周末项目复盘'];
+        return Promise.all(titles.map(async title => {
+          const image = new Image();
+          image.src = blogMarkdown.suggestedCover({title,summary:''});
+          await image.decode();
+          return image.getAttribute('src');
+        }));
+      })()`), ['assets/notes-keeping.jpg','assets/prompt-comparison.jpg','assets/bookmark-export.jpg','assets/weekly-review.jpg']);
+      assert.equal(await evaluate("new Set([...document.querySelectorAll('.row img')].map(i => i.src)).size"), await evaluate("document.querySelectorAll('.row').length"));
       await wait('archive thumbnail', "document.querySelector('.row .story-art img')?.naturalWidth > 0");
       assert.equal(await evaluate(`[...document.querySelectorAll('.row')].every(row => {
         const art = row.querySelector('.story-art').getBoundingClientRect();
