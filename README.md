@@ -28,9 +28,13 @@ GitHub Actions 构建并检验 Linux 镜像，发布到 `ghcr.io/itfetter/itfett
 
 更新时，在实例目录设置 `BLOG_IMAGE` 为目标 GHCR 镜像摘要，再执行 `docker compose pull` 和 `docker compose up -d`。备份时可暂停容器后复制整个数据挂载目录，包含 `blog.sqlite3`、`uploads/` 和旧 JSON。反向代理与域名由服务器单独配置，代理的请求体限制也会影响可上传的图片大小。
 
+### 首页灯塔
+
+在后台「站点设置」的首页介绍预览下选择季节和昼夜，保存后所有访客重新打开首页生效。自动按访客本地月份和时间切换。
+
 ### 静态导出
 
-在后台「站点设置」导出公开 `content.js`，将它与 `index.html`、`styles.css`、`markdown.js` 和 `assets/` 一起发布到静态站点根目录。导出的内容仅含已发布条目。发布后检查首页和 `#post/` 直达链接。本地管理服务仅监听回环地址。
+在后台「站点设置」导出公开 `content.js`，将它与 `index.html`、`styles.css`、`markdown.js`、`lighthouse.js` 和 `assets/` 一起发布到静态站点根目录。导出的内容仅含已发布条目。发布后检查首页和 `#post/` 直达链接。本地管理服务仅监听回环地址。
 
 首页文章列表、归档和正文目录显示评论总数，计入回复。正文讨论区支持昵称留言、行内代码和回复。评论由同源 Python 接口写入 SQLite。静态导出的评论数为导出时的快照。单独使用静态导出的 `content.js` 时，需将文中引用的已发布图片一并放到静态站点的 `/media/` 路径。
 
