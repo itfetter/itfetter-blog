@@ -102,6 +102,11 @@ async function verify(socket, invalidImage) {
     }
     await wait(section + ' list', "!!document.querySelector('#new-item')");
   }
+  socket.addEventListener('message', ({data}) => {
+    const event = JSON.parse(data);
+    if (event.method === 'Runtime.exceptionThrown') console.error(event.params.exceptionDetails.exception?.description);
+  });
+  await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: 375, height: 800, deviceScaleFactor: 1, mobile: true});
   for (const route of ['home', 'archive', 'notes', 'projects', 'about']) {
     await navigate('/#' + route);
