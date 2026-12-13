@@ -292,7 +292,7 @@
   }
 
   // 用浏览器的高亮层保留 contenteditable 的光标、撤销栈和原始文本。
-  function watchCode(editor, signal) {
+  function watchCode(editor, signal, updateLanguages) {
     const palette = new Map();
     function refresh() {
       for (const highlight of palette.values()) highlight.clear();
@@ -300,7 +300,7 @@
         const source = pre.innerText;
         const lang = identifyCode(source, pre.dataset.language);
         pre.dataset.lines = source.split('\n').map((_,i) => i + 1).join('\n');
-        pre.dataset.caption = pre.dataset.language || lang || '代码';
+        pre.dataset.caption = lang;
         if (!window.Highlight || !CSS.highlights) continue;
         const nodes = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
         while (nodes.nextNode()) {
@@ -318,9 +318,12 @@
           });
         }
       }
+      updateLanguages(editor.querySelectorAll('.document-editor pre'));
     }
-    const observer = new MutationObserver(refresh);
-    observer.observe(editor,{childList:true,subtree:true,characterData:true});
+    const observer = new MutationObserver(records => {
+      if (records.some(({target}) => target === editor || target.closest?.('.document-editor') || target.parentElement?.closest('.document-editor'))) refresh();
+    });
+    observer.observe(editor,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-language']});
     refresh();
     signal.addEventListener('abort', () => {
       observer.disconnect();
@@ -354,6 +357,18 @@
     }).join('');
   }
 
+  const storyCovers = [
+    [/发布前清单|上线检查|发布检查|发布前.{0,8}检查/, 'assets/release-checklist.jpg'],
+    [/Markdown.{0,8}(预览|导出)/i, 'assets/markdown-preview.jpg'],
+    [/页面加载|网站性能|网页性能/, 'assets/local-metrics.jpg'],
+    [/AI.{0,6}(编程|代码审查|审一遍改动)/i, 'assets/ai-workflow.jpg'],
+    [/首次发布|第一个可用版本/, 'assets/first-release.jpg']
+  ];
+
+  function suggestedCover(post) {
+    return storyCovers.find(([pattern]) => pattern.test(post.title + ' ' + post.summary))?.[1] || '';
+  }
+
   function coverImage({cover, coverAlt}, admin = false) {
     if (!validImageSource(cover)) return '';
     const src = admin && cover.startsWith('/media/') ? '/admin' + cover : cover;
@@ -364,5 +379,5 @@
     if (event.target.matches?.('img.cover-image')) event.target.hidden = true;
   }, true);
 
-  window.blogMarkdown = {watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
+  window.blogMarkdown = {suggestedCover, watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
 })();

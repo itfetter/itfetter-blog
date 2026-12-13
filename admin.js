@@ -225,6 +225,162 @@
     return `<div class="admin-save"><p class="admin-action-status" data-save-status role="status">${initial}</p><div class="admin-save-buttons">${buttons}</div></div>`;
   }
 
+  const coverApi = data => api(data, '/admin/cover');
+
+  function bindDesignSettings() {
+    const form = page.querySelector('#design-settings');
+    const key = form.elements.token;
+    const remove = form.querySelector('[data-key-remove]');
+    const status = form.querySelector('[role=status]');
+    async function update(action) {
+      const controls = form.querySelector('fieldset');
+      controls.disabled = true;
+      showStatus(status, action === 'status' ? '正在读取…' : '正在保存…','pending');
+      try {
+        const {configured,source,persistent} = await coverApi(action === 'save' ? {action,key:key.value.trim()} : {action});
+        key.value = '';
+        remove.hidden = !['encrypted','session'].includes(source);
+        form.querySelector('[data-key-storage]').textContent = persistent ? '密钥在服务器加密保存，重新登录后仍可使用。' : '当前环境仅支持本次登录。';
+        form.querySelector('[data-key-state]').textContent = source === 'encrypted' ? '已加密保存' : source === 'file' ? '服务器已配置' : configured ? '本次登录已配置' : '未配置';
+        form.querySelector('[type=submit]').textContent = configured ? '更新密钥' : '保存密钥';
+        showStatus(status, action === 'status' ? '' : action === 'save' ? '已保存，生成时验证密钥。' : '已移除后台保存的密钥。','success');
+      } catch (error) {
+        showStatus(status,error.message,'error');
+      } finally {
+        controls.disabled = false;
+      }
+    }
+    form.onsubmit = event => { event.preventDefault(); update('save'); };
+    remove.onclick = () => { if (confirm('移除后台保存的密钥？已有封面会保留。')) update('remove'); };
+    update('status');
+  }
+
+  function openDesigner(form, setCover) {
+    const title = form.elements.title.value.trim();
+    if (!title) {
+      showStatus(form.querySelector('[data-cover-status]'),'请先填写文章标题。','error');
+      form.elements.title.focus();
+      return;
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cover-design';
+    const studio = window.coverStudio;
+    let design = studio.suggest(title);
+    const choices = (name, caption, values) => select(name,caption,Object.entries(values),design[name]);
+    dialog.setAttribute('aria-labelledby','design-title');
+    dialog.innerHTML = `<header><h3 id="design-title">设计文章封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
+      <canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
+      <div class="design-options">
+        ${choices('theme','插画',studio.themes)}
+        ${choices('layout','版式',studio.layouts)}
+        ${choices('palette','配色',studio.palettes)}
+      </div>
+      <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，深色版式，突出智能芯片"></label>
+      <p>AI 生成会将标题、摘要和补充要求发送给 DeepSeek，按 API 用量计费。密钥可在站点设置中配置。</p>
+      <div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
+      <footer><button class="secondary" data-generate>AI 生成</button><button class="primary" data-use>使用封面</button></footer>`;
+    document.body.append(dialog);
+    const canvas = dialog.querySelector('canvas');
+    const status = dialog.querySelector('[role=status]');
+    const generate = dialog.querySelector('[data-generate]');
+    const use = dialog.querySelector('[data-use]');
+    const close = dialog.querySelector('[data-close]');
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+    const options = dialog.querySelectorAll('select');
+    function preview() {
+      for (const option of options) option.value = design[option.name];
+      studio.draw(canvas,title,data.settings.title,design);
+    }
+    for (const option of options) option.onchange = () => {
+      design[option.name] = option.value;
+      if (option.name === 'theme') design.label = studio.themes[design.theme];
+      preview();
+      showStatus(status,'预览已更新，未调用 AI。');
+    };
+    preview();
+    generate.onclick = async () => {
+      generate.disabled = use.disabled = true;
+      for (const option of options) option.disabled = true;
+      showStatus(status,'正在生成封面…','pending');
+      try {
+        const result = await coverApi({action:'generate',provider:'template',title,
+          summary:form.elements.summary.value,hint:dialog.querySelector('input').value.trim()});
+        if (!dialog.open) return;
+        design = result.design;
+        preview();
+        generate.textContent = '重新生成';
+        showStatus(status,'已生成，点击「使用封面」替换当前封面。','success');
+      } catch (error) {
+        showStatus(status,error.message + ' 预览保持不变。','error');
+      } finally {
+        for (const option of options) option.disabled = false;
+        generate.disabled = use.disabled = false;
+      }
+    };
+    use.onclick = async () => {
+      for (const option of options) option.disabled = true;
+      close.disabled = generate.disabled = use.disabled = true;
+      showStatus(status,'正在保存封面…','pending');
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve));
+        const url = await uploadImage(blob);
+        setCover(url, title);
+        dialog.close();
+        showStatus(form.querySelector('[data-cover-status]'),'已使用新封面。','success');
+      } catch (error) {
+        showStatus(status,error.message,'error');
+      } finally {
+        for (const option of options) option.disabled = false;
+        close.disabled = generate.disabled = use.disabled = false;
+      }
+    };
+    dialog.showModal();
+  }
+
+  function bindCoverUpload(form,field) {
+    const trigger = form.querySelector('[data-cover-upload]');
+    const picker = form.querySelector('[data-cover-file]');
+    const result = form.querySelector('[data-cover-status]');
+    const remove = form.querySelector('[data-cover-remove]');
+    function setCover(url, alt = '') {
+      if (field.name === 'cover') form.elements.coverAlt.value = alt;
+      field.value = url;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      trigger.textContent = field.name === 'cover' ? (url ? '更换封面' : '上传封面') : (url ? '更换图片' : '上传图片');
+      remove.hidden = !url;
+    }
+    const design = form.querySelector('[data-design]');
+    if (design) design.onclick = () => openDesigner(form,setCover);
+    trigger.onclick = () => picker.click();
+    remove.onclick = () => {
+      setCover('');
+      showStatus(result,'图片已移除。','success');
+      trigger.focus();
+    };
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      picker.value = '';
+      trigger.disabled = true;
+      if (design) design.disabled = true;
+      remove.disabled = true;
+      showStatus(result,'正在上传图片…','pending');
+      try {
+        setCover(await uploadImage(file));
+        showStatus(result,'图片已添加。','success');
+      } catch (error) {
+        showStatus(result,error.message,'error');
+      } finally {
+        trigger.disabled = false;
+        if (design) design.disabled = false;
+        remove.disabled = false;
+      }
+    };
+    return trigger;
+  }
+
   function openEditor(entry = {}, focus = true) {
     editorEvents?.abort();
     const collection = view;
@@ -242,18 +398,16 @@
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
       <fieldset class="schedule-picker" aria-describedby="schedule-help schedule-error">
         <legend>计划发布时间（北京时间）</legend>
-        <div class="schedule-inputs">
-          <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期</button>
-          <div class="schedule-clock" role="group" aria-label="选择时间">
-            <label class="admin-field"><span class="sr-only">小时（24 小时制）</span><select form="schedule-form" data-schedule-hour required><option value="">时</option></select></label>
-            <span aria-hidden="true">:</span>
-            <label class="admin-field"><span class="sr-only">分钟</span><select form="schedule-form" data-schedule-minute required><option value="">分</option></select></label>
-          </div>
-        </div>
+        <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期和时间</button>
         <div id="schedule-calendar" class="schedule-calendar" hidden>
+          <div class="schedule-dates">
           <div class="schedule-month"><button type="button" class="secondary" data-calendar-month="-1" aria-label="上个月">‹</button><strong aria-live="polite"></strong><button type="button" class="secondary" data-calendar-month="1" aria-label="下个月">›</button></div>
           <div class="schedule-days" aria-hidden="true">${[...'一二三四五六日'].map(day => `<span>${day}</span>`).join('')}</div>
           <div class="schedule-days" data-calendar-days role="group" aria-label="选择日期"></div>
+          </div>
+          <div class="time-column" role="group" aria-label="小时"><span>时</span><div data-schedule-hour></div></div>
+          <div class="time-column" role="group" aria-label="分钟"><span>分</span><div data-schedule-minute></div></div>
+          <div class="schedule-footer"><span data-schedule-value aria-live="polite"></span><button type="button" class="secondary" data-calendar-done>完成</button></div>
         </div>
       </fieldset>
       <p id="schedule-help">最早可安排在一小时后。服务器离线时，恢复运行后补发。</p>
@@ -269,7 +423,25 @@
         <h3 id="note-body-label">笔记正文</h3><div id="note-editor"></div>
       </section>` : '';
     const details = `${textarea('text','项目简介',item.text,350,true,'简要介绍项目目标、方案与当前成果')}${input('url','项目链接',item.url,300,'url',false,'https://example.com（选填）')}`;
-    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label><details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
+    const editorFields = isPost ? `<div class="document-header"><label class="admin-field"><span>文章标题 <span class="required-mark" aria-hidden="true">*</span></span><input name="title" type="text" value="${escape(item.title || '')}" maxlength="150" placeholder="输入文章标题" required></label>
+        <section class="post-cover" aria-label="文章封面">
+          <input type="hidden" name="cover" value="${escape(item.cover || '')}">
+          <div class="post-cover-row">
+            <div class="post-thumbnail"></div>
+            <div class="post-cover-info"><strong>文章封面</strong><span data-cover-kind></span>
+              <p>用于首页最近文章 · 支持 JPG、PNG、WebP、GIF，单张不超过 8 MB</p>
+            </div>
+            <div class="post-cover-actions">
+              <button type="button" class="secondary" data-cover-upload>${item.cover ? '更换封面' : '上传封面'}</button>
+              <button type="button" class="secondary" data-design>AI 生成封面</button>
+              <button type="button" class="admin-back" data-cover-remove>移除</button>
+              <input type="file" accept="${imageFormats}" hidden data-cover-file>
+            </div>
+          </div>
+          <label class="admin-field" data-cover-alt>封面替代文字（选填）<input name="coverAlt" maxlength="150" value="${escape(item.coverAlt || '')}" placeholder="简短描述图片内容"></label>
+          <span role="status" data-cover-status class="admin-action-status"></span>
+        </section>
+        <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
     const actions = hasPublishActions ? `${isPost ? '<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a>' : ''}<button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
     const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div></div>
@@ -349,6 +521,29 @@
       acceptLegacyDraft: isPost,
       onEdit: isPost ? () => scheduledAt ? markChanged() : scheduleDraft() : markChanged
     }) : null;
+    const coverButton = isPost && bindCoverUpload(form,form.elements.cover);
+    if (isPost) {
+      const thumbnail = form.querySelector('.post-thumbnail');
+      const kind = form.querySelector('[data-cover-kind]');
+      function refreshCover() {
+        const {cover,coverAlt,title,summary} = form.elements;
+        const custom = cover.value;
+        const src = custom || window.blogMarkdown.suggestedCover({title:title.value,summary:summary.value});
+        kind.textContent = custom ? '自定义封面' : src ? '自动配图候选' : '未上传';
+        form.querySelector('[data-cover-remove]').hidden = !custom;
+        form.querySelector('[data-cover-alt]').hidden = !custom;
+        if (thumbnail.dataset.src !== src) {
+          thumbnail.dataset.src = src;
+          thumbnail.innerHTML = src ? coverImage({cover:src,coverAlt:coverAlt.value},true) : '';
+        }
+        const image = thumbnail.querySelector('img');
+        if (image) image.alt = coverAlt.value;
+      }
+      refreshCover();
+      form.addEventListener('input',event => {
+        if (['cover','coverAlt','title','summary'].includes(event.target.name)) refreshCover();
+      });
+    }
     if (isNote) {
       form.addEventListener('invalid',event => {
         const settings = event.target.closest('.publication-settings');
@@ -356,6 +551,7 @@
       },true);
     }
     trackForm(form,event => {
+      if (event.target.matches('[data-cover-file]')) return;
       if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
       if (event.target.closest('.schedule-picker')) return;
       if (isPost) {
@@ -459,7 +655,7 @@
 
     function saveDraftWhenReady() {
       if (!form.isConnected || !dirty || scheduledAt) return;
-      if (busy || manualPending || confirmation.open) {
+      if (busy || manualPending || confirmation.open || coverButton.disabled) {
         saveTimer = setTimeout(saveDraftWhenReady,1200);
       } else if (!form.elements.title.value.trim()) {
         showStatus(feedback,'填写标题后会自动保存。');
@@ -514,6 +710,10 @@
       try {
         await draftRequest;
         if (!form.isConnected || busy) return;
+        if (coverButton && coverButton.disabled) {
+          showStatus(feedback,'请等封面上传完成。','pending');
+          return;
+        }
         const scheduling = plan !== null;
         const values = readFields(status);
         if (scheduling) values.status = 'draft';
@@ -555,25 +755,42 @@
       const pad = value => String(value).padStart(2,'0');
       let selectedDate = '';
       let month;
-      for (const [select,count] of [[hour,24],[minute,60]]) {
-        for (let i = 0; i < count; i++) select.add(new Option(pad(i),pad(i)));
+      const selected = column => column.querySelector(':checked')?.value || '';
+      for (const [column,count,name] of [[hour,24,'hour'],[minute,60,'minute']]) {
+        column.innerHTML = Array.from({length:count}, (_,i) =>
+          `<label><input type="radio" form="schedule-form" name="${name}" value="${pad(i)}"><span>${pad(i)}</span></label>`
+        ).join('');
       }
       function updateTimeOptions(clearInvalid = false) {
         const minimum = earliest();
-        for (const option of Array.from(hour.options).slice(1)) {
-          option.disabled = Boolean(selectedDate) && `${selectedDate}T${option.value}:59` < minimum;
+        for (const column of [hour,minute]) {
+          const chosenHour = selected(hour);
+          const prefix = selectedDate + 'T' + (column === minute ? chosenHour + ':' : '');
+          for (const option of column.querySelectorAll('input')) {
+            option.disabled = Boolean(selectedDate && (column === hour || chosenHour)) &&
+              prefix + option.value + (column === hour ? ':59' : '') < minimum;
+            if (clearInvalid && option.disabled) option.checked = false;
+          }
         }
-        if (clearInvalid && hour.selectedOptions[0]?.disabled) hour.value = '';
-        for (const option of Array.from(minute.options).slice(1)) {
-          option.disabled = Boolean(selectedDate && hour.value) && `${selectedDate}T${hour.value}:${option.value}` < minimum;
-        }
-        if (clearInvalid && minute.selectedOptions[0]?.disabled) minute.value = '';
+        const time = (selected(hour) || '--') + ':' + (selected(minute) || '--');
+        const label = selectedDate || selected(hour) || selected(minute) ? (selectedDate || '选择日期') + '  ' + time : '选择日期和时间';
+        dateButton.textContent = label;
+        calendar.querySelector('[data-schedule-value]').textContent = label;
+        calendar.querySelector('[data-calendar-done]').disabled = !selectedDate || !selected(hour) || !selected(minute);
       }
-
+      function alignTime(column) {
+        const option = column.querySelector(':checked') || column.querySelector('input:enabled');
+        if (option) column.scrollTop = option.parentElement.offsetTop - column.clientHeight / 2 + option.parentElement.offsetHeight / 2;
+      }
       function showCalendar(open) {
         calendar.hidden = !open;
         dateButton.setAttribute('aria-expanded',String(open));
-        if (open) calendar.scrollIntoView({block:'nearest'});
+        if (open) {
+          updateTimeOptions(true);
+          alignTime(hour);
+          alignTime(minute);
+          calendar.scrollIntoView({block:'nearest'});
+        }
         else dateButton.focus();
       }
       function renderCalendar() {
@@ -594,15 +811,11 @@
         scheduleError.textContent = message;
         scheduleError.hidden = !message;
       }
-      function setDate(date) {
-        selectedDate = date;
-        dateButton.textContent = date || '选择日期';
-        dateButton.setAttribute('aria-label',date ? `选择日期，当前为 ${date}` : '选择日期');
-      }
       setScheduleSelection = plan => {
-        setDate(plan?.slice(0,10) || '');
-        hour.value = plan?.slice(11,13) || '';
-        minute.value = plan?.slice(14,16) || '';
+        selectedDate = plan?.slice(0,10) || '';
+        for (const input of calendar.querySelectorAll('input')) {
+          input.checked = input.value === (input.name === 'hour' ? plan?.slice(11,13) : plan?.slice(14,16));
+        }
         updateTimeOptions();
         setError('');
         calendar.hidden = true;
@@ -629,9 +842,13 @@
             days.querySelector('button:not(:disabled)')?.focus();
             return;
           }
-          setDate(button.dataset.day);
+          selectedDate = button.dataset.day;
+          for (const day of days.querySelectorAll('button')) day.setAttribute('aria-pressed',String(day === button));
           updateTimeOptions(true);
           setError('');
+          alignTime(hour);
+          alignTime(minute);
+        } else if (button.hasAttribute('data-calendar-done')) {
           showCalendar(false);
         } else {
           month.setUTCMonth(month.getUTCMonth() + Number(button.dataset.calendarMonth));
@@ -646,21 +863,22 @@
         }
       };
       picker.oninput = () => setError('');
-      hour.onchange = () => updateTimeOptions(true);
-      for (const select of [hour,minute]) {
-        select.addEventListener('focus',() => updateTimeOptions());
-        select.addEventListener('pointerdown',() => updateTimeOptions());
-      }
+      calendar.onchange = event => {
+        updateTimeOptions(true);
+        if (hour.contains(event.target)) alignTime(minute);
+      };
       page.querySelector('#schedule-form').onsubmit = event => {
         event.preventDefault();
-        const invalidTime = [hour,minute].find(input => !input.validity.valid);
-        const plan = `${selectedDate}T${pad(Number(hour.value))}:${pad(Number(minute.value))}`;
+        const invalidTime = [hour,minute].find(column => !selected(column));
+        const plan = `${selectedDate}T${selected(hour)}:${selected(minute)}`;
         if (!selectedDate || invalidTime) {
           setError('请选择日期，并填写有效的小时和分钟。');
-          (selectedDate ? invalidTime : dateButton).focus();
+          if (calendar.hidden) dateButton.click();
+          if (selectedDate) invalidTime.querySelector('input:enabled')?.focus();
         } else if (plan < earliest()) {
           setError('计划发布时间至少要比当前北京时间晚一小时。');
-          hour.focus();
+          if (calendar.hidden) dateButton.click();
+          hour.querySelector('input:enabled')?.focus();
         } else if (form.reportValidity()) {
           setError('');
           saveEditor('draft',plan);
@@ -685,6 +903,11 @@
     page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后会更新前台首页、关于页和页脚。</p></div></div>
       <form class="admin-editor site-settings"><section class="admin-card"><h3>首页介绍</h3>
         <div class="settings-preview"><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>
+        <div class="admin-fields lighthouse-fields">
+          ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
+          ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
+        </div>
+        <p class="lighthouse-hint">保存后对所有访客生效。自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
         <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页介绍',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
       <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
@@ -692,6 +915,13 @@
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
       </div></fieldset></section>
       <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
+      <form class="admin-card" id="design-settings">
+        <h3>AI 封面设计 <small data-key-state></small></h3>
+        <p>DeepSeek 根据标题、摘要和补充要求选择图案和配色。<span data-key-storage>正在读取保存方式…</span></p>
+        <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
+        <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
+        <span role="status" class="admin-action-status"></span></div></fieldset>
+      </form>
       <details class="admin-card password-settings">
         <summary>修改登录密码</summary>
         <form id="password-settings" method="post" action="/admin/password">
@@ -706,6 +936,9 @@
       <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
     const form = page.querySelector('.admin-editor');
     function previewIntro() {
+      paintLighthouse(form.querySelector('.settings-preview'),{
+        season:form.elements.season.value,period:form.elements.period.value
+      });
       form.querySelectorAll('[data-preview]').forEach(node => {
         const key = node.dataset.preview;
         const value = form.elements[key].value.trim();
@@ -715,39 +948,7 @@
     previewIntro();
     form.addEventListener('input', previewIntro);
     const saveResult = form.querySelector('[data-save-status]');
-    const trigger = form.querySelector('[data-cover-upload]');
-    const picker = form.querySelector('[data-cover-file]');
-    const result = form.querySelector('[data-cover-status]');
-    const remove = form.querySelector('[data-cover-remove]');
-    function setCover(url) {
-      form.elements.cardImage.value = url;
-      form.elements.cardImage.dispatchEvent(new Event('input',{bubbles:true}));
-      trigger.textContent = url ? '更换图片' : '上传图片';
-      remove.hidden = !url;
-    }
-    trigger.onclick = () => picker.click();
-    remove.onclick = () => {
-      setCover('');
-      showStatus(result,'图片已移除。','success');
-      trigger.focus();
-    };
-    picker.onchange = async () => {
-      const file = picker.files[0];
-      if (!file) return;
-      picker.value = '';
-      trigger.disabled = true;
-      remove.disabled = true;
-      showStatus(result,'正在上传图片…','pending');
-      try {
-        setCover(await uploadImage(file));
-        showStatus(result,'图片已添加。','success');
-      } catch (error) {
-        showStatus(result,error.message,'error');
-      } finally {
-        trigger.disabled = false;
-        remove.disabled = false;
-      }
-    };
+    const trigger = bindCoverUpload(form,form.elements.cardImage);
     trackForm(form,event => {
       if (['cardImage','cardImageAlt'].includes(event.target.name)) {
         form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);
@@ -765,6 +966,7 @@
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });
     });
+    bindDesignSettings();
     const passwordForm = page.querySelector('#password-settings');
     passwordForm.addEventListener('submit', async event => {
       event.preventDefault();

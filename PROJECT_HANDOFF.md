@@ -2,6 +2,28 @@
 
 ## 当前进度
 
+`dadb66a` 已上线 [四季灯塔](.harness/tasks/seasons.md)。首页插画按访客设备时间切换，右下角可单独选择季节与昼夜。
+
+`0baf3bd` 已上线 [首页备用配图](.harness/tasks/home-fallback.md)。无封面时按主题补图，列表保持对齐。
+
+`ffad0ff` 已上线 [首页无图文章排版修复](.harness/tasks/no-cover.md)。
+
+`3f5d3c9` 已上线 [文章封面模板](.harness/tasks/cover-templates.md)。支持手动调整插画、版式与配色。
+
+`37c9b1f` 已上线 [DeepSeek 密钥加密保存](.harness/tasks/key-storage.md)。生产重新登录后可继续使用，旧会话密钥需重新保存一次。
+
+`9f11f34` 已上线 [AI 封面设计](.harness/tasks/ai-cover.md)。站点设置可填写本次登录的 DeepSeek 密钥，文章编辑器可预览并应用模板封面。真实付费请求未验证。
+
+`2d19d79` 已上线 [文章封面上传](.harness/tasks/post-cover.md)。文章标题下可上传、更换、移除封面并编辑替代文字，未指定时展示首页自动配图候选。
+
+`6b0394c` 已上线 [首页文章配图](.harness/tasks/story-covers.md)。优先作者封面，无图按标题与摘要匹配本地配图，未命中或加载失败时仅显示文字。
+
+`94359cb` 已上线 [一体式日期时间选择](.harness/tasks/schedule-columns.md)。文章和笔记在日历右侧选择时分，完成后仍需单独提交定时发布。
+
+`200e6c9` 已上线 [全站界面复查](.harness/tasks/site-audit.md)。调整关于、登录、项目入口、搜索、404，以及窄屏写作台导航、统计、内容列表和编辑工具。
+
+`489abbb` 已上线 [代码语言菜单](.harness/tasks/code-language.md)。文档编辑时从代码块左上角切换自动识别、指定语言和纯文本。
+
 `db81a1e` 已上线 [代码块识别与高亮](.harness/tasks/code-colors.md)。Markdown 语言标记优先，行号和颜色仅用于显示。
 
 `244ca67` 已上线 [阅读、评论与设置](.harness/tasks/reader-settings.md)。文章页新增讨论直达和阅读时长，评论提示分离，站点设置按页面分组并实时预览。
