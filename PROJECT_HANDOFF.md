@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`66aa3fc` 已上线 [归档配图](.harness/tasks/unique-covers.md)。线上 10 篇文章封面各不相同。
+
 `82ededf` 已上线 [归档封面](.harness/tasks/archive-covers.md)。归档缩略图与首页共用配图逻辑。
 
 `49c75f1` 已上线 [栏目插画](.harness/tasks/section-scenes.md)。四个栏目共用后台风景配置。
