@@ -76,7 +76,7 @@ async function verify(socket, invalidImage) {
   }
   async function chooseFiles(files, rootSelector = '#article-editor') {
     const {root} = await send('DOM.getDocument');
-    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: rootSelector + ' [data-image-file]'});
+    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: rootSelector === '.post-cover' ? '.post-cover [data-cover-file]' : rootSelector + ' [data-image-file]'});
     assert.ok(nodeId);
     await send('DOM.setFileInputFiles', {nodeId, files: Array.isArray(files) ? files : [files]});
   }
@@ -229,6 +229,10 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
+  await chooseFiles(invalidImage, '.post-cover');
+  await wait('cover error', "document.querySelector('[data-cover-status]').dataset.state === 'error'");
+  await chooseFiles(path.resolve('assets/first-release.jpg'), '.post-cover');
+  const coverUrl = await wait('cover retry', "document.querySelector('[name=cover]').value || false");
   await chooseFiles(invalidImage);
   await wait('upload failure appears in editor', "document.querySelector('[data-editor-status]').dataset.state === 'error'");
   await chooseFiles(path.resolve('assets/markdown-preview.jpg'));
@@ -254,6 +258,7 @@ async function verify(socket, invalidImage) {
   const edit = '[data-edit="' + id + '"]';
   await wait('saved draft in reloaded list', '!!' + find(edit));
   await click(edit);
+  await wait('draft cover restored', loaded('.post-thumbnail img[src="/admin' + coverUrl + '"]'));
   const savedImage = await evaluate("fetch('/admin/content').then(r=>r.json()).then(data=>data.posts.find(post=>post.id === " + JSON.stringify(id) + ").body.match(/\\/media\\/[^)]+/)[0])");
   await wait('saved draft renders same uploaded image', loaded('#article-editor img[src="/admin' + savedImage + '"]'));
   console.log('Mobile editors, upload rejection and retry, decoded image preview, and persisted draft passed');
