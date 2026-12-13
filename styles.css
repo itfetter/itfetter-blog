@@ -60,14 +60,14 @@ main{min-height:72vh;padding-bottom:36px}
 main:focus{outline:none}
 .wrap:has(>.hero){width:100%}
 .hero{--sky:#e5f4ff;position:relative;isolation:isolate;background:var(--sky);padding:clamp(52px,5vw,86px) 0;overflow-wrap:anywhere}
-:is(.hero,.settings-preview)[data-period=day]{--ink:#16191f;--accent:#204fbb;--bg:#fff;--surface:#fff;--strong-line:#bdcbd9;color:var(--ink)}
-:is(.hero,.settings-preview)[data-season=spring]{--sky:#f6f3fa}
-:is(.hero,.settings-preview)[data-season=autumn]{--sky:#ffead9}
-:is(.hero,.settings-preview)[data-season=winter]{--sky:#edf6ff}
-:is(.hero,.settings-preview)[data-period=night]{--scene:bottom;--sky:#0b1e43;--ink:#f6f9ff;--accent:#afceff;--bg:#102347;--surface:#203960;--strong-line:#6581a7;color:var(--ink)}
-:is(.hero,.settings-preview)[data-season=autumn][data-period=night]{--sky:#101e40;--accent:#ffd198}
-:is(.hero,.settings-preview)[data-period=day] .secondary:hover{color:#16191f}
-:is(.hero,.settings-preview)[data-period=night] .secondary:hover{color:#fff}
+:is(.hero,.settings-preview,.section-scene)[data-period=day]{--ink:#16191f;--accent:#204fbb;--bg:#fff;--surface:#fff;--strong-line:#bdcbd9;color:var(--ink)}
+:is(.hero,.settings-preview,.section-scene)[data-season=spring]{--sky:#f6f3fa}
+:is(.hero,.settings-preview,.section-scene)[data-season=autumn]{--sky:#ffead9}
+:is(.hero,.settings-preview,.section-scene)[data-season=winter]{--sky:#edf6ff}
+:is(.hero,.settings-preview,.section-scene)[data-period=night]{--scene:bottom;--sky:#0b1e43;--ink:#f6f9ff;--accent:#afceff;--bg:#102347;--surface:#203960;--strong-line:#6581a7;color:var(--ink)}
+:is(.hero,.settings-preview,.section-scene)[data-season=autumn][data-period=night]{--sky:#101e40;--accent:#ffd198}
+:is(.hero,.settings-preview,.section-scene)[data-period=day] .secondary:hover{color:#16191f}
+:is(.hero,.settings-preview,.section-scene)[data-period=night] .secondary:hover{color:#fff}
 .hero::before{content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 4%,#0001 28%,#000 63%)}
 .hero .wrap>div{max-width:46%}
 .hero .primary{gap:9px;background:var(--ink);color:var(--bg);border-color:transparent}
@@ -929,4 +929,53 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 @media(max-width:360px){
   .design-options{grid-template-columns:1fr 1fr}
   .design-options label:first-child{grid-column:1/-1}
+}
+
+.section-scene{
+  --sky:#e5f4ff;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  margin:28px 0 24px;
+  padding:36px 51% 36px 36px;
+  min-height:196px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  border-radius:14px;
+  background:var(--sky);
+}
+.section-scene::before,.section-scene::after{
+  content:"";
+  position:absolute;
+  inset:0 0 0 auto;
+  z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 46%);
+}
+.section-scene::before{
+  width:64%;
+  background:var(--coast) left var(--scene,top)/140% 200% no-repeat;
+}
+.section-scene::after{
+  width:57%;
+  top:auto;
+  aspect-ratio:4.06;
+  background:url("./assets/sections.webp") center var(--strip,0%)/100% 406% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 24%);
+}
+.section-scene[data-section=notes]{--strip:33.333%}
+.section-scene[data-section=projects]{--strip:66.667%}
+.section-scene[data-section=about]{--strip:100%}
+.section-scene[data-period=night]::after{filter:brightness(.78) saturate(.85)}
+.section-scene p{color:inherit;opacity:.84}
+.section-scene .about-label{color:var(--accent);opacity:1}
+.section-scene[data-section=about] h1{margin:0}
+.about-content{padding-top:4px}
+.about-copy .secondary{margin-top:14px}
+@media(max-width:760px){
+  .section-scene{padding:22px 20px 90px;margin:18px 0;min-height:0}
+  .section-scene::before{width:100%;mask-image:linear-gradient(transparent 30%,#000 80%)}
+  .section-scene::after{width:min(96%,420px)}
+  .section-scene h1{font-size:1.75rem;margin-bottom:6px}
+  .section-scene p{font-size:.9rem}
 }

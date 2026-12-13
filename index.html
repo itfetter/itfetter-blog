@@ -94,7 +94,7 @@
       const kinds = [...new Set(notes.map(note => note.kind))];
       const selected = key === "category" ? kinds.find(kind => encodeURIComponent(kind) === category) : "";
       const visible = selected ? notes.filter(note => note.kind === selected) : notes;
-      return `<div class="page-intro"><h1>开发笔记</h1><p>随手记下的开发做法、AI 实测和踩坑记录。</p></div>
+      return `<div class="page-intro section-scene" data-section="notes"><h1>开发笔记</h1><p>随手记下的开发做法、AI 实测和踩坑记录。</p></div>
         <div class="filter-bar"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected ? "" : ' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind === selected ? ' aria-current="true"' : ""}>${escapeHtml(kind)}</a>`).join("")}</nav><span class="subtle" role="status">${visible.length} 条笔记</span></div>
         <div class="note-list">${visible.map(note => {
           const active = noteLink(note) === location.hash;
@@ -113,7 +113,7 @@
 
     function projectsPage(key) {
       const project = projects.find(item => projectLink(item) === `#projects/${key}`);
-      if (!project) return `<div class="page-intro"><h1>项目与实验</h1><p>记录小工具的实现过程、当前进度和下一步。</p></div>${projectCards(projects)}`;
+      if (!project) return `<div class="page-intro section-scene" data-section="projects"><h1>项目与实验</h1><p>记录小工具的实现过程、当前进度和下一步。</p></div>${projectCards(projects)}`;
       const related = projectPosts(project);
       let last;
       try { last = localStorage.getItem(seriesKey(project)); } catch {}
@@ -166,7 +166,7 @@
     let sceneTimer;
     function refreshLighthouse() {
       clearTimeout(sceneTimer);
-      const hero = main.querySelector('.hero');
+      const hero = main.querySelector('.hero, .section-scene');
       if (!hero) return;
       const now = new Date();
       paintLighthouse(hero,settings,now);
@@ -197,7 +197,7 @@
       const selected = Object.hasOwn(topics, topic) ? topic : '';
       const visible = posts.filter(post => !selected || post.topic === selected);
       const years = [...new Set(visible.map(post => post.date.slice(0,4)))];
-      return `<div class="page-intro"><h1>文章归档</h1><p>个人开发、AI 工具体验和技术随手记。</p></div>
+      return `<div class="page-intro section-scene" data-section="archive"><h1>文章归档</h1><p>个人开发、AI 工具体验和技术随手记。</p></div>
         <div class="filter-bar"><nav class="filters" aria-label="按主题筛选">${[['','全部'],...Object.entries(topics)].map(([key, name]) => `<a class="pill" href="#archive${key ? '/' + key : ''}"${key === selected ? ' aria-current="true"' : ''}>${name}</a>`).join('')}</nav><span class="subtle" role="status">${visible.length} 篇文章</span></div>
         ${years.map(year => `<section><h2 class="year">${year}</h2><ul class="rows">${visible.filter(post => post.date.startsWith(year)).map(row).join('')}</ul></section>`).join('') || '<p class="subtle year">这个主题暂无文章。</p>'}`;
     }
@@ -405,11 +405,11 @@
     }
 
     function about() {
-      return `<div class="about-page"><header class="about-header">
+      return `<header class="section-scene page-intro" data-section="about">
         <p class="about-label">关于本站</p><h1>你好，我是 ${escapeHtml(settings.author)}</h1>
-        <p class="lede">我喜欢把平时遇到的小麻烦做成工具。这里记下我是怎么做的，也聊聊把 AI 用进开发之后，哪些地方真的省了时间。</p>
+        </header><div class="about-page about-content"><div class="about-copy"><p class="lede">我喜欢把平时遇到的小麻烦做成工具。这里记下我是怎么做的，也聊聊把 AI 用进开发之后，哪些地方真的省了时间。</p>
         ${settings.github ? `<a class="secondary" href="${escapeHtml(settings.github)}">访问 GitHub <span aria-hidden="true">↗</span></a>` : ''}
-        </header><div class="about-grid">
+        </div><div class="about-grid">
         ${settings.about.trim() ? `<section class="reading about-story" aria-labelledby="about-story"><h2 id="about-story">我在这里写什么</h2>${renderMarkdown(markdownBlocks(settings.about))}</section>` : ''}
         <nav class="about-links" aria-labelledby="about-links"><h2 id="about-links">从这里开始</h2>
         <a href="#archive"><span>文章归档</span><span aria-hidden="true">→</span></a>
@@ -457,7 +457,6 @@
       document.title = `${post ? post.title : ({archive:'文章归档',notes:'开发笔记',projects:'项目与实验',about:'关于本站'})[page] || settings.title} · ${settings.author}`;
       if (page === 'home') {
         main.innerHTML = home();
-        refreshLighthouse();
       }
       else if (page === 'archive') main.innerHTML = archive(key);
       else if (post) {
@@ -474,6 +473,7 @@
       else if (page === 'projects') main.innerHTML = projectsPage(key);
       else if (page === 'about') main.innerHTML = about();
       else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';
+      refreshLighthouse();
       const heading = post && section ? document.getElementById(`section-${section}`) : main.querySelector('#selected-note');
       if (returning) {
         main.focus({preventScroll:true});
