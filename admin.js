@@ -255,57 +255,6 @@
     update('status');
   }
 
-  function drawCover(canvas, title, {theme, palette, label}) {
-    const [paper,ink,accent] = {
-      blue:['#e0edff','#102f60','#3269da'], jade:['#d8f2e9','#123f3b','#138075'],
-      amber:['#fff0d6','#532e1b','#c06020'], violet:['#ede8ff','#302459','#7653cd']
-    }[palette];
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = paper;
-    ctx.fillRect(0,0,1320,800);
-    ctx.save();
-    ctx.translate(1020,400);
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(0,0,230,0,2*Math.PI);
-    ctx.fill();
-    ctx.rotate(-.12);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 16;
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const motifs = {
-      code:'M-76 -62 L-142 0 -76 62 M76 -62 L142 0 76 62 M30 -115 L-30 115',
-      checklist:'M-112 -75 l18 18 37 -42 M-26 -76 H112 M-112 0 l18 18 37 -42 M-26 0 H112 M-112 75 l18 18 37 -42 M-26 75 H112',
-      chart:'M-124 75 L-44 -28 15 18 125 -93 M50 -93 H125 V-20 M-124 118 H125',
-      orbit:'M-148 0 a148 58 0 1 0 296 0 a148 58 0 1 0 -296 0'
-    };
-    const path = new Path2D(motifs[theme]);
-    ctx.stroke(path);
-    if (theme === 'orbit') for (let i=0;i<2;i++) { ctx.rotate(Math.PI/3); ctx.stroke(path); }
-    ctx.restore();
-    ctx.fillStyle = accent;
-    ctx.fillRect(80,114,56,8);
-    ctx.font = '600 36px sans-serif';
-    ctx.fillText(label,158,130,550);
-    ctx.fillStyle = ink;
-    const lines = [];
-    let line = '';
-    ctx.font = 'bold 78px sans-serif';
-    for (const ch of title) {
-      if (ctx.measureText(line + ch).width > 654) {
-        lines.push(line);
-        line = '';
-      }
-      line += ch;
-    }
-    lines.push(line);
-    const visible = lines.slice(0,4);
-    if (lines.length > 4) visible[3] = Array.from(visible[3]).slice(0,-1).join('') + '…';
-    visible.forEach((str,i) => ctx.fillText(str,80,426+(i-(visible.length-1)/2)*104,654));
-    ctx.font = '600 32px monospace';
-    ctx.fillText(data.settings.title,80,700,650);
-  }
-
   function openDesigner(form, setCover) {
     const title = form.elements.title.value.trim();
     if (!title) {
@@ -315,12 +264,20 @@
     }
     const dialog = document.createElement('dialog');
     dialog.className = 'cover-design';
+    const studio = window.coverStudio;
+    let design = studio.suggest(title);
+    const choices = (name, caption, values) => select(name,caption,Object.entries(values),design[name]);
     dialog.setAttribute('aria-labelledby','design-title');
     dialog.innerHTML = `<header><h3 id="design-title">设计文章封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
       <canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
-      <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，青绿色调，突出检查清单"></label>
+      <div class="design-options">
+        ${choices('theme','插画',studio.themes)}
+        ${choices('layout','版式',studio.layouts)}
+        ${choices('palette','配色',studio.palettes)}
+      </div>
+      <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，深色版式，突出智能芯片"></label>
       <p>AI 生成会将标题、摘要和补充要求发送给 DeepSeek，按 API 用量计费。密钥可在站点设置中配置。</p>
-      <div role="status" class="admin-action-status">当前为本地模板预览，未调用 AI。</div>
+      <div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
       <footer><button class="secondary" data-generate>AI 生成</button><button class="primary" data-use>使用封面</button></footer>`;
     document.body.append(dialog);
     const canvas = dialog.querySelector('canvas');
@@ -331,24 +288,39 @@
     close.onclick = () => dialog.close();
     dialog.onclose = () => dialog.remove();
     dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
-    drawCover(canvas,title,{theme:'code',palette:'blue',label:'技术笔记'});
+    const options = dialog.querySelectorAll('select');
+    function preview() {
+      for (const option of options) option.value = design[option.name];
+      studio.draw(canvas,title,data.settings.title,design);
+    }
+    for (const option of options) option.onchange = () => {
+      design[option.name] = option.value;
+      if (option.name === 'theme') design.label = studio.themes[design.theme];
+      preview();
+      showStatus(status,'预览已更新，未调用 AI。');
+    };
+    preview();
     generate.onclick = async () => {
       generate.disabled = use.disabled = true;
+      for (const option of options) option.disabled = true;
       showStatus(status,'正在生成封面…','pending');
       try {
         const result = await coverApi({action:'generate',provider:'template',title,
           summary:form.elements.summary.value,hint:dialog.querySelector('input').value.trim()});
         if (!dialog.open) return;
-        drawCover(canvas,title,result.design);
+        design = result.design;
+        preview();
         generate.textContent = '重新生成';
         showStatus(status,'已生成，点击「使用封面」替换当前封面。','success');
       } catch (error) {
         showStatus(status,error.message + ' 预览保持不变。','error');
       } finally {
+        for (const option of options) option.disabled = false;
         generate.disabled = use.disabled = false;
       }
     };
     use.onclick = async () => {
+      for (const option of options) option.disabled = true;
       close.disabled = generate.disabled = use.disabled = true;
       showStatus(status,'正在保存封面…','pending');
       try {
@@ -360,6 +332,7 @@
       } catch (error) {
         showStatus(status,error.message,'error');
       } finally {
+        for (const option of options) option.disabled = false;
         close.disabled = generate.disabled = use.disabled = false;
       }
     };

@@ -118,7 +118,7 @@ def verify_cover_provider():
     sys.path.insert(0, str(ROOT))
     import server
     article = {"title": "版本检查", "summary": "准备上线", "hint": "清单"}
-    design = {"theme": "checklist", "palette": "jade", "label": "发布"}
+    design = {"theme": "server", "palette": "slate", "layout": "night", "label": "发布"}
     def response(value):
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())
     with patch.object(server, "urlopen", side_effect=[response(design), response({**design, "palette": "unknown"})]) as send:

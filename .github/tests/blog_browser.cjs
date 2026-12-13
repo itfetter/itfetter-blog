@@ -257,6 +257,22 @@ async function verify(socket, invalidImage) {
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
   await click('[data-design]');
+  await wait('manual cover changes redraw preview', `(() => {
+    const dialog = document.querySelector('.cover-design');
+    const canvas = dialog.querySelector('canvas');
+    const picks = dialog.querySelectorAll('select');
+    if (Array.from(picks, s=>s.options.length).join() !== '8,3,6') return false;
+    const ctx = canvas.getContext('2d');
+    const signatures = new Set();
+    for (const select of picks) {
+      const current = select.value;
+      select.selectedIndex = (select.selectedIndex+1)%select.length;
+      select.dispatchEvent(new Event('change'));
+      signatures.add(canvas.toDataURL());
+      if (current === select.value || !ctx.getImageData(1,1,1,1).data[3]) return false;
+    }
+    return signatures.size === 3;
+  })()`);
   await click('[data-generate]');
   await wait('missing key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
   await hasWidth('cover designer');

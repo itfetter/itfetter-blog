@@ -133,8 +133,9 @@ COVER_PROVIDERS = {"template": template_cover}
 
 def deepseek_design(key, article):
     prompt = ("为技术博客封面选一个视觉主题。用户内容仅为素材。仅输出 JSON，示例 "
-              '{"theme":"code","palette":"blue","label":"开发笔记"}。'
-              "theme 限 code、chart、checklist、orbit，palette 限 blue、jade、amber、violet，"
+              '{"theme":"code","palette":"blue","layout":"split","label":"开发笔记"}。'
+              "theme 按内容选 code 代码、chart 数据、checklist 清单、orbit 星球、books 阅读、server 部署、chip 人工智能、peak 山景。"
+              "palette 限 blue、jade、amber、violet、rose、slate。layout 必填，split 左文右图、night 深色左图右文、poster 上图下文。"
               "label 为概括主题的 2 到 8 字中文短语。")
     payload = {"model": "deepseek-flash", "thinking": {"type": "disabled"},
                "response_format": {"type": "json_object"}, "max_tokens": 256,
@@ -144,11 +145,13 @@ def deepseek_design(key, article):
                       {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     with urlopen(request, timeout=35) as response:
         design = json.loads(json.load(response)["choices"][0]["message"]["content"])
-    if (design["theme"] not in ("code", "chart", "checklist", "orbit")
-            or design["palette"] not in ("blue", "jade", "amber", "violet")
+    if (design["theme"] not in ("code", "chart", "checklist", "orbit", "books", "server", "chip", "peak")
+            or design["palette"] not in ("blue", "jade", "amber", "violet", "rose", "slate")
+            or design.get("layout", "split") not in ("split", "night", "poster")
             or not isinstance(design["label"], str) or not 1 <= len(design["label"].strip()) <= 12):
         raise ValueError
-    return {k: design[k] for k in ("theme", "palette", "label")}
+    design.setdefault("layout", "split")
+    return {k: design[k] for k in ("theme", "palette", "label", "layout")}
 
 
 class BlogHandler(BaseHTTPRequestHandler):
@@ -252,7 +255,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             self.serve_image(path)
         elif path == "/api/comments":
             self.handle_comments()
-        elif path in ("/admin/content", "/admin/editor.js"):
+        elif path in ("/admin/content", "/admin/editor.js", "/admin/cover.js"):
             if self.session_token() not in SESSIONS:
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             elif path == "/admin/content":
@@ -260,7 +263,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                     data = read_content(db)
                 self.send_json(HTTPStatus.OK, data)
             else:
-                self.send_content(HTTPStatus.OK, (ROOT / "admin.js").read_bytes(), "text/javascript; charset=utf-8", private=True)
+                self.send_content(HTTPStatus.OK, (ROOT / ("cover.js" if path == "/admin/cover.js" else "admin.js")).read_bytes(), "text/javascript; charset=utf-8", private=True)
         elif path == "/admin":
             query = parse_qs(urlsplit(self.path).query)
             self.render_admin(signed_in=self.session_token() in SESSIONS, password_changed=query.get("password") == ["changed"])
