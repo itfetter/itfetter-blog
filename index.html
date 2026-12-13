@@ -248,6 +248,7 @@
         const panel = main.querySelector('#scene-panel');
         panel.hidden = !panel.hidden;
         if (!panel.hidden) {
+          button.focus({preventScroll:true});
           const space = innerHeight - button.getBoundingClientRect().bottom;
           panel.classList.toggle('below',space >= panel.offsetHeight + 20);
         }
