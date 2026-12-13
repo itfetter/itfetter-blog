@@ -308,6 +308,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                     output.write(record)
                 pending.replace(PASSWORD_HASH_FILE)
                 PASSWORD_HASH = record
+                SESSION_COVER_KEYS.clear()
                 SESSIONS.clear()
         except (ValueError, UnicodeError) as error:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})

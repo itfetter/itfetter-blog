@@ -40,8 +40,6 @@ def verify(base, server):
             assert response.code == expected, (path, expected, response.code, payload[:300])
             return payload
 
-    request("/admin/cover", {"action": "status"}, expected=401)
-    request("/admin/cover", {"action": "save", "key": "isolated-cover-test-key"}, expected=401)
 
     for _ in range(50):
         try:
@@ -56,6 +54,8 @@ def verify(base, server):
     for path in ("/styles.css", "/markdown.js", "/content.js", "/admin"):
         request(path)
     request("/admin/content", expected=401)
+    request("/admin/cover", {"action": "status"}, expected=401)
+    request("/admin/cover", {"action": "save", "key": "isolated-cover-test-key"}, expected=401)
     form = "application/x-www-form-urlencoded"
     request("/admin/login", {"username": "admin", "password": "wrong"}, client=admin, content_type=form, expected=401)
     request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
