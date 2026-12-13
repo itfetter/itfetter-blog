@@ -255,7 +255,15 @@
     update('status');
   }
 
-  function openDesigner(form, setCover) {
+  function coverExcerpt(markdown) {
+    const chars = Array.from(markdown);
+    if (chars.length <= 2400) return chars.join('');
+    const middle = Math.floor(chars.length / 2);
+    return [chars.slice(0,798),chars.slice(middle-399,middle+399),chars.slice(-798)]
+      .map(part => part.join('')).join('\n…\n');
+  }
+
+  function openDesigner(form, setCover, readBody) {
     const title = form.elements.title.value.trim();
     if (!title) {
       showStatus(form.querySelector('[data-cover-status]'),'请先填写文章标题。','error');
@@ -264,6 +272,11 @@
     }
     const dialog = document.createElement('dialog');
     dialog.className = 'cover-design';
+    const markdown = readBody().trim();
+    const body = coverExcerpt(markdown);
+    const scope = !body ? '正文为空，本次不发送正文。' : body === markdown
+      ? '包含当前完整正文（含未保存的修改）。'
+      : '正文仅取开头、中间和结尾，共 2,400 字符。';
     const studio = window.coverStudio;
     let design = studio.suggest(title);
     const choices = (name, caption, values) => select(name,caption,Object.entries(values),design[name]);
@@ -276,7 +289,7 @@
         ${choices('palette','配色',studio.palettes)}
       </div>
       <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，深色版式，突出智能芯片"></label>
-      <p>AI 生成会将标题、摘要和补充要求发送给 DeepSeek，按 API 用量计费。密钥可在站点设置中配置。</p>
+      <p>点击「AI 生成」将向 DeepSeek 发送标题、摘要和补充要求，按用量计费。${scope}</p>
       <div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
       <footer><button class="secondary" data-generate>AI 生成</button><button class="primary" data-use>使用封面</button></footer>`;
     document.body.append(dialog);
@@ -306,7 +319,7 @@
       showStatus(status,'正在生成封面…','pending');
       try {
         const result = await coverApi({action:'generate',provider:'template',title,
-          summary:form.elements.summary.value,hint:dialog.querySelector('input').value.trim()});
+          summary:form.elements.summary.value,body,hint:dialog.querySelector('input').value.trim()});
         if (!dialog.open) return;
         design = result.design;
         preview();
@@ -339,7 +352,7 @@
     dialog.showModal();
   }
 
-  function bindCoverUpload(form,field) {
+  function bindCoverUpload(form,field,readBody) {
     const trigger = form.querySelector('[data-cover-upload]');
     const picker = form.querySelector('[data-cover-file]');
     const result = form.querySelector('[data-cover-status]');
@@ -352,7 +365,7 @@
       remove.hidden = !url;
     }
     const design = form.querySelector('[data-design]');
-    if (design) design.onclick = () => openDesigner(form,setCover);
+    if (design) design.onclick = () => openDesigner(form,setCover,readBody);
     trigger.onclick = () => picker.click();
     remove.onclick = () => {
       setCover('');
@@ -521,7 +534,7 @@
       acceptLegacyDraft: isPost,
       onEdit: isPost ? () => scheduledAt ? markChanged() : scheduleDraft() : markChanged
     }) : null;
-    const coverButton = isPost && bindCoverUpload(form,form.elements.cover);
+    const coverButton = isPost && bindCoverUpload(form,form.elements.cover,editor);
     if (isPost) {
       const thumbnail = form.querySelector('.post-thumbnail');
       const kind = form.querySelector('[data-cover-kind]');
