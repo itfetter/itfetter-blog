@@ -48,6 +48,20 @@ async function verify(socket, invalidImage) {
       socket.send(JSON.stringify({id, method, params}));
     });
   }
+  async function reload() {
+    await send('Page.enable');
+    let loaded = false;
+    const onPage = ({data}) => {
+      if (JSON.parse(data).method === 'Page.loadEventFired') loaded = true;
+    };
+    socket.addEventListener('message', onPage);
+    try {
+      await send('Page.reload');
+      await until('reloaded page ready', () => loaded);
+    } finally {
+      socket.removeEventListener('message', onPage);
+    }
+  }
   async function evaluate(expression) {
     const result = await send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true});
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
@@ -151,7 +165,7 @@ async function verify(socket, invalidImage) {
   await click('#theme');
   const theme = await evaluate('document.documentElement.dataset.theme');
   assert.ok(theme);
-  await send('Page.reload');
+  await reload();
   await wait('theme persists after reload', "!!document.querySelector('#main h1') && document.documentElement.dataset.theme === " + JSON.stringify(theme));
   console.log('Keyboard search, retry from empty results, focus restoration, and theme persistence passed');
 
@@ -274,7 +288,7 @@ async function verify(socket, invalidImage) {
   const dataQuery = "fetch('/admin/content').then(r=>r.json()).then(data=>data.posts.find(post=>post.title === " + JSON.stringify(title) + " && post.status === 'draft' && post.body.includes('/media/'))?.id)";
   const id = await wait('autosave persisted the draft image', dataQuery);
   await navigate('/admin#posts');
-  await send('Page.reload');
+  await reload();
   const edit = '[data-edit="' + id + '"]';
   await wait('saved draft in reloaded list', '!!' + find(edit));
   await click(edit);
@@ -385,7 +399,7 @@ async function verify(socket, invalidImage) {
   await click('#content-form .admin-save button[type=submit]');
   const noteId = await wait('note saved with image', "fetch('/admin/content').then(r=>r.json()).then(data=>data.notes.find(note=>note.title === " + JSON.stringify(noteTitle) + " && note.detail.includes('/media/'))?.id)");
   await navigate('/admin#notes');
-  await send('Page.reload');
+  await reload();
   const editNote = '[data-edit="' + noteId + '"]';
   await wait('saved note in reloaded list', '!!' + find(editNote));
   await click(editNote);
