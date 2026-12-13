@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`144f969` 已上线 [封面正文分析](.harness/tasks/cover-body.md)。DeepSeek 使用当前正文或长文摘录，点击生成前显示发送范围。
+
 `66aa3fc` 已上线 [归档配图](.harness/tasks/unique-covers.md)。线上 10 篇文章封面各不相同。
 
 `82ededf` 已上线 [归档封面](.harness/tasks/archive-covers.md)。归档缩略图与首页共用配图逻辑。
