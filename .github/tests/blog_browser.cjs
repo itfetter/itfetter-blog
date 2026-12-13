@@ -188,6 +188,19 @@ async function verify(socket, invalidImage) {
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");
   await hasWidth('admin settings');
+  await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
+  await evaluate("document.querySelector('#design-settings input').value='isolated-cover-test-key';document.querySelector('#design-settings').requestSubmit()");
+  await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '本次登录已配置' && !document.querySelector('#design-settings input').value");
+  await wait('secret isolated', `(async () => {
+    for (const path of ['/admin/content','/content.js']) {
+      const response = await fetch(path);
+      if (!response.ok || (await response.text()).includes('isolated-cover-test-key')) return false;
+    }
+    const request = action => fetch('/admin/cover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})}).then(r=>r.json());
+    const saved = await request('status');
+    if (!saved.configured || JSON.stringify(saved).includes('isolated-cover-test-key')) throw Error('key status');
+    return (await request('remove')).configured === false;
+  })()`);
   await evaluate(`(() => {
     const title = document.querySelector('.site-settings input[name=title]');
     title.value = 'A'.repeat(70);
@@ -229,6 +242,13 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
+  await click('[data-design]');
+  await click('[data-generate]');
+  await wait('missing key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
+  await hasWidth('cover designer');
+  await click('[data-use]');
+  await wait('local cover applied', "document.querySelector('[name=cover]').value.endsWith('.png') && document.querySelector('.post-thumbnail img')?.naturalWidth === 1320");
+  await click('[data-cover-remove]');
   await chooseFiles(invalidImage, '.post-cover');
   await wait('cover error', "document.querySelector('[data-cover-status]').dataset.state === 'error'");
   await chooseFiles(path.resolve('assets/first-release.jpg'), '.post-cover');

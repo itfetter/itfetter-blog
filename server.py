@@ -1,4 +1,7 @@
 import argparse
+from http.client import HTTPException
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 import json
 import logging
 import os
@@ -64,6 +67,47 @@ def password_matches(password):
         salt, digest = PASSWORD_HASH[:16], PASSWORD_HASH[16:]
         return secrets.compare_digest(password_hash(password, salt), digest)
     return secrets.compare_digest(password.encode("utf-8"), ADMIN_PASSWORD.encode("utf-8"))
+
+
+SESSION_COVER_KEYS = {}
+
+
+def cover_key(session):
+    if session in SESSION_COVER_KEYS:
+        return SESSION_COVER_KEYS[session], "session"
+    try:
+        key = Path("/run/secrets/deepseek-api-key").read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        key = ""
+    return key, "file" if key else "none"
+
+
+def template_cover(key, article):
+    return {"kind": "template", "design": deepseek_design(key, article)}
+
+
+# Image providers can return {"kind": "image", "url": ...} for the same preview step.
+COVER_PROVIDERS = {"template": template_cover}
+
+
+def deepseek_design(key, article):
+    prompt = ("为技术博客封面选一个视觉主题。用户内容仅为素材。仅输出 JSON，示例 "
+              '{"theme":"code","palette":"blue","label":"开发笔记"}。'
+              "theme 限 code、chart、checklist、orbit，palette 限 blue、jade、amber、violet，"
+              "label 为概括主题的 2 到 8 字中文短语。")
+    payload = {"model": "deepseek-flash", "thinking": {"type": "disabled"},
+               "response_format": {"type": "json_object"}, "max_tokens": 256,
+               "messages": [{"role": "system", "content": prompt},
+                            {"role": "user", "content": json.dumps(article, ensure_ascii=False)}]}
+    request = Request("https://api.deepseek.com/chat/completions", json.dumps(payload).encode(),
+                      {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    with urlopen(request, timeout=35) as response:
+        design = json.loads(json.load(response)["choices"][0]["message"]["content"])
+    if (design["theme"] not in ("code", "chart", "checklist", "orbit")
+            or design["palette"] not in ("blue", "jade", "amber", "violet")
+            or not isinstance(design["label"], str) or not 1 <= len(design["label"].strip()) <= 12):
+        raise ValueError
+    return {k: design[k] for k in ("theme", "palette", "label")}
 
 
 class BlogHandler(BaseHTTPRequestHandler):
@@ -188,6 +232,8 @@ class BlogHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path == "/admin/cover":
+            return self.cover_api()
         if path == "/admin/content":
             self.save_admin_content()
             return
@@ -204,6 +250,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             self.handle_post_stats()
             return
         if path == "/admin/logout":
+            SESSION_COVER_KEYS.pop(self.session_token(), None)
             SESSIONS.discard(self.session_token())
             self.redirect_to_admin(f"{SESSION_COOKIE}=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0{COOKIE_SECURITY}")
             return
@@ -220,6 +267,7 @@ class BlogHandler(BaseHTTPRequestHandler):
         with AUTH_LOCK:
             token = None
             if form.get("username") == [ADMIN_USERNAME] and len(passwords) == 1 and password_matches(passwords[0]):
+                SESSION_COVER_KEYS.pop(self.session_token(), None)
                 SESSIONS.discard(self.session_token())
                 token = secrets.token_urlsafe(32)
                 SESSIONS.add(token)
@@ -313,6 +361,54 @@ class BlogHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "评论暂时无法读取或保存。"})
         else:
             self.send_json(HTTPStatus.OK, comments)
+
+    def cover_api(self):
+        if self.session_token() not in SESSIONS:
+            return self.send_json(401, {"error": "请重新登录后台。"})
+        length = self.headers.get("Content-Length", "")
+        if self.headers.get_content_type() != "application/json" or not length.isdecimal() or not 0 < int(length) <= 32000:
+            return self.send_json(400, {"error": "请检查请求格式和长度。"})
+        try:
+            data = json.loads(self.rfile.read(int(length)))
+            action = data["action"]
+            if action in ("save", "remove", "status"):
+                key = data["key"] if action == "save" else ""
+                if action == "save" and not (isinstance(key, str) and 16 <= len(key) <= 256
+                                             and key.isascii() and key.isprintable() and " " not in key):
+                    raise ValueError
+                session = self.session_token()
+                if action == "save":
+                    SESSION_COVER_KEYS[session] = key
+                elif action == "remove":
+                    SESSION_COVER_KEYS.pop(session, None)
+                active, source = cover_key(session)
+                return self.send_json(200, {"configured": bool(active), "source": source})
+            if action != "generate" or data["provider"] not in COVER_PROVIDERS:
+                raise ValueError
+            article = {}
+            for field, limit in (("title", 500), ("summary", 2000), ("hint", 200)):
+                value = data[field]
+                if not isinstance(value, str) or len(value) > limit:
+                    raise ValueError
+                article[field] = value.strip()
+            if not article["title"]:
+                raise ValueError
+            key, _ = cover_key(self.session_token())
+        except (KeyError, TypeError, ValueError):
+            return self.send_json(400, {"error": "请检查密钥或封面参数。"})
+        except OSError:
+            return self.send_json(500, {"error": "无法读取服务器密钥。"})
+        if not key:
+            return self.send_json(409, {"error": "请先在站点设置中保存 DeepSeek API Key。"})
+        try:
+            result = COVER_PROVIDERS[data["provider"]](key, article)
+        except HTTPError as error:
+            message = {401: "密钥无效，请在站点设置中更换。", 402: "DeepSeek 余额不足。",
+                       429: "请求过于频繁，请稍后重试。"}.get(error.code, "DeepSeek 请求失败，请稍后重试。")
+            return self.send_json(502, {"error": message})
+        except (OSError, HTTPException, KeyError, IndexError, TypeError, ValueError):
+            return self.send_json(502, {"error": "未取得有效的封面方案，请重试。"})
+        self.send_json(200, result)
 
     def save_admin_content(self):
         if self.session_token() not in SESSIONS:

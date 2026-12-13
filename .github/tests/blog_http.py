@@ -40,6 +40,9 @@ def verify(base, server):
             assert response.code == expected, (path, expected, response.code, payload[:300])
             return payload
 
+    request("/admin/cover", {"action": "status"}, expected=401)
+    request("/admin/cover", {"action": "save", "key": "isolated-cover-test-key"}, expected=401)
+
     for _ in range(50):
         try:
             request("/")
@@ -93,7 +96,30 @@ def verify(base, server):
     request("/admin/content", client=admin, expected=401)
 
 
+def verify_cover_provider():
+    from io import BytesIO
+    from unittest.mock import patch
+    sys.path.insert(0, str(ROOT))
+    import server
+    article = {"title": "版本检查", "summary": "准备上线", "hint": "清单"}
+    design = {"theme": "checklist", "palette": "jade", "label": "发布"}
+    def response(value):
+        return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())
+    with patch.object(server, "urlopen", side_effect=[response(design), response({**design, "palette": "unknown"})]) as send:
+        render = server.COVER_PROVIDERS["template"]
+        assert render("test", article) == {"kind": "template", "design": design}
+        request = send.call_args.args[0]
+        assert json.loads(json.loads(request.data)["messages"][1]["content"]) == article
+        try:
+            render("test", article)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("unexpected palette accepted")
+
+
 if __name__ == "__main__":
+    verify_cover_provider()
     with tempfile.TemporaryDirectory(prefix="blog-ci-") as data:
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
