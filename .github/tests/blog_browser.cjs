@@ -97,6 +97,15 @@ async function verify(socket, invalidImage) {
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
       await evaluate("document.documentElement.dataset.theme = 'dark'");
       await hasWidth('night home');
+      await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
+      assert.equal(await evaluate(`(() => {
+        const base = {...blogContent.posts[0], title:'发布前清单', summary:'', cover:''};
+        const used = new Set();
+        const host = document.createElement('ul');
+        host.innerHTML = latestStory({...base,cover:'assets/ai-workflow.jpg'},used) +
+          latestStory(base,used) + latestStory(base,used) + latestStory({...base,title:'周末随笔'},used);
+        return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.getAttribute('src') || '-').join(',');
+      })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,-,-');
       await evaluate("delete document.documentElement.dataset.theme");
     }
   }
