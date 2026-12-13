@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`ffad0ff` 已上线 [首页无图文章排版修复](.harness/tasks/no-cover.md)。
+
 `3f5d3c9` 已上线 [文章封面模板](.harness/tasks/cover-templates.md)。支持手动调整插画、版式与配色。
 
 `37c9b1f` 已上线 [DeepSeek 密钥加密保存](.harness/tasks/key-storage.md)。生产重新登录后可继续使用，旧会话密钥需重新保存一次。
