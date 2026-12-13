@@ -367,6 +367,7 @@ async function verify(socket, invalidImage) {
   assert.match(coverBodies[0],/^开头.*中间.*结尾$/s);
   await hasWidth('cover designer');
   await click('.cover-design [data-close]');
+  await wait('previous designer removed', "!document.querySelector('.cover-design')");
   await evaluate("document.querySelector('#article-editor textarea').select()");
   await send('Input.insertText',{text:''});
   await click('#article-editor [data-mode=document]');
