@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`0baf3bd` 已上线 [首页备用配图](.harness/tasks/home-fallback.md)。无封面时按主题补图，列表保持对齐。
+
 `ffad0ff` 已上线 [首页无图文章排版修复](.harness/tasks/no-cover.md)。
 
 `3f5d3c9` 已上线 [文章封面模板](.harness/tasks/cover-templates.md)。支持手动调整插画、版式与配色。
