@@ -237,12 +237,13 @@
       controls.disabled = true;
       showStatus(status, action === 'status' ? '正在读取…' : '正在保存…','pending');
       try {
-        const {configured,source} = await coverApi(action === 'save' ? {action,key:key.value.trim()} : {action});
+        const {configured,source,persistent} = await coverApi(action === 'save' ? {action,key:key.value.trim()} : {action});
         key.value = '';
-        remove.hidden = source !== 'session';
-        form.querySelector('[data-key-state]').textContent = source === 'file' ? '服务器已配置' : configured ? '本次登录已配置' : '未配置';
+        remove.hidden = !['encrypted','session'].includes(source);
+        form.querySelector('[data-key-storage]').textContent = persistent ? '密钥在服务器加密保存，重新登录后仍可使用。' : '当前环境仅支持本次登录。';
+        form.querySelector('[data-key-state]').textContent = source === 'encrypted' ? '已加密保存' : source === 'file' ? '服务器已配置' : configured ? '本次登录已配置' : '未配置';
         form.querySelector('[type=submit]').textContent = configured ? '更新密钥' : '保存密钥';
-        showStatus(status, action === 'status' ? '' : action === 'save' ? '已保存，生成时验证密钥。' : '本次登录的密钥已移除。','success');
+        showStatus(status, action === 'status' ? '' : action === 'save' ? '已保存，生成时验证密钥。' : '已移除后台保存的密钥。','success');
       } catch (error) {
         showStatus(status,error.message,'error');
       } finally {
@@ -250,7 +251,7 @@
       }
     }
     form.onsubmit = event => { event.preventDefault(); update('save'); };
-    remove.onclick = () => { if (confirm('移除本次登录的密钥？已有封面会保留。')) update('remove'); };
+    remove.onclick = () => { if (confirm('移除后台保存的密钥？已有封面会保留。')) update('remove'); };
     update('status');
   }
 
@@ -938,7 +939,7 @@
       <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
       <form class="admin-card" id="design-settings">
         <h3>AI 封面设计 <small data-key-state></small></h3>
-        <p>DeepSeek 根据标题、摘要和补充要求选择图案和配色。这里填写的密钥仅本次登录有效，退出或服务重启后清除。</p>
+        <p>DeepSeek 根据标题、摘要和补充要求选择图案和配色。<span data-key-storage>正在读取保存方式…</span></p>
         <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
         <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
         <span role="status" class="admin-action-status"></span></div></fieldset>

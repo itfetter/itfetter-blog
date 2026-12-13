@@ -204,7 +204,7 @@ async function verify(socket, invalidImage) {
   await hasWidth('admin settings');
   await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
   await evaluate("document.querySelector('#design-settings input').value='isolated-cover-test-key';document.querySelector('#design-settings').requestSubmit()");
-  await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '本次登录已配置' && !document.querySelector('#design-settings input').value");
+  await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '已加密保存' && !document.querySelector('#design-settings input').value");
   await wait('secret isolated', `(async () => {
     for (const path of ['/admin/content','/content.js']) {
       const response = await fetch(path);
@@ -436,8 +436,10 @@ async function main() {
   const directory = await mkdtemp(path.join(tmpdir(), 'blog-browser-'));
   const invalidImage = path.join(directory, 'not-an-image.png');
   await writeFile(invalidImage, 'Invalid image used to check upload recovery.');
+  const master = path.join(directory, 'test-master');
+  await writeFile(master, require('node:crypto').randomBytes(32));
   const server = spawn(pythonBin, ['-B', 'server.py', '--port', '18391'], {
-    env: {...process.env, BLOG_DATA_DIR: directory, BLOG_PREVIEW_PASSWORD: password},
+    env: {...process.env, BLOG_DATA_DIR: directory, BLOG_COVER_MASTER_FILE: master, BLOG_PREVIEW_PASSWORD: password},
     stdio: 'inherit'
   });
   const chrome = spawn(chromeBin, [
