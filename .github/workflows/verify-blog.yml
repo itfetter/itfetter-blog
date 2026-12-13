@@ -23,7 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install cover encryption
-        run: python3 -m pip install --only-binary=:all: cryptography==51.0.1
+        run: |
+          python3 -m pip install --only-binary=:all: cryptography==51.0.1
       - name: Check JavaScript syntax
         run: |
           node --check admin.js
