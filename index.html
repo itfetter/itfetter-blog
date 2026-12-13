@@ -162,6 +162,112 @@
       </a></li>`;
     }
 
+    const seasons = {spring:'春',summer:'夏',autumn:'秋',winter:'冬'};
+    const periods = {day:'白天',night:'夜晚'};
+    const sceneKey = 'itfetter-lighthouse';
+    let sceneChoice = {};
+    try { sceneChoice = JSON.parse(localStorage.getItem(sceneKey)) || {}; } catch {}
+    let sceneTimer;
+
+    function lighthouseAt(now, choice) {
+      const month = now.getMonth();
+      const hour = now.getHours();
+      const season = Object.hasOwn(seasons,choice.season) ? choice.season :
+        ['winter','spring','summer','autumn'][Math.floor((month+1)%12/3)];
+      const period = Object.hasOwn(periods,choice.period) ? choice.period :
+        hour >= 6 && hour < 18 ? 'day' : 'night';
+      return {season,period};
+    }
+
+    function sceneMenu() {
+      function group(name,title,items) {
+        const buttons = Object.entries({auto:'自动',...items}).map(([value,text]) =>
+          `<button type="button" data-${name}="${value}">${text}</button>`).join('');
+        return `<div role="group" aria-label="${title}"><span>${title}</span>${buttons}</div>`;
+      }
+      return `<div class="scene-menu">
+        <button class="scene-toggle" aria-expanded="false" aria-controls="scene-panel">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="9" r="1.6"/><path d="M3 18l6-5 3 3 5-6 5 6"/></svg>
+          <span></span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+        </button>
+        <div id="scene-panel" hidden>
+          <div class="scene-head"><strong>灯塔风景</strong><button type="button" data-reset>恢复自动</button></div>
+          ${group('season','季节',seasons)}
+          ${group('period','昼夜',periods)}
+          <p>按设备时间切换，06:00 天亮，18:00 亮灯。</p>
+        </div>
+      </div>`;
+    }
+
+    function refreshLighthouse() {
+      clearTimeout(sceneTimer);
+      const hero = main.querySelector('.hero');
+      if (!hero) return;
+      const now = new Date();
+      const {season,period} = lighthouseAt(now,sceneChoice);
+      if (hero.dataset.season !== season) {
+        hero.dataset.season = season;
+        const image = new Image();
+        image.onerror = () => {
+          if (hero.dataset.season === season) hero.style.setProperty('--coast','url("./assets/coast.jpg")');
+        };
+        image.src = './assets/coast-'+season+'.jpg';
+        hero.style.setProperty('--coast','url("'+image.src+'")');
+      }
+      hero.dataset.period = period;
+      const toggle = hero.querySelector('.scene-toggle');
+      const label = seasons[season]+'季 · '+periods[period];
+      toggle.querySelector('span').textContent = label;
+      toggle.setAttribute('aria-label','切换灯塔风景，当前'+label);
+      for (const key of ['season','period']) {
+        hero.querySelectorAll('#scene-panel [data-'+key+']').forEach(button => {
+          button.setAttribute('aria-pressed',String(button.dataset[key] === (sceneChoice[key] || 'auto')));
+        });
+      }
+      const next = new Date(now);
+      next.setHours((Math.floor(now.getHours()/6)+1)*6,0,0,0);
+      sceneTimer = setTimeout(refreshLighthouse,next-now);
+    }
+
+    function closeScene(focus=false) {
+      const panel = main.querySelector('#scene-panel:not([hidden])');
+      if (!panel) return;
+      panel.hidden = true;
+      const toggle = main.querySelector('.scene-toggle');
+      toggle.setAttribute('aria-expanded','false');
+      if (focus) toggle.focus({preventScroll:true});
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('.scene-menu button');
+      if (!button) {
+        if (!event.target.closest('.scene-menu')) closeScene();
+        return;
+      }
+      if (button.matches('.scene-toggle')) {
+        const panel = main.querySelector('#scene-panel');
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) {
+          const space = innerHeight - button.getBoundingClientRect().bottom;
+          panel.classList.toggle('below',space >= panel.offsetHeight + 20);
+        }
+        button.setAttribute('aria-expanded',String(!panel.hidden));
+        return;
+      }
+      if (button.hasAttribute('data-reset')) sceneChoice = {};
+      else {
+        const key = button.dataset.season ? 'season' : 'period';
+        sceneChoice = {...sceneChoice,[key]:button.dataset[key]};
+      }
+      try { localStorage.setItem(sceneKey,JSON.stringify(sceneChoice)); } catch {}
+      refreshLighthouse();
+    });
+    document.addEventListener('keydown',event => { if (event.key === 'Escape') closeScene(true); });
+    document.addEventListener('focusin',event => { if (!event.target.closest('.scene-menu')) closeScene(); });
+    document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshLighthouse(); });
+    window.addEventListener('pageshow',refreshLighthouse);
+    window.addEventListener('resize',() => closeScene());
+
     function home() {
       const latest = posts.slice(0,6);
       const reserved = new Set(latest.filter(post => !post.cover).map(window.blogMarkdown.suggestedCover));
@@ -170,6 +276,7 @@
         <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p><h1 id="welcome">${escapeHtml(settings.title)}</h1>
         <p class="hero-description">${escapeHtml(settings.description)}</p>
         <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
+        ${sceneMenu()}
         </section>
         <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(post => latestStory(post,usedCovers,reserved)).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
         <aside class="home-aside" aria-label="主题和笔记">${settings.cardTitle ? `<article class="feature">${cover({cover:settings.cardImage,coverAlt:settings.cardImageAlt})}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}<section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${name}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
@@ -439,7 +546,10 @@
         else link.removeAttribute('aria-current');
       });
       document.title = `${post ? post.title : ({archive:'文章归档',notes:'开发笔记',projects:'项目与实验',about:'关于本站'})[page] || settings.title} · ${settings.author}`;
-      if (page === 'home') main.innerHTML = home();
+      if (page === 'home') {
+        main.innerHTML = home();
+        refreshLighthouse();
+      }
       else if (page === 'archive') main.innerHTML = archive(key);
       else if (post) {
         if (!stayOnArticle) {
