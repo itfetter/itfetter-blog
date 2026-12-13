@@ -113,18 +113,22 @@ async function verify(socket, invalidImage) {
       await hasWidth('night home');
       await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
       assert.equal(await evaluate(`(() => {
-        const base = {...blogContent.posts[0], title:'发布前清单', summary:'', cover:''};
-        const used = new Set();
+        const base = {...blogContent.posts[0], title:'发布前清单', summary:'', cover:'', topic:'ai'};
+        const used = new Set(["assets/ai-workflow.jpg"]);
         const host = document.createElement('ul');
         host.innerHTML = latestStory({...base,cover:'assets/ai-workflow.jpg'},used) +
           latestStory(base,used) + latestStory(base,used) + latestStory({...base,title:'周末随笔'},used);
         return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.getAttribute('src') || '-').join(',');
-      })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,-,-');
+      })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,assets/markdown-preview.jpg,assets/first-release.jpg');
+      await evaluate("document.querySelector('.story-art').replaceChildren()");
       for (const width of [1280,375]) {
         await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===375});
-        await wait('text spans missing cover at '+width, `(() => {
-          const text = document.querySelector('.story-copy:only-child');
-          return text && text.offsetWidth === text.parentElement.clientWidth;
+        await wait('fallback keeps article alignment at '+width, `(() => {
+          const fallback = document.querySelector('.story-art:empty');
+          const photo = document.querySelector('.story-art img')?.parentElement;
+          return fallback && photo && getComputedStyle(fallback).backgroundImage !== 'none' &&
+            fallback.offsetWidth > 0 && fallback.offsetWidth === photo.offsetWidth &&
+            fallback.nextElementSibling.offsetLeft === photo.nextElementSibling.offsetLeft;
         })()`);
       }
       await evaluate("delete document.documentElement.dataset.theme");

@@ -85,14 +85,12 @@ main:focus{outline:none}
 .home-grid{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:52px;padding-top:38px}
 .story{display:grid;grid-template-columns:clamp(150px,15vw,202px) minmax(0,1fr);align-items:center;gap:22px;padding:22px 0;overflow-wrap:anywhere}
 .story-art{position:relative;display:grid;place-items:center;aspect-ratio:1.65;background:var(--selected);color:var(--accent);border-radius:12px;overflow:hidden}
-.story-art{background-image:url("./assets/coast.jpg");background-size:220% 200%;background-position:36% top}
-.story-art[data-topic=ai]{background-position:66% bottom}
-.story-art[data-topic=note]{background-position:right top}
+.story-art:empty,.story-art:has(img[hidden]){background:center/cover no-repeat var(--story-fallback,url("./assets/markdown-preview.jpg"))}
+.story-art[data-topic=dev]{--story-fallback:url("./assets/local-metrics.jpg")}
+.story-art[data-topic=note]{--story-fallback:url("./assets/first-release.jpg")}
 
 .story-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .story-copy{display:grid;gap:8px}
-.story-art:has(img[hidden]){display:none}
-.story-copy:only-child,.story-art:has(img[hidden]) + .story-copy{grid-column:1/-1}
 .story strong{font-size:1.2rem;line-height:1.45}
 .story:is(:hover,:focus-visible) strong,.story-topic{color:var(--accent)}
 .story-summary{font-size:.93rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
