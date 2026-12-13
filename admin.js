@@ -225,18 +225,160 @@
     return `<div class="admin-save"><p class="admin-action-status" data-save-status role="status">${initial}</p><div class="admin-save-buttons">${buttons}</div></div>`;
   }
 
+  const coverApi = data => api(data, '/admin/cover');
+
+  function bindDesignSettings() {
+    const form = page.querySelector('#design-settings');
+    const key = form.elements.token;
+    const remove = form.querySelector('[data-key-remove]');
+    const status = form.querySelector('[role=status]');
+    async function update(action) {
+      const controls = form.querySelector('fieldset');
+      controls.disabled = true;
+      showStatus(status, action === 'status' ? '正在读取…' : '正在保存…','pending');
+      try {
+        const {configured,source} = await coverApi(action === 'save' ? {action,key:key.value.trim()} : {action});
+        key.value = '';
+        remove.hidden = source !== 'session';
+        form.querySelector('[data-key-state]').textContent = source === 'file' ? '服务器已配置' : configured ? '本次登录已配置' : '未配置';
+        form.querySelector('[type=submit]').textContent = configured ? '更新密钥' : '保存密钥';
+        showStatus(status, action === 'status' ? '' : action === 'save' ? '已保存，生成时验证密钥。' : '本次登录的密钥已移除。','success');
+      } catch (error) {
+        showStatus(status,error.message,'error');
+      } finally {
+        controls.disabled = false;
+      }
+    }
+    form.onsubmit = event => { event.preventDefault(); update('save'); };
+    remove.onclick = () => { if (confirm('移除本次登录的密钥？已有封面会保留。')) update('remove'); };
+    update('status');
+  }
+
+  function drawCover(canvas, title, {theme, palette, label}) {
+    const [paper,ink,accent] = {
+      blue:['#e0edff','#102f60','#3269da'], jade:['#d8f2e9','#123f3b','#138075'],
+      amber:['#fff0d6','#532e1b','#c06020'], violet:['#ede8ff','#302459','#7653cd']
+    }[palette];
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = paper;
+    ctx.fillRect(0,0,1320,800);
+    ctx.save();
+    ctx.translate(1020,400);
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(0,0,230,0,2*Math.PI);
+    ctx.fill();
+    ctx.rotate(-.12);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 16;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const motifs = {
+      code:'M-76 -62 L-142 0 -76 62 M76 -62 L142 0 76 62 M30 -115 L-30 115',
+      checklist:'M-112 -75 l18 18 37 -42 M-26 -76 H112 M-112 0 l18 18 37 -42 M-26 0 H112 M-112 75 l18 18 37 -42 M-26 75 H112',
+      chart:'M-124 75 L-44 -28 15 18 125 -93 M50 -93 H125 V-20 M-124 118 H125',
+      orbit:'M-148 0 a148 58 0 1 0 296 0 a148 58 0 1 0 -296 0'
+    };
+    const path = new Path2D(motifs[theme]);
+    ctx.stroke(path);
+    if (theme === 'orbit') for (let i=0;i<2;i++) { ctx.rotate(Math.PI/3); ctx.stroke(path); }
+    ctx.restore();
+    ctx.fillStyle = accent;
+    ctx.fillRect(80,114,56,8);
+    ctx.font = '600 36px sans-serif';
+    ctx.fillText(label,158,130,550);
+    ctx.fillStyle = ink;
+    const lines = [];
+    let line = '';
+    ctx.font = 'bold 78px sans-serif';
+    for (const ch of title) {
+      if (ctx.measureText(line + ch).width > 654) {
+        lines.push(line);
+        line = '';
+      }
+      line += ch;
+    }
+    lines.push(line);
+    const visible = lines.slice(0,4);
+    if (lines.length > 4) visible[3] = Array.from(visible[3]).slice(0,-1).join('') + '…';
+    visible.forEach((str,i) => ctx.fillText(str,80,426+(i-(visible.length-1)/2)*104,654));
+    ctx.font = '600 32px monospace';
+    ctx.fillText(data.settings.title,80,700,650);
+  }
+
+  function openDesigner(form, setCover) {
+    const title = form.elements.title.value.trim();
+    if (!title) {
+      showStatus(form.querySelector('[data-cover-status]'),'请先填写文章标题。','error');
+      form.elements.title.focus();
+      return;
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'cover-design';
+    dialog.setAttribute('aria-labelledby','design-title');
+    dialog.innerHTML = `<header><h3 id="design-title">设计文章封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
+      <canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
+      <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，青绿色调，突出检查清单"></label>
+      <p>AI 生成会将标题、摘要和补充要求发送给 DeepSeek，按 API 用量计费。密钥可在站点设置中配置。</p>
+      <div role="status" class="admin-action-status">当前为本地模板预览，未调用 AI。</div>
+      <footer><button class="secondary" data-generate>AI 生成</button><button class="primary" data-use>使用封面</button></footer>`;
+    document.body.append(dialog);
+    const canvas = dialog.querySelector('canvas');
+    const status = dialog.querySelector('[role=status]');
+    const generate = dialog.querySelector('[data-generate]');
+    const use = dialog.querySelector('[data-use]');
+    const close = dialog.querySelector('[data-close]');
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+    drawCover(canvas,title,{theme:'code',palette:'blue',label:'技术笔记'});
+    generate.onclick = async () => {
+      generate.disabled = use.disabled = true;
+      showStatus(status,'正在生成封面…','pending');
+      try {
+        const result = await coverApi({action:'generate',provider:'template',title,
+          summary:form.elements.summary.value,hint:dialog.querySelector('input').value.trim()});
+        if (!dialog.open) return;
+        drawCover(canvas,title,result.design);
+        generate.textContent = '重新生成';
+        showStatus(status,'已生成，点击「使用封面」替换当前封面。','success');
+      } catch (error) {
+        showStatus(status,error.message + ' 预览保持不变。','error');
+      } finally {
+        generate.disabled = use.disabled = false;
+      }
+    };
+    use.onclick = async () => {
+      close.disabled = generate.disabled = use.disabled = true;
+      showStatus(status,'正在保存封面…','pending');
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve));
+        const url = await uploadImage(blob);
+        setCover(url, title);
+        dialog.close();
+        showStatus(form.querySelector('[data-cover-status]'),'已使用新封面。','success');
+      } catch (error) {
+        showStatus(status,error.message,'error');
+      } finally {
+        close.disabled = generate.disabled = use.disabled = false;
+      }
+    };
+    dialog.showModal();
+  }
+
   function bindCoverUpload(form,field) {
     const trigger = form.querySelector('[data-cover-upload]');
     const picker = form.querySelector('[data-cover-file]');
     const result = form.querySelector('[data-cover-status]');
     const remove = form.querySelector('[data-cover-remove]');
-    function setCover(url) {
-      if (field.name === 'cover') form.elements.coverAlt.value = '';
+    function setCover(url, alt = '') {
+      if (field.name === 'cover') form.elements.coverAlt.value = alt;
       field.value = url;
       field.dispatchEvent(new Event('input',{bubbles:true}));
       trigger.textContent = field.name === 'cover' ? (url ? '更换封面' : '上传封面') : (url ? '更换图片' : '上传图片');
       remove.hidden = !url;
     }
+    const design = form.querySelector('[data-design]');
+    if (design) design.onclick = () => openDesigner(form,setCover);
     trigger.onclick = () => picker.click();
     remove.onclick = () => {
       setCover('');
@@ -248,6 +390,7 @@
       if (!file) return;
       picker.value = '';
       trigger.disabled = true;
+      if (design) design.disabled = true;
       remove.disabled = true;
       showStatus(result,'正在上传图片…','pending');
       try {
@@ -257,6 +400,7 @@
         showStatus(result,error.message,'error');
       } finally {
         trigger.disabled = false;
+        if (design) design.disabled = false;
         remove.disabled = false;
       }
     };
@@ -315,6 +459,7 @@
             </div>
             <div class="post-cover-actions">
               <button type="button" class="secondary" data-cover-upload>${item.cover ? '更换封面' : '上传封面'}</button>
+              <button type="button" class="secondary" data-design>AI 生成封面</button>
               <button type="button" class="admin-back" data-cover-remove>移除</button>
               <input type="file" accept="${imageFormats}" hidden data-cover-file>
             </div>
@@ -791,6 +936,13 @@
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
       </div></fieldset></section>
       <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
+      <form class="admin-card" id="design-settings">
+        <h3>AI 封面设计 <small data-key-state></small></h3>
+        <p>DeepSeek 根据标题、摘要和补充要求选择图案和配色。这里填写的密钥仅本次登录有效，退出或服务重启后清除。</p>
+        <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
+        <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
+        <span role="status" class="admin-action-status"></span></div></fieldset>
+      </form>
       <details class="admin-card password-settings">
         <summary>修改登录密码</summary>
         <form id="password-settings" method="post" action="/admin/password">
@@ -832,6 +984,7 @@
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });
     });
+    bindDesignSettings();
     const passwordForm = page.querySelector('#password-settings');
     passwordForm.addEventListener('submit', async event => {
       event.preventDefault();

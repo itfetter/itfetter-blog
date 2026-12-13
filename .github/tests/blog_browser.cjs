@@ -48,6 +48,20 @@ async function verify(socket, invalidImage) {
       socket.send(JSON.stringify({id, method, params}));
     });
   }
+  async function reload() {
+    await send('Page.enable');
+    let loaded = false;
+    const onPage = ({data}) => {
+      if (JSON.parse(data).method === 'Page.loadEventFired') loaded = true;
+    };
+    socket.addEventListener('message', onPage);
+    try {
+      await send('Page.reload');
+      await until('reloaded page ready', () => loaded);
+    } finally {
+      socket.removeEventListener('message', onPage);
+    }
+  }
   async function evaluate(expression) {
     const result = await send('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true});
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
@@ -151,7 +165,7 @@ async function verify(socket, invalidImage) {
   await click('#theme');
   const theme = await evaluate('document.documentElement.dataset.theme');
   assert.ok(theme);
-  await send('Page.reload');
+  await reload();
   await wait('theme persists after reload', "!!document.querySelector('#main h1') && document.documentElement.dataset.theme === " + JSON.stringify(theme));
   console.log('Keyboard search, retry from empty results, focus restoration, and theme persistence passed');
 
@@ -188,6 +202,19 @@ async function verify(socket, invalidImage) {
   await click('[data-view=settings]');
   await wait('settings loaded', "!!document.querySelector('#export-site')");
   await hasWidth('admin settings');
+  await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
+  await evaluate("document.querySelector('#design-settings input').value='isolated-cover-test-key';document.querySelector('#design-settings').requestSubmit()");
+  await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '本次登录已配置' && !document.querySelector('#design-settings input').value");
+  await wait('secret isolated', `(async () => {
+    for (const path of ['/admin/content','/content.js']) {
+      const response = await fetch(path);
+      if (!response.ok || (await response.text()).includes('isolated-cover-test-key')) return false;
+    }
+    const request = action => fetch('/admin/cover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})}).then(r=>r.json());
+    const saved = await request('status');
+    if (!saved.configured || JSON.stringify(saved).includes('isolated-cover-test-key')) throw Error('key status');
+    return (await request('remove')).configured === false;
+  })()`);
   await evaluate(`(() => {
     const title = document.querySelector('.site-settings input[name=title]');
     title.value = 'A'.repeat(70);
@@ -229,6 +256,13 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
+  await click('[data-design]');
+  await click('[data-generate]');
+  await wait('missing key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
+  await hasWidth('cover designer');
+  await click('[data-use]');
+  await wait('local cover applied', "document.querySelector('[name=cover]').value.endsWith('.png') && document.querySelector('.post-thumbnail img')?.naturalWidth === 1320");
+  await click('[data-cover-remove]');
   await chooseFiles(invalidImage, '.post-cover');
   await wait('cover error', "document.querySelector('[data-cover-status]').dataset.state === 'error'");
   await chooseFiles(path.resolve('assets/first-release.jpg'), '.post-cover');
@@ -254,7 +288,7 @@ async function verify(socket, invalidImage) {
   const dataQuery = "fetch('/admin/content').then(r=>r.json()).then(data=>data.posts.find(post=>post.title === " + JSON.stringify(title) + " && post.status === 'draft' && post.body.includes('/media/'))?.id)";
   const id = await wait('autosave persisted the draft image', dataQuery);
   await navigate('/admin#posts');
-  await send('Page.reload');
+  await reload();
   const edit = '[data-edit="' + id + '"]';
   await wait('saved draft in reloaded list', '!!' + find(edit));
   await click(edit);
@@ -365,7 +399,7 @@ async function verify(socket, invalidImage) {
   await click('#content-form .admin-save button[type=submit]');
   const noteId = await wait('note saved with image', "fetch('/admin/content').then(r=>r.json()).then(data=>data.notes.find(note=>note.title === " + JSON.stringify(noteTitle) + " && note.detail.includes('/media/'))?.id)");
   await navigate('/admin#notes');
-  await send('Page.reload');
+  await reload();
   const editNote = '[data-edit="' + noteId + '"]';
   await wait('saved note in reloaded list', '!!' + find(editNote));
   await click(editNote);
