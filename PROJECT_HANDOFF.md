@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`37c9b1f` 已上线 [DeepSeek 密钥加密保存](.harness/tasks/key-storage.md)。生产重新登录后可继续使用，旧会话密钥需重新保存一次。
+
 `9f11f34` 已上线 [AI 封面设计](.harness/tasks/ai-cover.md)。站点设置可填写本次登录的 DeepSeek 密钥，文章编辑器可预览并应用模板封面。真实付费请求未验证。
 
 `2d19d79` 已上线 [文章封面上传](.harness/tasks/post-cover.md)。文章标题下可上传、更换、移除封面并编辑替代文字，未指定时展示首页自动配图候选。
