@@ -348,7 +348,7 @@ async function verify(socket, invalidImage) {
     const dialog = document.querySelector('.cover-design');
     const canvas = dialog.querySelector('canvas');
     const picks = dialog.querySelectorAll('select');
-    if (Array.from(picks, s=>s.options.length).join() !== '8,3,6') return false;
+    if (Array.from(picks, s=>s.options.length).join() !== '8,7,6') return false;
     const ctx = canvas.getContext('2d');
     const signatures = new Set();
     for (const select of picks) {
@@ -358,7 +358,15 @@ async function verify(socket, invalidImage) {
       signatures.add(canvas.toDataURL());
       if (current === select.value || !ctx.getImageData(1,1,1,1).data[3]) return false;
     }
-    return signatures.size === 3;
+    if (signatures.size !== 3) return false;
+    const layouts = dialog.querySelector('[name=layout]');
+    signatures.clear();
+    for (const option of layouts.options) {
+      layouts.value = option.value;
+      layouts.dispatchEvent(new Event('change'));
+      signatures.add(canvas.toDataURL());
+    }
+    return signatures.size === layouts.length;
   })()`);
   await click('[data-generate]');
   await wait('missing key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
