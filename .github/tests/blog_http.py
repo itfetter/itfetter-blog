@@ -127,6 +127,10 @@ def verify_cover_provider():
     design = {"theme": "server", "palette": "slate", "layout": "night", "label": "发布"}
     def response(value):
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())
+    for layout in ("folio", "signal", "plan", "vista"):
+        with patch.object(server, "urlopen", return_value=response({**design, "layout":layout})) as provider:
+            assert server.deepseek_design("test", article)["layout"] == layout
+            assert layout in json.loads(provider.call_args.args[0].data)["messages"][0]["content"]
     with patch.object(server, "urlopen", side_effect=[response(design), response({**design, "palette": "unknown"})]) as send:
         render = server.COVER_PROVIDERS["template"]
         assert render("test", article) == {"kind": "template", "design": design}
