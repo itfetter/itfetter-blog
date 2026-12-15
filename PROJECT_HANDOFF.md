@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`f6360d2` 已上线 [封面构图](.harness/tasks/cover-layouts.md)。DeepSeek 和手动预览均可选七种版式。
+
 `144f969` 已上线 [封面正文分析](.harness/tasks/cover-body.md)。DeepSeek 使用当前正文或长文摘录，点击生成前显示发送范围。
 
 `66aa3fc` 已上线 [归档配图](.harness/tasks/unique-covers.md)。线上 10 篇文章封面各不相同。
