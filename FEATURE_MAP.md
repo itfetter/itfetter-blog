@@ -12,7 +12,7 @@
 | 归档和筛选 | `archive()`、`row()`、`listImages`、`assets/thumbs/`、`server.py` 的 `serve_image()` | 年份分组、筛选焦点、滚动到封面后才请求缩略图、上传原图及缩略图随发布状态控制访问 |
 | 文章阅读 | `article()`、`.article-page`、`#article-return`、`updateProgress()`、`[data-copy]` | 正文与固定返回对齐、桌面固定目录与当前章节、窄屏折叠目录、阅读进度、代码复制和表格横滚 |
 | 搜索弹层 | `#search`、`search()`、`openSearch()`、`openResult()`、`#query` 键盘处理 | `/` 或 `Ctrl/Cmd+K`、正文关键词、无结果恢复、方向键、Enter 与 Esc |
-| 笔记和项目 | `notesPage()`、`projectsPage()`、`projectCards()`、`admin.js` 的 `openEditor()`、`content_store.py` 的 `update_content()` | 笔记分类和正文展开、项目详情、按顺序关联多篇文章、公开目录只显示已发布文章 |
+| 笔记和项目 | `notesPage()`、`projectsPage()`、`projectCards()`、`styles.css` 的 `.wrap` 与 `.reading`、`admin.js` 的 `openEditor()`、`content_store.py` 的 `update_content()` | 笔记横幅和列表与项目及归档同宽，展开正文沿用阅读宽度，分类筛选、项目详情和已发布文章的关联顺序 |
 | 后台登录 | `server.py` 的 `GET /admin`、`POST /admin/login`、`POST /admin/logout` | 未登录、错误密码、有效会话、退出、直接请求模板 |
 | 修改后台密码 | 站点设置的「修改登录密码」、`POST /admin/password`、数据目录下的 `admin-password.hash` | 校验当前密码和确认值、新密码至少 6 位、旧会话失效、重启后新密码可用 |
 | 后台栏目 | `admin.js` 初始化的 `requestedView` 和 `switchView()` | 栏目切换更新地址，刷新与直达恢复栏目，无效片段回到总览 |

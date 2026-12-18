@@ -147,6 +147,19 @@ async function verify(socket, invalidImage) {
       await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
       await wait('broken archive thumbnail fallback', "!!document.querySelector('.row img[hidden]') && getComputedStyle(document.querySelector('.row .story-art')).backgroundImage !== 'none'");
     }
+    if (route === 'notes') {
+      await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+      await wait('notes use the shared desktop page width', `(() => {
+        const header = document.querySelector('.section-scene');
+        const list = document.querySelector('.note-list');
+        const filter = document.querySelector('.filter-bar');
+        return header.offsetWidth === 1080 && list.offsetWidth === header.offsetWidth && filter.offsetWidth === header.offsetWidth;
+      })()`);
+      await click('.note-entry summary');
+      await wait('expanded note uses reading width', "document.querySelector('.note-entry details[open] .note-detail')?.offsetWidth === 720");
+      await send('Emulation.setDeviceMetricsOverride',{width:375,height:800,deviceScaleFactor:1,mobile:true});
+      await hasWidth('expanded note on mobile');
+    }
     if (route === 'home') {
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
       assert.equal(await evaluate(`[
