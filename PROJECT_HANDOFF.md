@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`1e9acd3` 已上线 [首页最近文章缩略图](.harness/tasks/home-thumbnails.md)。最近文章和归档共用视口延迟加载，文章正文使用原图。
+
 `b7c5a49` 已上线 [归档缩略图与延迟加载](.harness/tasks/archive-thumbnails.md)。归档在封面进入视口时请求小图，上传缩略图沿用发布权限。镜像摘要、CI 和公网复测记录见任务卡。
 
 `f6360d2` 已上线 [封面构图](.harness/tasks/cover-layouts.md)。DeepSeek 和手动预览均可选七种版式。
