@@ -71,9 +71,6 @@
     const cover = item => item.id === 'project-markdown-preview' && item.sample ?
       coverImage({cover:'assets/markdown-preview.jpg',coverAlt:'显示文档和预览分栏的电脑与纸质笔记本'}) : coverImage(item);
     const row = (post, art) => `<li><a class="row" href="${postLink(post)}"><time datetime="${post.date}">${post.date.slice(5).replace("-", ".")}</time>${art}<div class="row-content"><strong>${escapeHtml(post.title)}</strong><small>${escapeHtml(post.summary)}</small></div><span class="row-meta"><span class="tag">${topics[post.topic]}</span><span class="article-counts">${engagementLabel(post)} <span aria-hidden="true">·</span> ${commentLabel(post)}</span></span></a></li>`;
-    document.addEventListener('error', event => {
-      if (event.target instanceof HTMLImageElement && event.target.matches('.story-art img,.feature img')) event.target.hidden = true;
-    }, true);
     const progress = document.querySelector('#progress');
     let currentPage = '';
     let currentPost = '';
@@ -135,13 +132,13 @@
       return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
     }
 
-    function storyArt(post, usedCovers, reserved, thumbnail) {
-      let image = coverImage(post,false,thumbnail);
+    function storyArt(post, usedCovers, reserved) {
+      let image = coverImage(post,false,true);
       if (!image) {
         const match = window.blogMarkdown.suggestedCover(post);
         if (match && !usedCovers.has(match)) {
           usedCovers.add(match);
-          image = coverImage({cover:match},false,thumbnail);
+          image = coverImage({cover:match},false,true);
         }
       }
       if (!image) {
@@ -153,10 +150,14 @@
         const spare = (choices[post.topic] || []).map(name => 'assets/' + name + '.jpg').find(src => !usedCovers.has(src) && !reserved.has(src));
         if (spare) {
           usedCovers.add(spare);
-          image = coverImage({cover:spare},false,thumbnail);
+          image = coverImage({cover:spare},false,true);
         }
       }
-      return `<span class="story-art" data-topic="${escapeHtml(post.topic)}" aria-hidden="true">${image || ''}</span>`;
+      if (!image) {
+        const fallback = {dev:'local-metrics',note:'first-release'}[post.topic] || 'markdown-preview';
+        image = coverImage({cover:`assets/${fallback}.jpg`},false,true);
+      }
+      return `<span class="story-art" data-topic="${escapeHtml(post.topic)}" aria-hidden="true">${image}</span>`;
     }
 
     function latestStory(post, art) {
@@ -182,11 +183,11 @@
     document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshLighthouse(); });
     window.addEventListener('pageshow',refreshLighthouse);
 
-    function listCovers(items, thumbnail = false) {
+    function listCovers(items) {
       const latest = items.slice(0,6);
       const reserved = new Set(latest.filter(post => !post.cover).map(window.blogMarkdown.suggestedCover));
       const used = new Set([settings.cardImage, ...latest.map(post => post.cover)]);
-      return new Map(items.map(post => [post,storyArt(post,used,reserved,thumbnail)]));
+      return new Map(items.map(post => [post,storyArt(post,used,reserved)]));
     }
 
     function home() {
@@ -203,17 +204,17 @@
         <section class="section projects-section wrap"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
     }
 
-    const archiveImages = new IntersectionObserver(entries => {
+    const listImages = new IntersectionObserver(entries => {
       for (const {target, isIntersecting} of entries) {
         if (!isIntersecting) continue;
         target.src = target.dataset.thumbnail;
         delete target.dataset.thumbnail;
-        archiveImages.unobserve(target);
+        listImages.unobserve(target);
       }
     });
 
     function archive(topic) {
-      const covers = listCovers(posts,true);
+      const covers = listCovers(posts);
       const selected = Object.hasOwn(topics, topic) ? topic : '';
       const visible = posts.filter(post => !selected || post.topic === selected);
       const years = [...new Set(visible.map(post => post.date.slice(0,4)))];
@@ -475,14 +476,11 @@
         else link.removeAttribute('aria-current');
       });
       document.title = `${post ? post.title : ({archive:'文章归档',notes:'开发笔记',projects:'项目与实验',about:'关于本站'})[page] || settings.title} · ${settings.author}`;
-      archiveImages.disconnect();
+      listImages.disconnect();
       if (page === 'home') {
         main.innerHTML = home();
       }
-      else if (page === 'archive') {
-        main.innerHTML = archive(key);
-        main.querySelectorAll('[data-thumbnail]').forEach(image => archiveImages.observe(image));
-      }
+      else if (page === 'archive') main.innerHTML = archive(key);
       else if (post) {
         if (!stayOnArticle) {
           if (series) {
@@ -497,6 +495,7 @@
       else if (page === 'projects') main.innerHTML = projectsPage(key);
       else if (page === 'about') main.innerHTML = about();
       else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';
+      main.querySelectorAll('[data-thumbnail]').forEach(image => listImages.observe(image));
       refreshLighthouse();
       const heading = post && section ? document.getElementById(`section-${section}`) : main.querySelector('#selected-note');
       if (returning) {
