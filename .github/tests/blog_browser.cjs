@@ -330,8 +330,14 @@ async function verify(socket, invalidImage) {
     await click('#new-item');
     await wait(section + ' editor', "!!document.querySelector('#content-form [name=title]')");
     await hasWidth(section + ' editor');
-    if (section === 'posts') {
+    if (section !== 'projects') {
       await evaluate("document.querySelector('.publication-settings').open = true");
+      await click('[data-calendar-toggle]');
+      await wait(section + ' schedule opens', "!document.querySelector('#schedule-calendar').hidden");
+      await click('#schedule-help');
+      await wait(section + ' outside click closes schedule', "document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-calendar-toggle]').getAttribute('aria-expanded') === 'false'");
+    }
+    if (section === 'posts') {
       const appearance = await evaluate("getComputedStyle(document.querySelector('[name=topic]')).appearance");
       assert.equal(appearance, 'none', 'admin select must suppress native caret');
       await click('[data-calendar-toggle]');
@@ -342,6 +348,10 @@ async function verify(socket, invalidImage) {
       await wait('date keeps time columns open', "!document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-schedule-hour]').getBoundingClientRect().left > document.querySelector('[data-day]').getBoundingClientRect().left");
       await click('[data-schedule-hour] input[value="00"]');
       await click('[data-schedule-minute] input[value="05"]');
+      await click('#schedule-help');
+      await wait('outside click retains selected time', "document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-calendar-toggle]').textContent.endsWith('00:05')");
+      await click('[data-calendar-toggle]');
+      await wait('time retained when reopened', "!document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-schedule-minute] :checked').value === '05'");
       await click('[data-calendar-done]');
       await wait('combined time', "document.querySelector('#schedule-calendar').hidden && document.querySelector('[data-calendar-toggle]').textContent.endsWith('00:05')");
       await click('[data-calendar-toggle]');

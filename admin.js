@@ -418,9 +418,9 @@
           <div class="schedule-days" aria-hidden="true">${[...'一二三四五六日'].map(day => `<span>${day}</span>`).join('')}</div>
           <div class="schedule-days" data-calendar-days role="group" aria-label="选择日期"></div>
           </div>
-          <div class="time-column" role="group" aria-label="小时"><span>时</span><div data-schedule-hour></div></div>
-          <div class="time-column" role="group" aria-label="分钟"><span>分</span><div data-schedule-minute></div></div>
-          <div class="schedule-footer"><span data-schedule-value aria-live="polite"></span><button type="button" class="secondary" data-calendar-done>完成</button></div>
+          <div class="time-column" role="group" aria-label="小时"><span>小时</span><div data-schedule-hour></div></div>
+          <div class="time-column" role="group" aria-label="分钟"><span>分钟</span><div data-schedule-minute></div></div>
+          <div class="schedule-footer"><span data-schedule-value aria-live="polite"></span><button type="button" class="primary" data-calendar-done>完成</button></div>
         </div>
       </fieldset>
       <p id="schedule-help">最早可安排在一小时后。服务器离线时，恢复运行后补发。</p>
@@ -795,7 +795,7 @@
         const option = column.querySelector(':checked') || column.querySelector('input:enabled');
         if (option) column.scrollTop = option.parentElement.offsetTop - column.clientHeight / 2 + option.parentElement.offsetHeight / 2;
       }
-      function showCalendar(open) {
+      function showCalendar(open, restoreFocus = true) {
         calendar.hidden = !open;
         dateButton.setAttribute('aria-expanded',String(open));
         if (open) {
@@ -804,20 +804,26 @@
           alignTime(minute);
           calendar.scrollIntoView({block:'nearest'});
         }
-        else dateButton.focus();
+        else if (restoreFocus) dateButton.focus();
       }
+      document.addEventListener('click',event => {
+        if (!calendar.hidden && !calendar.contains(event.target) && !dateButton.contains(event.target)) {
+          showCalendar(false,false);
+        }
+      },{capture:true,signal:editorEvents.signal});
       function renderCalendar() {
         const year = month.getUTCFullYear();
         const index = month.getUTCMonth();
         const first = month.toISOString().slice(0,10);
         const minimum = earliest().slice(0,10);
+        const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0,10);
         previous.disabled = first.slice(0,7) <= minimum.slice(0,7);
         monthTitle.textContent = `${year}年${index + 1}月`;
         const offset = (month.getUTCDay() + 6) % 7;
         const count = new Date(Date.UTC(year,index + 1,0)).getUTCDate();
         days.innerHTML = '<span></span>'.repeat(offset) + Array.from({length:count},(_,i) => {
           const date = first.slice(0,8) + pad(i + 1);
-          return `<button type="button" data-day="${date}" aria-label="${date}" aria-pressed="${date === selectedDate}"${date < minimum ? ' disabled' : ''}>${i + 1}</button>`;
+          return `<button type="button" data-day="${date}" aria-label="${date}" aria-pressed="${date === selectedDate}"${date === today ? ' aria-current="date"' : ''}${date < minimum ? ' disabled' : ''}>${i + 1}</button>`;
         }).join('');
       }
       function setError(message) {
