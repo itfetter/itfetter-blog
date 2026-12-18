@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`c8598a8` 已上线 [对齐笔记页面宽度](.harness/tasks/notes-page-width.md)。笔记横幅、筛选和列表和归档及项目同宽，展开正文沿用阅读宽度。
+
 `dcaa0bc` 已上线 [正文图片预览与原图](.harness/tasks/article-image-preview.md)。正文上传图优先使用清晰预览，点击打开原图。
 
 `1e9acd3` 已上线 [首页最近文章缩略图](.harness/tasks/home-thumbnails.md)。最近文章和归档共用视口延迟加载，文章正文使用原图。
