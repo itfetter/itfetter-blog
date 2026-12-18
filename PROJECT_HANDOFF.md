@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`cbfcc22` 已上线 [优化日期时间选择器](.harness/tasks/schedule-picker-polish.md)。文章和笔记点框外可关闭并保留选择，定时发布通过原提交按钮执行。
+
 `c8598a8` 已上线 [对齐笔记页面宽度](.harness/tasks/notes-page-width.md)。笔记横幅、筛选和列表和归档及项目同宽，展开正文沿用阅读宽度。
 
 `dcaa0bc` 已上线 [正文图片预览与原图](.harness/tasks/article-image-preview.md)。正文上传图优先使用清晰预览，点击打开原图。
