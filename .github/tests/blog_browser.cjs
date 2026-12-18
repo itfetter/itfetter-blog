@@ -143,7 +143,7 @@ async function verify(socket, invalidImage) {
         return art.width > 0 && art.right < row.querySelector('.row-content').getBoundingClientRect().left;
       })`), true);
       await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
-      await wait('archive falls back to original cover', "document.querySelector('.row img').naturalWidth > 320");
+      await wait('archive falls back to original cover', "document.querySelector('.row img:not([hidden])')?.naturalWidth > 320");
       await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
       await wait('broken archive thumbnail fallback', "!!document.querySelector('.row img[hidden]') && getComputedStyle(document.querySelector('.row .story-art')).backgroundImage !== 'none'");
     }
@@ -162,15 +162,19 @@ async function verify(socket, invalidImage) {
       assert.equal(await evaluate("document.querySelector('.hero').dataset.season"),await evaluate("lighthouseAt(new Date(),{}).season"));
       await evaluate("document.documentElement.dataset.theme = 'dark'");
       await hasWidth('night home');
-      await wait('checklist cover loaded', "document.querySelector('.story img[src$=\"release-checklist.jpg\"]')?.naturalWidth > 0");
+      assert.equal(await evaluate("[...document.querySelectorAll('.story img')].at(-1).hasAttribute('data-thumbnail')"), true);
+      await evaluate("document.querySelector('.story[href=\"#post/local-preview-release-checklist\"]').scrollIntoView({block:'center',behavior:'instant'})");
+      await wait('checklist thumbnail loaded', "document.querySelector('.story img[src=\"assets/thumbs/release-checklist.jpg\"]')?.naturalWidth === 320");
+      await evaluate("[...document.querySelectorAll('.story img')].at(-1).scrollIntoView({block:'center',behavior:'instant'})");
+      await wait('last home thumbnail loads on scroll', "[...document.querySelectorAll('.story img')].at(-1).naturalWidth === 320");
       assert.equal(await evaluate(`(() => {
         const base = {...blogContent.posts[0], title:'发布前清单', summary:'', cover:'', topic:'ai'};
         const host = document.createElement('ul');
         const samples = [{...base,cover:'assets/ai-workflow.jpg'},base,{...base},{...base,title:'周末随笔'}];
         const covers = listCovers(samples);
         host.innerHTML = samples.map(post => latestStory(post,covers.get(post))).join('');
-        return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.getAttribute('src') || '-').join(',');
-      })()`), 'assets/ai-workflow.jpg,assets/release-checklist.jpg,assets/markdown-preview.jpg,assets/first-release.jpg');
+        return Array.from(host.querySelectorAll('li'),li => li.querySelector('img')?.dataset.thumbnail || '-').join(',');
+      })()`), 'assets/thumbs/ai-workflow.jpg,assets/thumbs/release-checklist.jpg,assets/thumbs/markdown-preview.jpg,assets/thumbs/first-release.jpg');
       await evaluate("document.querySelector('.story-art').replaceChildren()");
       for (const width of [1280,375]) {
         await send('Emulation.setDeviceMetricsOverride',{width,height:800,deviceScaleFactor:1,mobile:width===375});
