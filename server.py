@@ -7,9 +7,11 @@ import logging
 import os
 import secrets
 import sqlite3
+from functools import lru_cache
 from hashlib import pbkdf2_hmac
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
+from io import BytesIO
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Lock, Thread
@@ -54,6 +56,11 @@ STATIC_FILES = {
     "/assets/local-metrics.jpg": ("assets/local-metrics.jpg", "image/jpeg"),
     "/assets/itfetter-icon.svg": ("assets/itfetter-icon.svg", "image/svg+xml"),
 }
+STATIC_FILES.update({
+    f"/assets/thumbs/{thumb.name}": (f"assets/thumbs/{thumb.name}", "image/jpeg")
+    for thumb in (ROOT / "assets" / "thumbs").glob("*.jpg")
+    if f"/assets/{thumb.name}" in STATIC_FILES
+})
 SESSION_COOKIE = "itfetter_session"
 VISITOR_COOKIE = "itfetter_reader"
 SESSIONS = set()
@@ -62,6 +69,24 @@ UPLOAD_DIR = DATA.parent / "uploads"
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 PASSWORD_HASH_FILE = DATA.with_name("admin-password.hash")
+
+
+@lru_cache(maxsize=128)
+def cover_thumbnail(name):
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return None
+
+    try:
+        with Image.open(UPLOAD_DIR / name) as original:
+            image = ImageOps.exif_transpose(original)
+            image.thumbnail((320, 320))
+            output = BytesIO()
+            image.save(output, "WEBP", quality=80)
+            return output.getvalue()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
 # These are the requested defaults for the loopback-only preview.
 ADMIN_USERNAME = os.environ.get("BLOG_ADMIN_USERNAME", "admin")
 PREVIEW_PASSWORD = os.environ.get("BLOG_PREVIEW_PASSWORD")
@@ -257,7 +282,8 @@ class BlogHandler(BaseHTTPRequestHandler):
         self.send_content(status, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", private=True, cookie=cookie)
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        url = urlsplit(self.path)
+        path = url.path
         if path in STATIC_FILES:
             filename, content_type = STATIC_FILES[path]
             self.send_content(HTTPStatus.OK, (ROOT / filename).read_bytes(), content_type)
@@ -266,7 +292,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                 content = public_script(read_content(db, public=True))
             self.send_content(HTTPStatus.OK, content.encode("utf-8"), "text/javascript; charset=utf-8", private=True)
         elif path.startswith(("/media/", "/admin/media/")):
-            self.serve_image(path)
+            self.serve_image(path, thumbnail=url.query == "size=thumbnail")
         elif path == "/api/comments":
             self.handle_comments()
         elif path in ("/admin/content", "/admin/editor.js", "/admin/cover.js"):
@@ -509,7 +535,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             return
         self.send_json(HTTPStatus.CREATED, {"url": f"/media/{name}"})
 
-    def serve_image(self, path):
+    def serve_image(self, path, *, thumbnail=False):
         private = path.startswith("/admin/")
         match = MEDIA_URL.fullmatch(path.removeprefix("/admin"))
         if not match or (private and self.session_token() not in SESSIONS):
@@ -522,6 +548,11 @@ class BlogHandler(BaseHTTPRequestHandler):
             if not published:
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
+            if thumbnail:
+                reduced = cover_thumbnail(name)
+                if reduced is not None:
+                    self.send_content(HTTPStatus.OK, reduced, "image/webp", private=True)
+                    return
         try:
             content = (UPLOAD_DIR / name).read_bytes()
         except FileNotFoundError:

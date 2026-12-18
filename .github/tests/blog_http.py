@@ -14,6 +14,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from io import BytesIO
+
+from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,8 +71,18 @@ def verify(base, server):
     image = upload["url"]
     assert request("/admin" + image, client=admin) == PNG
     request(image, expected=404)
+    request(image + "?size=thumbnail", expected=404)
+    with Image.open(BytesIO(request("/assets/thumbs/release-checklist.jpg"))) as bundled:
+        assert bundled.width == 320
 
-    item = {"title": "CI example post", "topic": next(iter(contents["topics"])), "status": "draft", "summary": ""}
+    photo = BytesIO()
+    Image.new("RGB", (900, 600), "steelblue").save(photo, "PNG")
+    cover_upload = json.loads(request("/admin/media", photo.getvalue(), client=admin, content_type="image/png", expected=201))
+    cover_path = cover_upload["url"]
+    thumbnail_path = cover_path + "?size=thumbnail"
+    request(thumbnail_path, expected=404)
+
+    item = {"title": "CI example post", "topic": next(iter(contents["topics"])), "status": "draft", "summary": "", "cover": cover_path}
     change = {"collection": "posts", "id": "", "item": item}
     request("/admin/content", {**change, "item": {**item, "status": "published", "body": ""}}, client=admin, expected=400)
     item["body"] = "![Sample](" + image + ")"
@@ -92,9 +105,13 @@ def verify(base, server):
     request("/admin/content", change, client=admin)
     assert item["title"].encode() in request("/content.js")
     assert request(image) == PNG
+    assert request(cover_path) == photo.getvalue()
+    with Image.open(BytesIO(request(thumbnail_path))) as thumbnail:
+        assert thumbnail.format == "WEBP" and thumbnail.size == (320, 213)
     request("/admin/content", {"collection": "posts", "id": entry["id"], "action": "withdraw"}, client=admin)
     assert item["title"].encode() not in request("/content.js")
     request(image, expected=404)
+    request(thumbnail_path, expected=404)
     def cover(action, **fields):
         return json.loads(request("/admin/cover", {"action": action, **fields}, client=admin))
 

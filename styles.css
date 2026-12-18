@@ -980,7 +980,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .section-scene p{font-size:.9rem}
 }
 
-.row .story-art{border-radius:8px}
+.row .story-art{border-radius:8px;--story-fallback:url("./assets/thumbs/markdown-preview.jpg")}
+.row .story-art[data-topic=dev]{--story-fallback:url("./assets/thumbs/local-metrics.jpg")}
+.row .story-art[data-topic=note]{--story-fallback:url("./assets/thumbs/first-release.jpg")}
+.row .cover-image[data-thumbnail]{visibility:hidden}
 @media(max-width:760px){
   .row{grid-template-columns:clamp(72px,23vw,104px) minmax(0,1fr);gap:5px 12px;padding:16px 0}
   .row .story-art{grid-column:1;grid-row:1/3;align-self:start;aspect-ratio:1.5}
