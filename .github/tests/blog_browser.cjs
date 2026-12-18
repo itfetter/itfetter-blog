@@ -332,6 +332,8 @@ async function verify(socket, invalidImage) {
     await hasWidth(section + ' editor');
     if (section !== 'projects') {
       await evaluate("document.querySelector('.publication-settings').open = true");
+      assert.equal(await evaluate("document.querySelector('button[value=published]').textContent"), '立即发布');
+      assert.equal(await evaluate("!!document.querySelector('[data-schedule-submit]')"), false);
       await click('[data-calendar-toggle]');
       await wait(section + ' schedule opens', "!document.querySelector('#schedule-calendar').hidden");
       await click('#schedule-help');
@@ -358,6 +360,9 @@ async function verify(socket, invalidImage) {
       await wait('time retained', "document.querySelector('[data-schedule-minute] :checked').value === '05'");
       await key('Escape', 'Escape', 27);
       await wait('Escape closes schedule calendar', "document.querySelector('#schedule-calendar').hidden && document.activeElement?.matches('[data-calendar-toggle]')");
+      assert.equal(await evaluate("document.querySelector('button[value=published]').textContent"), '定时发布');
+      await click('[data-calendar-clear]');
+      await wait('clearing time restores immediate publishing', "document.querySelector('button[value=published]').textContent === '立即发布'");
       await evaluate("document.querySelector('.publication-settings').open = false");
     }
   }
@@ -587,6 +592,37 @@ async function verify(socket, invalidImage) {
   await click('#admin-confirm [value=confirm]');
   await wait('withdrawn note returns to draft', noteState('草稿'));
   assert.equal(await evaluate(publicNote), false);
+  for (const [section, itemId] of [['notes',noteId],['posts',id]]) {
+    if (section === 'posts') {
+      await navigate('/admin?bottom-publish#posts');
+      const draft = '[data-edit="' + itemId + '"]';
+      await wait('post draft listed', '!!' + find(draft));
+      await click(draft);
+    }
+    const persisted = "fetch('/admin/content').then(r=>r.json()).then(data=>data[" + JSON.stringify(section) + "].find(item=>item.id===" + JSON.stringify(itemId) + ").scheduledAt || null)";
+    await wait(section + ' has the immediate action', "document.querySelector('button[value=published]')?.textContent === '立即发布'");
+    await evaluate("document.querySelector('.publication-settings').open = true");
+    await click('[data-calendar-toggle]');
+    await click('[data-calendar-month="1"]');
+    await click('[data-day]:enabled');
+    await click('[data-schedule-hour] input[value="09"]');
+    await click('[data-schedule-minute] input[value="30"]');
+    await click('[data-calendar-done]');
+    assert.equal(await evaluate(persisted), null);
+    await wait(section + ' has the scheduled action', "document.querySelector('button[value=published]').textContent === '定时发布'");
+    await click('button[value=published]');
+    await wait(section + ' requests schedule confirmation', "document.querySelector('#admin-confirm').open && document.querySelector('#confirm-heading').textContent === '确认定时发布？'");
+    assert.equal(await evaluate(persisted), null);
+    await click('#admin-confirm [value=confirm]');
+    await wait(section + ' persists the selected time', '(' + persisted + ').then(value=>value?.endsWith("09:30"))');
+    await wait(section + ' can cancel the saved schedule', "!document.querySelector('[data-schedule-cancel]').hidden");
+    await hasWidth(section + ' scheduled action');
+    await click('[data-schedule-cancel]');
+    await wait(section + ' requests cancellation confirmation', "document.querySelector('#admin-confirm').open");
+    await click('#admin-confirm [value=confirm]');
+    await wait(section + ' restores the immediate action', "document.querySelector('button[value=published]').textContent === '立即发布'");
+    assert.equal(await evaluate(persisted), null);
+  }
   await navigate('/#home');
   await wait('administrator selection overrides old browser preference', "!!document.querySelector('.hero[data-season=autumn][data-period=night]')");
   assert.equal(await evaluate(`(async () => {

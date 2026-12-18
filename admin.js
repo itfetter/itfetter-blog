@@ -411,7 +411,7 @@
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
       <fieldset class="schedule-picker" aria-describedby="schedule-help schedule-error">
         <legend>计划发布时间（北京时间）</legend>
-        <button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期和时间</button>
+        <div class="schedule-date-actions"><button type="button" class="secondary schedule-date" data-calendar-toggle aria-expanded="false" aria-controls="schedule-calendar">选择日期和时间</button><button type="button" class="admin-back" data-calendar-clear hidden>清除时间</button></div>
         <div id="schedule-calendar" class="schedule-calendar" hidden>
           <div class="schedule-dates">
           <div class="schedule-month"><button type="button" class="secondary" data-calendar-month="-1" aria-label="上个月">‹</button><strong aria-live="polite"></strong><button type="button" class="secondary" data-calendar-month="1" aria-label="下个月">›</button></div>
@@ -423,9 +423,9 @@
           <div class="schedule-footer"><span data-schedule-value aria-live="polite"></span><button type="button" class="primary" data-calendar-done>完成</button></div>
         </div>
       </fieldset>
-      <p id="schedule-help">最早可安排在一小时后。服务器离线时，恢复运行后补发。</p>
+      <p id="schedule-help">选好时间后，点击底部「定时发布」提交。最早可安排在一小时后，服务器恢复运行后会补发错过的计划。</p>
       <p id="schedule-error" class="form-error" role="status" hidden></p>
-      <div class="schedule-actions"><button type="submit" form="schedule-form" class="secondary" data-schedule-submit>设为定时发布</button><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
+      <div class="schedule-actions"><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
     </div>`;
     const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
     const fields = isPost ? `${select('topic','文章分类',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : isNote ? `${kind}${date}<div class="admin-field">发布状态<span class="subtle" data-note-status></span></div>` : `${kind}${status}`;
@@ -468,15 +468,22 @@
         </details>
         <p class="sr-only" role="status" data-series-status></p>
       </section><details class="admin-card project-extra"><summary>独立项目详情</summary><p>项目没有公开关联文章时显示。</p>${textarea('detail','项目详情（Markdown）',item.detail,8000,false,'使用 Markdown 补充项目背景、亮点或说明（选填）')}</details>` : ''}
-      ${saveBar(actions,initial)}</form>${isPost || isNote ? '<form id="schedule-form" novalidate></form>' : ''}`;
+      ${saveBar(actions,initial)}</form>`;
     const form = page.querySelector('#content-form');
     const feedback = form.querySelector('[data-save-status]');
     const withdraw = page.querySelector('#withdraw-post');
-    const buttons = [...form.querySelectorAll('[type=submit],[data-schedule-submit],[data-schedule-cancel]'),...(withdraw ? [withdraw] : [])];
+    const publishButton = form.querySelector('button[value=published]');
+    const buttons = [...form.querySelectorAll('[type=submit],[data-schedule-cancel]'),...(withdraw ? [withdraw] : [])];
     let saveTimer;
     let draftRequest;
     let manualPending = false;
     let setScheduleSelection;
+    let submitSchedule;
+    let hasScheduleSelection = false;
+
+    function updatePublishLabel() {
+      if (publishButton) publishButton.textContent = published ? '发布更新' : hasScheduleSelection ? '定时发布' : '立即发布';
+    }
 
     function updateEditor(saved) {
       itemId = saved.id || '';
@@ -492,7 +499,6 @@
         if (scheduledAt !== nextSchedule) setScheduleSelection?.(nextSchedule);
         scheduledAt = nextSchedule;
         settings.hidden = saved.status === 'published';
-        settings.querySelector('[data-schedule-submit]').textContent = scheduledAt ? '更新定时发布' : '设为定时发布';
         settings.querySelector('[data-schedule-cancel]').hidden = !scheduledAt;
         const state = scheduledAt ? '待发布' : saved.status === 'published' ? '已发布' : '草稿';
         form.querySelector('.publication-settings summary').textContent = `发布设置 · ${state}`;
@@ -506,7 +512,7 @@
       if (!hasPublishActions) return;
       published = saved.status === 'published';
       withdraw.hidden = !published;
-      form.querySelector('button[value=published]').textContent = published ? '发布更新' : `发布${labels[collection]}`;
+      updatePublishLabel();
       if (!isPost) return;
       const live = form.querySelector('[data-live-post]');
       live.hidden = !published;
@@ -644,6 +650,8 @@
 
     function readFields(status) {
       const values = Object.fromEntries(new FormData(form));
+      delete values.hour;
+      delete values.minute;
       if (isProject) values.posts = linkedPosts;
       if (isNote) values.detail = editor();
       if (isPost) values.body = editor();
@@ -752,11 +760,16 @@
     }
     form.addEventListener('submit',event => {
       event.preventDefault();
+      if (event.submitter === publishButton && !published && hasScheduleSelection) {
+        submitSchedule();
+        return;
+      }
       saveEditor(isNote && published ? 'published' : event.submitter?.value || 'draft');
     });
     if (isPost || isNote) {
       const picker = form.querySelector('.schedule-picker');
       const dateButton = picker.querySelector('[data-calendar-toggle]');
+      const clearButton = picker.querySelector('[data-calendar-clear]');
       const calendar = picker.querySelector('#schedule-calendar');
       const days = calendar.querySelector('[data-calendar-days]');
       const monthTitle = calendar.querySelector('strong');
@@ -771,7 +784,7 @@
       const selected = column => column.querySelector(':checked')?.value || '';
       for (const [column,count,name] of [[hour,24,'hour'],[minute,60,'minute']]) {
         column.innerHTML = Array.from({length:count}, (_,i) =>
-          `<label><input type="radio" form="schedule-form" name="${name}" value="${pad(i)}"><span>${pad(i)}</span></label>`
+          `<label><input type="radio" name="${name}" value="${pad(i)}"><span>${pad(i)}</span></label>`
         ).join('');
       }
       function updateTimeOptions(clearInvalid = false) {
@@ -786,8 +799,11 @@
           }
         }
         const time = (selected(hour) || '--') + ':' + (selected(minute) || '--');
-        const label = selectedDate || selected(hour) || selected(minute) ? (selectedDate || '选择日期') + '  ' + time : '选择日期和时间';
+        hasScheduleSelection = Boolean(selectedDate || selected(hour) || selected(minute));
+        const label = hasScheduleSelection ? (selectedDate || '选择日期') + '  ' + time : '选择日期和时间';
         dateButton.textContent = label;
+        clearButton.hidden = !hasScheduleSelection;
+        updatePublishLabel();
         calendar.querySelector('[data-schedule-value]').textContent = label;
         calendar.querySelector('[data-calendar-done]').disabled = !selectedDate || !selected(hour) || !selected(minute);
       }
@@ -841,6 +857,10 @@
         dateButton.setAttribute('aria-expanded','false');
       };
       setScheduleSelection(scheduledAt);
+      clearButton.onclick = () => {
+        setScheduleSelection(null);
+        dateButton.focus();
+      };
       dateButton.onclick = () => {
         if (!calendar.hidden) {
           showCalendar(false);
@@ -886,8 +906,7 @@
         updateTimeOptions(true);
         if (hour.contains(event.target)) alignTime(minute);
       };
-      page.querySelector('#schedule-form').onsubmit = event => {
-        event.preventDefault();
+      submitSchedule = () => {
         const invalidTime = [hour,minute].find(column => !selected(column));
         const plan = `${selectedDate}T${selected(hour)}:${selected(minute)}`;
         if (!selectedDate || invalidTime) {
@@ -898,7 +917,7 @@
           setError('计划发布时间至少要比当前北京时间晚一小时。');
           if (calendar.hidden) dateButton.click();
           hour.querySelector('input:enabled')?.focus();
-        } else if (form.reportValidity()) {
+        } else {
           setError('');
           saveEditor('draft',plan);
         }
@@ -911,7 +930,7 @@
             updateEditor(data[collection].find(item => item.id === itemId));
           }
         });
-        form.querySelector('[data-schedule-submit]').focus();
+        publishButton.focus();
       };
     }
     if (focus) form.querySelector('[name=title]').focus();
