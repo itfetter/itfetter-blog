@@ -566,6 +566,22 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate(publicNote), false);
   await navigate('/#home');
   await wait('administrator selection overrides old browser preference', "!!document.querySelector('.hero[data-season=autumn][data-period=night]')");
+  assert.equal(await evaluate(`(async () => {
+    const id = ${JSON.stringify(id)};
+    const data = await fetch('/admin/content').then(response => response.json());
+    const item = data.posts.find(post => post.id === id);
+    const response = await fetch('/admin/content', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({collection:'posts',id,item:{...item,status:'published'}})
+    });
+    return response.ok;
+  })()`), true);
+  await navigate('/?image-preview#post/' + id);
+  await wait('published body image preview loads', loaded('.article-image-original img[src="' + savedImage + '?size=preview"]'));
+  assert.equal(await evaluate("document.querySelector('.article-image-original').getAttribute('href')"), savedImage);
+  assert.equal(await evaluate("document.querySelector('.article-image-original').target"), '_blank');
+  await hasWidth('published image preview');
   console.log('Upload recovery and note draft, publish confirmation, and withdrawal passed');
 }
 

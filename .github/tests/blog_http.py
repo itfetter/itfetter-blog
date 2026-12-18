@@ -76,16 +76,18 @@ def verify(base, server):
         assert bundled.width == 320
 
     photo = BytesIO()
-    Image.new("RGB", (900, 600), "steelblue").save(photo, "PNG")
+    Image.new("RGB", (1800, 1200), "steelblue").save(photo, "PNG")
     cover_upload = json.loads(request("/admin/media", photo.getvalue(), client=admin, content_type="image/png", expected=201))
     cover_path = cover_upload["url"]
     thumbnail_path = cover_path + "?size=thumbnail"
+    preview_path = cover_path + "?size=preview"
     request(thumbnail_path, expected=404)
+    request(preview_path, expected=404)
 
     item = {"title": "CI example post", "topic": next(iter(contents["topics"])), "status": "draft", "summary": "", "cover": cover_path}
     change = {"collection": "posts", "id": "", "item": item}
     request("/admin/content", {**change, "item": {**item, "status": "published", "body": ""}}, client=admin, expected=400)
-    item["body"] = "![Sample](" + image + ")"
+    item["body"] = f"![Sample]({image})\n\n![Large sample]({cover_path})"
     beijing = datetime.timezone(datetime.timedelta(hours=8))
 
     def schedule(minutes):
@@ -108,10 +110,15 @@ def verify(base, server):
     assert request(cover_path) == photo.getvalue()
     with Image.open(BytesIO(request(thumbnail_path))) as thumbnail:
         assert thumbnail.format == "WEBP" and thumbnail.size == (320, 213)
+    preview = request(preview_path)
+    assert len(preview) < len(photo.getvalue())
+    with Image.open(BytesIO(preview)) as decoded:
+        assert decoded.format == "WEBP" and decoded.size == (1200, 800)
     request("/admin/content", {"collection": "posts", "id": entry["id"], "action": "withdraw"}, client=admin)
     assert item["title"].encode() not in request("/content.js")
     request(image, expected=404)
     request(thumbnail_path, expected=404)
+    request(preview_path, expected=404)
     def cover(action, **fields):
         return json.loads(request("/admin/cover", {"action": action, **fields}, client=admin))
 
