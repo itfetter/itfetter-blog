@@ -133,12 +133,17 @@ async function verify(socket, invalidImage) {
           return image.getAttribute('src');
         }));
       })()`), ['assets/notes-keeping.jpg','assets/prompt-comparison.jpg','assets/bookmark-export.jpg','assets/weekly-review.jpg']);
-      assert.equal(await evaluate("new Set([...document.querySelectorAll('.row img')].map(i => i.src)).size"), await evaluate("document.querySelectorAll('.row').length"));
-      await wait('archive thumbnail', "document.querySelector('.row .story-art img')?.naturalWidth > 0");
+      assert.equal(await evaluate("new Set([...document.querySelectorAll('.row img')].map(i => i.getAttribute('src') || i.dataset.thumbnail)).size"), await evaluate("document.querySelectorAll('.row').length"));
+      await wait('archive thumbnail', "document.querySelector('.row .story-art img')?.naturalWidth === 320");
+      assert.equal(await evaluate("[...document.querySelectorAll('.row img')].at(-1).hasAttribute('data-thumbnail')"), true);
+      await evaluate("[...document.querySelectorAll('.row img')].at(-1).scrollIntoView({block:'center',behavior:'instant'})");
+      await wait('archive thumbnail loads on scroll', "[...document.querySelectorAll('.row img')].at(-1).naturalWidth === 320");
       assert.equal(await evaluate(`[...document.querySelectorAll('.row')].every(row => {
         const art = row.querySelector('.story-art').getBoundingClientRect();
         return art.width > 0 && art.right < row.querySelector('.row-content').getBoundingClientRect().left;
       })`), true);
+      await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
+      await wait('archive falls back to original cover', "document.querySelector('.row img').naturalWidth > 320");
       await evaluate("document.querySelector('.row img').src = 'data:image/png;base64,AA=='");
       await wait('broken archive thumbnail fallback', "!!document.querySelector('.row img[hidden]') && getComputedStyle(document.querySelector('.row .story-art')).backgroundImage !== 'none'");
     }
