@@ -228,16 +228,31 @@
       const linkSection = section => series ? seriesLink(post,series.project,section) : `${postLink(post)}/${section}`;
       const next = series && series.items[series.index + 1];
       const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
-      const body = renderMarkdown(markdownBlocks(post.body),true);
       const parsed = document.createElement('template');
-      parsed.innerHTML = body;
+      parsed.innerHTML = renderMarkdown(markdownBlocks(post.body),true);
+      for (const image of parsed.content.querySelectorAll('img.article-image[src^="/media/"]')) {
+        const original = image.getAttribute('src');
+        const link = document.createElement('a');
+        link.className = 'article-image-original';
+        link.href = original;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.setAttribute('aria-label', image.alt ? `在新标签页查看原图：${image.alt}` : '在新标签页查看原图');
+        const hint = document.createElement('span');
+        hint.className = 'article-image-action';
+        hint.setAttribute('aria-hidden','true');
+        hint.textContent = '查看原图 ↗';
+        image.src = original + '?size=preview';
+        image.replaceWith(link);
+        link.append(image,hint);
+      }
       const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) =>
         `<li><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
       const discussion = `<a class="toc-comments" href="${linkSection('comments')}"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
       const toc = `${links ? `<ol>${links}</ol>` : ''}${discussion}`;
       return `<div class="article-grid"><article class="reading"><header class="story-header">${series ? `<div class="meta series-position"><a class="quiet" href="${projectLink(series.project)}">${escapeHtml(series.project.title)}</a><span>第 ${series.index + 1} / ${series.items.length} 篇</span></div>` : ''}${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}
         <div class="article-engagement"><span>约 ${readingMinutes(post)} 分钟</span><span data-view-count>${post.viewCount ?? 0} 次浏览</span><a class="quiet" href="${linkSection('comments')}" data-comment-count>${commentLabel(post)}</a><button type="button" class="secondary" aria-label="点赞文章" aria-pressed="false" disabled><span aria-hidden="true">♡</span><span data-like-label>点赞 ${post.likeCount ?? 0}</span></button><span role="status"></span></div></header>
-        <details class="toc toc-inline"><summary>本文目录</summary><div>${toc}</div></details><div id="article-body">${body}</div>
+        <details class="toc toc-inline"><summary>本文目录</summary><div>${toc}</div></details><div id="article-body">${parsed.innerHTML}</div>
         ${seriesNav || (related ? `<a class="next-story" href="${postLink(related)}"><span><small>继续阅读</small><strong>${escapeHtml(related.title)}</strong></span><span aria-hidden="true">→</span></a>` : '')}
         <section class="article-comments" aria-labelledby="section-comments"><div class="discussion-heading"><h2 id="section-comments" tabindex="-1">讨论与评论</h2><span class="comment-count" data-comment-count>${commentLabel(post)}</span></div>
         <div class="comment-composer"><form class="comment-form" hidden><div class="comment-reply" hidden><strong></strong><button type="button">取消回复</button></div><label><span class="sr-only">评论内容</span><textarea name="body" rows="3" aria-describedby="comment-meter" maxlength="2000" required placeholder="分享你的想法，或提一个问题"></textarea></label><div class="comment-hints"><span>Ctrl / ⌘ + Enter 发布</span><span id="comment-meter">0 / 2000</span></div><div class="comment-form-actions"><label>昵称<input name="author" maxlength="40" autocomplete="nickname" required></label><button type="submit" class="primary">发表评论</button></div><p class="comment-feedback" data-compose-status role="status"></p></form></div>

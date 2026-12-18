@@ -18,7 +18,7 @@
 | 后台栏目 | `admin.js` 初始化的 `requestedView` 和 `switchView()` | 栏目切换更新地址，刷新与直达恢复栏目，无效片段回到总览 |
 | 内容管理 | `admin.js` 的 `contentList()`、`openEditor()`、`confirmAction()`，`/admin/content`、`content_store.py` 的 `update_content()` | 搜索和状态筛选、文章浏览评论点赞数、新建编辑、撤回及删除确认 |
 | 文档编辑 | `admin.js` 的 `articleEditor()`、`snapshot()` 和 `stepHistory()`，`markdown.js` 的 `fromDocument()` 与 `clipboardBlocks()` | 连续输入、粘贴、块菜单贴边定位、选区格式工具栏、选区保留、列表项转换、Markdown 往返及撤销重做 |
-| 正文图片与封面上传 | `admin.js` 的图片选择与粘贴，`markdown.js` 的图片语法，`server.py` 的 `/admin/media` 和 `/media/` | 粘贴、上传、预览、草稿重新打开、发布与撤回后的访问权限 |
+| 正文图片与封面上传 | `admin.js` 的图片选择与粘贴，`markdown.js` 的图片语法，`index.html` 的 `article()`，`server.py` 的 `/admin/media` 和 `/media/` | 粘贴、上传、草稿重新打开、正文预览图、点击打开原图、发布与撤回后的访问权限 |
 | SQLite 存储 | `content_store.py` 的 `initialize_store()`、`read_content()` 和 `save_change()`，Compose 的 `/data` 挂载 | 迁移旧数据、重复启动、内容与图片一起备份 |
 | 高亮块与文字配色 | `markdown.js` 的高亮块和行内配色往返、`admin.js` 的选区工具栏、`styles.css` 的高亮块与色板 | 块转换、字体颜色、背景颜色、恢复默认、撤销，编辑、预览和发布一致 |
 | 文章表格和封面 | `admin.js` 的尺寸网格和行列操作，`markdown.js` 的表格读写与 `coverImage()`，`content_store.py` 的旧样稿兼容 | 网格选行列数、表格边缘圆点就地插入和删除、撤销、Tab 换格、前台对照、封面与替代文字、窄屏表格独立滚动 |

@@ -260,6 +260,10 @@ main.wrap:has(.note-list){max-width:760px}
 .article-engagement button[aria-pressed=true]{color:var(--accent);background:var(--selected);border-color:var(--accent)}
 .reading .cover-image{aspect-ratio:2.1;width:100%;height:auto;margin:20px 0 24px}
 .reading .article-image{display:block;max-width:100%;height:auto;margin-block:14px;border:1px solid var(--line);border-radius:8px;background:var(--subtle)}
+.article-image-original{position:relative;display:inline-block;max-width:100%;margin-block:14px;cursor:zoom-in}
+.reading .article-image-original .article-image{margin:0}
+.article-image-action{position:absolute;right:8px;bottom:8px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:.75rem;white-space:nowrap}
+.article-image-original:focus-visible{outline-offset:3px}
 .reading p{line-height:1.9;margin-bottom:1.15em;overflow-wrap:anywhere}
 .reading h2{font-size:1.4rem;margin:1.65em 0 .65em;letter-spacing:-.025em}
 .article-grid .reading :is(h2,h3,h4,h5,h6){scroll-margin-top:var(--article-anchor-top)}
