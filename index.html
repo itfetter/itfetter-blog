@@ -135,13 +135,13 @@
       return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
     }
 
-    function storyArt(post, usedCovers, reserved = new Set()) {
-      let image = coverImage(post);
+    function storyArt(post, usedCovers, reserved, thumbnail) {
+      let image = coverImage(post,false,thumbnail);
       if (!image) {
         const match = window.blogMarkdown.suggestedCover(post);
         if (match && !usedCovers.has(match)) {
           usedCovers.add(match);
-          image = coverImage({cover:match});
+          image = coverImage({cover:match},false,thumbnail);
         }
       }
       if (!image) {
@@ -153,7 +153,7 @@
         const spare = (choices[post.topic] || []).map(name => 'assets/' + name + '.jpg').find(src => !usedCovers.has(src) && !reserved.has(src));
         if (spare) {
           usedCovers.add(spare);
-          image = coverImage({cover:spare});
+          image = coverImage({cover:spare},false,thumbnail);
         }
       }
       return `<span class="story-art" data-topic="${escapeHtml(post.topic)}" aria-hidden="true">${image || ''}</span>`;
@@ -182,11 +182,11 @@
     document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshLighthouse(); });
     window.addEventListener('pageshow',refreshLighthouse);
 
-    function listCovers(items) {
+    function listCovers(items, thumbnail = false) {
       const latest = items.slice(0,6);
       const reserved = new Set(latest.filter(post => !post.cover).map(window.blogMarkdown.suggestedCover));
       const used = new Set([settings.cardImage, ...latest.map(post => post.cover)]);
-      return new Map(items.map(post => [post,storyArt(post,used,reserved)]));
+      return new Map(items.map(post => [post,storyArt(post,used,reserved,thumbnail)]));
     }
 
     function home() {
@@ -203,8 +203,17 @@
         <section class="section projects-section wrap"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
     }
 
+    const archiveImages = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        target.src = target.dataset.thumbnail;
+        delete target.dataset.thumbnail;
+        archiveImages.unobserve(target);
+      }
+    });
+
     function archive(topic) {
-      const covers = listCovers(posts);
+      const covers = listCovers(posts,true);
       const selected = Object.hasOwn(topics, topic) ? topic : '';
       const visible = posts.filter(post => !selected || post.topic === selected);
       const years = [...new Set(visible.map(post => post.date.slice(0,4)))];
@@ -466,10 +475,14 @@
         else link.removeAttribute('aria-current');
       });
       document.title = `${post ? post.title : ({archive:'文章归档',notes:'开发笔记',projects:'项目与实验',about:'关于本站'})[page] || settings.title} · ${settings.author}`;
+      archiveImages.disconnect();
       if (page === 'home') {
         main.innerHTML = home();
       }
-      else if (page === 'archive') main.innerHTML = archive(key);
+      else if (page === 'archive') {
+        main.innerHTML = archive(key);
+        main.querySelectorAll('[data-thumbnail]').forEach(image => archiveImages.observe(image));
+      }
       else if (post) {
         if (!stayOnArticle) {
           if (series) {

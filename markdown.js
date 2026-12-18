@@ -374,14 +374,25 @@
     return storyCovers.find(([pattern]) => pattern.test(post.title + ' ' + post.summary))?.[1] || '';
   }
 
-  function coverImage({cover, coverAlt}, admin = false) {
+  function coverImage({cover, coverAlt}, admin = false, thumbnail = false) {
     if (!validImageSource(cover)) return '';
-    const src = admin && cover.startsWith('/media/') ? '/admin' + cover : cover;
-    return `<img class="cover-image" src="${escape(src)}" alt="${escape(coverAlt || '')}" width="900" height="600" decoding="async">`;
+    let src = admin && cover.startsWith('/media/') ? '/admin' + cover : cover;
+    if (thumbnail && cover.startsWith('/media/')) src += '?size=thumbnail';
+    if (thumbnail && /^assets\/[\w-]+\.jpg$/.test(cover)) src = cover.replace('assets/', 'assets/thumbs/');
+    const fallback = thumbnail && src.startsWith('assets/thumbs/') ? ` data-full-cover="${escape(cover)}"` : '';
+    const sourceAttribute = thumbnail ? 'data-thumbnail' : 'src';
+    return `<img class="cover-image" ${sourceAttribute}="${escape(src)}" alt="${escape(coverAlt || '')}" width="900" height="600" decoding="async"${fallback}>`;
   }
 
   window.addEventListener('error', event => {
-    if (event.target.matches?.('img.cover-image')) event.target.hidden = true;
+    const image = event.target;
+    if (!image.matches?.('img.cover-image')) return;
+    if (image.dataset.fullCover) {
+      image.src = image.dataset.fullCover;
+      delete image.dataset.fullCover;
+      return;
+    }
+    image.hidden = true;
   }, true);
 
   window.blogMarkdown = {suggestedCover, watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
