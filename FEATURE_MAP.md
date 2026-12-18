@@ -24,6 +24,7 @@
 | 文章表格和封面 | `admin.js` 的尺寸网格和行列操作，`markdown.js` 的表格读写与 `coverImage()`，`content_store.py` 的旧样稿兼容 | 网格选行列数、表格边缘圆点就地插入和删除、撤销、Tab 换格、前台对照、封面与替代文字、窄屏表格独立滚动 |
 | 文章发布与草稿 | `admin.js` 的 `contentList()`、`openEditor()`、`saveBar()` 和 `save()`，`content_store.py` 的 `update_content()`、`public_script()` | 同一操作栏反馈自动保存、草稿和发布结果，发布与撤回确认，保存后保留正文及编辑模式，草稿与已发布版本隔离 |
 | 笔记发布与草稿 | `admin.js` 的 `openEditor()`、`saveEditor()` 和 `updateEditor()`，`content_store.py` 的 `update_content()` | 发布状态只读，保存草稿后前台不可见，发布与撤回需确认，定时发布显示待发布 |
+| 计划发布时间 | `admin.js` 的 `openEditor()`、`styles.css` 的 `.schedule-picker` | 文章和笔记选择日期、小时和分钟，点框外保留选择并关闭，Esc 返回触发按钮，定时发布须单独提交 |
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 首页灯塔 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html` | 后台设置预览、保存、首页生效与权限 |
