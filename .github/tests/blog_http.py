@@ -64,7 +64,7 @@ def verify(base, server):
     request("/admin/login", {"username": "admin", "password": "wrong"}, client=admin, content_type=form, expected=401)
     request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
     contents = json.loads(request("/admin/content", client=admin))
-    for field in ("period", "season"):
+    for field in ("period", "season", "motion"):
         request("/admin/content", {"collection":"settings","item":{**contents["settings"],field:"invalid"}}, client=admin, expected=400)
     request("/admin/media", b"ordinary text", client=admin, expected=415)
     upload = json.loads(request("/admin/media", PNG, client=admin, content_type="image/png", expected=201))

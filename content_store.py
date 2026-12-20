@@ -82,6 +82,10 @@ def update_content(data, change):
             if choice not in options:
                 raise ValueError("请选择有效的首页季节和昼夜。")
             settings[field] = choice
+        motion = values.get("motion", data["settings"].get("motion", "on"))
+        if motion not in ("on", "off"):
+            raise ValueError("请选择有效的首页动效设置。")
+        settings["motion"] = motion
         validate_url(settings["github"])
         image = settings["cardImage"]
         if image and not MEDIA_URL.fullmatch(image) and not image.startswith("assets/"):

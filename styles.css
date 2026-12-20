@@ -72,20 +72,20 @@ main:focus{outline:none}
 .hero-motion{
   position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
 }
-.hero[data-period] .hero-motion::before{
+[data-motion=on]>.hero-motion::before{
   content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);
-  background:repeating-linear-gradient(166deg,transparent 0 9px,rgb(189 224 255 / .32) 11px,transparent 14px 22px) 0 0/140% 100%;
-  mask-image:radial-gradient(ellipse 24% 11% at 49% 80%,#000,transparent 100%);
-  animation:coast-ripples 12s ease-in-out infinite alternate;
+  background:repeating-linear-gradient(169deg,transparent 0 9px,rgb(189 224 255 / .46) 11px,transparent 15px 24px) 0 0/150% 120%;
+  mask-image:radial-gradient(ellipse 27% 15% at 46% 83%,#000,transparent 100%);
+  animation:coast-ripples 7s ease-in-out infinite alternate;
 }
-.hero[data-period=night] .hero-motion::after{
+[data-motion=on][data-period=night]>.hero-motion::after{
   content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);
   background:radial-gradient(ellipse 44% 30% at 78% 32%,rgb(255 224 154 / .52),transparent 100%);
   clip-path:polygon(78% 30.8%,78% 33.2%,24% 47%,24% 22%);
   transform-origin:78% 32%;
-  animation:lighthouse-sweep 16s ease-in-out infinite alternate;
+  animation:lighthouse-sweep 9s ease-in-out infinite alternate;
 }
-@keyframes coast-ripples{from{background-position:0 0}to{background-position:100% 0}}
+@keyframes coast-ripples{from{background-position:0 0}to{background-position:100% 65%}}
 @keyframes lighthouse-sweep{from{transform:rotate(5deg)}to{transform:rotate(-19deg)}}
 .hero .wrap>div{max-width:46%}
 .hero .primary{gap:9px;background:var(--ink);color:var(--bg);border-color:transparent}
@@ -550,7 +550,7 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .settings-preview{display:grid;align-items:center;min-height:clamp(176px,20vw,248px);--sky:#e5f4ff;position:relative;isolation:isolate;background:var(--sky);border-radius:10px;overflow:hidden}
 .settings-preview::before{content:"";position:absolute;inset:0;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 22%,#0001 46%,#000 75%);z-index:-1}
 .site-settings .lighthouse-hint{font-size:.84rem;color:var(--muted);margin:0;line-height:1.6}
-.site-settings .lighthouse-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.site-settings .lighthouse-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 .site-settings .lighthouse-fields select{width:100%;min-width:0}
 @media(max-width:520px){.site-settings .lighthouse-fields{grid-template-columns:1fr;gap:10px}}
 .settings-preview>div{display:grid;gap:5px;max-width:58%;padding:22px;overflow-wrap:anywhere}
@@ -565,6 +565,7 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 @media(max-width:600px){
   .settings-preview>div{max-width:100%;padding:16px 16px 112px}
   .settings-preview::before{top:auto;height:112px;mask-image:linear-gradient(transparent,#000 40%)}
+  .settings-preview>.hero-motion{inset:auto 0 0;height:112px;mask-image:linear-gradient(transparent,#000 40%)}
   .site-settings .admin-fields{grid-template-columns:minmax(0,1fr)}
 }
 .admin-editor:not(.site-settings):not(:has(.document-card,.note-editor,.project-series)) .admin-save{position:static;margin-bottom:0;box-shadow:none}
@@ -859,7 +860,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .hero{padding:32px 0 clamp(168px,43vw,280px)}
   .hero::before{inset:auto 0 0;width:100%;height:clamp(185px,48vw,314px);background-size:max(100%,560px) 200%;mask-image:linear-gradient(transparent,#000 34%)}
   .hero-motion{inset:auto 0 0;height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 35%)}
-  .hero[data-period] .hero-motion::before,.hero[data-period=night] .hero-motion::after{width:max(100%,560px)}
+  .hero .hero-motion::before,.hero .hero-motion::after{width:max(100%,560px)}
   .hero .wrap>div{max-width:100%}
   .hero h1{margin:6px 0 10px}
   .story{grid-template-columns:minmax(0,1fr) 29%;padding:17px 0}

@@ -14,10 +14,11 @@ function paintLighthouse(hero,choice,now=new Date()) {
     hero.dataset.season = season;
     const image = new Image();
     image.onerror = () => {
-      if (hero.dataset.season === season) hero.style.setProperty('--coast','url("./assets/coast.jpg")');
+      if (hero.dataset.season === season) hero.style.setProperty('--coast','url("./assets/coast.jpg?v=beamless")');
     };
-    image.src = './assets/coast-'+season+'.jpg';
+    image.src = './assets/coast-'+season+'.jpg?v=beamless';
     hero.style.setProperty('--coast','url("'+image.src+'")');
   }
   hero.dataset.period = period;
+  hero.dataset.motion = choice.motion === 'off' ? 'off' : 'on';
 }
