@@ -69,6 +69,17 @@ main:focus{outline:none}
 :is(.hero,.settings-preview,.section-scene)[data-period=day] .secondary:hover{color:#16191f}
 :is(.hero,.settings-preview,.section-scene)[data-period=night] .secondary:hover{color:#fff}
 .hero::before{content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 4%,#0001 28%,#000 63%)}
+.hero[data-period]::after{
+  content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 24% 10% at 48% 78%,rgb(186 222 255 / .24),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 35%,#000 68%);
+  animation:coast-shimmer 9s ease-in-out infinite alternate;
+}
+.hero[data-period=night]::after{
+  background:radial-gradient(ellipse 30% 17% at 74% 32%,rgb(255 208 128 / .24),transparent 100%),
+    radial-gradient(ellipse 24% 10% at 48% 78%,rgb(151 206 255 / .27),transparent 100%);
+}
+@keyframes coast-shimmer{from{opacity:.22}to{opacity:.8}}
 .hero .wrap>div{max-width:46%}
 .hero .primary{gap:9px;background:var(--ink);color:var(--bg);border-color:transparent}
 .hero .secondary{background:color-mix(in srgb,var(--surface) 70%,transparent);border-color:var(--strong-line)}
@@ -840,6 +851,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .hero,.home-grid,.index-grid{grid-template-columns:1fr}
   .hero{padding:32px 0 clamp(168px,43vw,280px)}
   .hero::before{inset:auto 0 0;width:100%;height:clamp(185px,48vw,314px);background-size:max(100%,560px) 200%;mask-image:linear-gradient(transparent,#000 34%)}
+  .hero[data-period]::after{inset:auto 0 0;height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 42%)}
   .hero .wrap>div{max-width:100%}
   .hero h1{margin:6px 0 10px}
   .story{grid-template-columns:minmax(0,1fr) 29%;padding:17px 0}
@@ -912,7 +924,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .editor-upload-actions .secondary,.editor-upload-dismiss{min-height:44px}
   .block-options .table-size-grid button{min-height:0}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  .hero[data-period]::after{animation:none;opacity:0}
+}
 
 #design-settings fieldset{border:0;padding:0;min-width:0;margin:16px 0 0}
 #design-settings small{color:var(--muted);font-weight:500;font-size:.82rem;margin-left:8px}

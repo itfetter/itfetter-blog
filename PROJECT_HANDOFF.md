@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+首页灯塔动效待发布。双端验收、CI 和部署进度记录在 [首页灯塔动效任务卡](.harness/tasks/lighthouse-motion.md)。
+
 `6356cb2` 已上线 [统一底部发布入口](.harness/tasks/bottom-publish-action.md)。文章和笔记选时间后从底部确认定时发布，清除时间可恢复立即发布。
 
 `cbfcc22` 已上线 [优化日期时间选择器](.harness/tasks/schedule-picker-polish.md)。文章和笔记点框外可关闭并保留选择，定时发布通过原提交按钮执行。
