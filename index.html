@@ -193,7 +193,7 @@
     function home() {
       const latest = posts.slice(0,6);
       const covers = listCovers(latest);
-      return `<section class="hero" aria-labelledby="welcome"><div class="wrap">
+      return `<section class="hero" aria-labelledby="welcome"><span class="hero-motion" aria-hidden="true"></span><div class="wrap">
         <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p><h1 id="welcome">${escapeHtml(settings.title)}</h1>
         <p class="hero-description">${escapeHtml(settings.description)}</p>
         <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
