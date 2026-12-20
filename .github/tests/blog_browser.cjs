@@ -294,9 +294,15 @@ async function verify(socket, invalidImage) {
       const img = new Image();
       img.src = getComputedStyle(preview,'::before').backgroundImage.split('"')[1];
       await img.decode();
-      return img.src.endsWith('coast-${season}.jpg') && img.naturalWidth===1536;
+      return new URL(img.src).pathname.endsWith('coast-${season}.jpg') && img.naturalWidth===1536;
     })()`);
   }
+  await evaluate("document.querySelector('.site-settings [name=motion]').value='off';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
+  await wait('motion off in the preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'none'");
+  await click('.site-settings [type=submit]');
+  await wait('motion setting persisted', "fetch('/admin/content').then(r=>r.json()).then(data=>data.settings.motion==='off')");
+  await evaluate("document.querySelector('.site-settings [name=motion]').value='on';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
+  await wait('night sweep in admin preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'lighthouse-sweep'");
   await click('.site-settings [type=submit]');
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
   await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
