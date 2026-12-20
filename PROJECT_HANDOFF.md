@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-首页灯塔动效待发布。双端验收、CI 和部署进度记录在 [首页灯塔动效任务卡](.harness/tasks/lighthouse-motion.md)。
+已上线 [首页灯塔动效](.harness/tasks/lighthouse-motion.md)，版本为 `06b47a3`。双端验收、CI 和生产镜像摘要见任务卡。
 
 `6356cb2` 已上线 [统一底部发布入口](.harness/tasks/bottom-publish-action.md)。文章和笔记选时间后从底部确认定时发布，清除时间可恢复立即发布。
 
