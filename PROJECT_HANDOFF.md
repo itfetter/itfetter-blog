@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`6aa2090` 已上线 [四季场景动效](.harness/tasks/lighthouse-motion.md)。后台「首页介绍 → 场景动效」可以预览和保存。
+
 `de17d86` 已上线 [无固定光束与后台动效预览](.harness/tasks/lighthouse-motion.md)。可在「站点设置 → 首页介绍 → 灯塔动效」调整并保存。
 
 已上线 [首页灯塔扫光与波纹](.harness/tasks/lighthouse-motion.md)，版本为 `9b6e0cf`。双端验收、CI 和生产镜像摘要见任务卡。

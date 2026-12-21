@@ -1,5 +1,7 @@
 # 首页灯塔动效
 
+四季场景动效 `6aa2090` 已上线，生产镜像 `sha256:c1d267eda95ac58557a7c43507e979f5673e3494a164b28726df7fdb23dac335`，容器健康。公网 Chrome 1280×900 和 375×800 复测冬季粒子、扫光、波纹和减少动态效果。本地两种视口检查后台预览和开关。 [主线 CI](https://github.com/itfetter/itfetter-blog/actions/runs/50707721419)
+
 场景动效扩展到四季环境。冬季飘雪、春季花瓣、秋季落叶，四季保留缓慢流动的薄雾与水面反光；夜间保留扫光。首页和后台共用图层，后台开关改称「场景动效」，沿用已有开关值。使用现有插画，粒子和光效由 CSS 绘制。
 
 `de17d86` 已上线。镜像摘要 `sha256:284f967e7f8bcdc0d00003e5f480bdea50c8b43ba7795d08044f963901253b11`，生产容器健康，Compose 记录一致。公网 Chrome 桌面与手机复测了新版冬季图、9 秒扫光、波纹和减少动态效果。后台开关与预览在本地两个视口验证，CI 验证了保存和读回。[PR](https://github.com/itfetter/itfetter-blog/pull/72) · [CI](https://github.com/itfetter/itfetter-blog/actions/runs/50645911160)
