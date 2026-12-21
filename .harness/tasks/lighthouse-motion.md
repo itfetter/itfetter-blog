@@ -1,5 +1,9 @@
 # 首页灯塔动效
 
+V4 已从 `gemini` 的 `0f034a0` 合入 `main` 并部署 `d43fbfc`。Compose 和健康容器使用 `sha256:a787148b842e5c9f7d65afa926865d51946446f485ba2cf482e70e73984babbc`。[分支验证](https://github.com/itfetter/itfetter-blog/actions/runs/50764689854) · [主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/50766234507) · [镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/50766234689)
+
+Chrome 1280×900 与手机模拟 375×800 双端目视检查本地首页和后台冬夜预览，画布持续更新，关闭动效后画布隐藏。上线后在同样视口复查公网首页，确认 V4 的 `data-canvas-ready` 标记、连续帧变化和白天雪景布局，无横向溢出。生产后台未单独复测。
+
 Canvas 场景动效 `05d7877` 已部署。Compose 与运行容器均使用 `sha256:e4162759d56d5c309b6f2efe438674f73f3cbb2e0e1ef54fcf7401e46e4c47cc`，容器健康。公网 Chrome 在 1280×900 和 375×800（DPR 2，模拟手机）检查了首页冬季白天场景，画布连续更新，目视核对雪景、海面和排版，页面无横向溢出。使用 Chrome 插件在已登录的生产后台标签页复核冬季夜景。桌面宽 1263px、手机模拟 375×800 均有 Canvas、帧画面持续变化，无横向溢出；手机关闭场景动效后预览切为关闭。已恢复原配置和视口，未保存生产设置。合并前的双端后台夹具验证见 [PR #73](https://github.com/itfetter/itfetter-blog/pull/73)。[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/50723723158) · [镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/50723723265)
 
 `gemini` 分支已按用户确认实装 **V4 全景融合** Canvas 生态场景引擎（在保留原四季底图基础上叠加树冠/花草风动、多层折射海浪、轻柔 2.5D 鼠标/呼吸视差、白天丁达尔光束、夜间 3D 菲涅尔旋转双光束与柔焦镜头耀斑、四季 Bokeh 景深粒子），消除渐隐区重影并保留全部 CI 断言契约。变更与双端验收见 [交接文件](../../gemini/HANDOFF.md)。

@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`d43fbfc` 已上线 [首页 V4 全景动效](.harness/tasks/lighthouse-motion.md)。生产容器健康，公网首页和本地后台预览通过桌面与手机模拟视口检查。
+
 `05d7877` 已上线 [首页 Canvas 场景动效](.harness/tasks/lighthouse-motion.md)。生产容器健康，公网首页桌面及手机模拟视口均确认新版画布持续更新。已在生产后台复核桌面和手机模拟视口的新版夜景预览，临时调整未保存。
 
 `6aa2090` 已上线 [四季场景动效](.harness/tasks/lighthouse-motion.md)。后台「首页介绍 → 场景动效」可以预览和保存。
