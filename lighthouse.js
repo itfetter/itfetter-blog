@@ -21,4 +21,18 @@ function paintLighthouse(hero,choice,now=new Date()) {
   }
   hero.dataset.period = period;
   hero.dataset.motion = choice.motion === 'off' ? 'off' : 'on';
+  const motion = hero.querySelector('.hero-motion');
+  if (motion && !motion.firstElementChild) {
+    const atmosphere = document.createElement('span');
+    atmosphere.className = 'scene-atmosphere';
+    for (let i = 0; i < 32; i++) {
+      const particle = document.createElement('i');
+      particle.style.setProperty('--x', (i * 37 % 101) + '%');
+      particle.style.setProperty('--size', (2 + i * 7 % 5) + 'px');
+      particle.style.setProperty('--duration', (7 + i * 11 % 12) + 's');
+      particle.style.setProperty('--delay', -(i * 13 % 23) + 's');
+      atmosphere.append(particle);
+    }
+    motion.append(atmosphere);
+  }
 }

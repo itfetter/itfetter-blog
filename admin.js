@@ -944,7 +944,7 @@
         <div class="admin-fields lighthouse-fields">
           ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
-          ${select('motion','灯塔动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
+          ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
         </div>
         <p class="lighthouse-hint">保存后对所有访客生效。自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
         <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页介绍',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
