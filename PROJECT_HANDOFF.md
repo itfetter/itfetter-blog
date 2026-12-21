@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`de17d86` 已上线 [无固定光束与后台动效预览](.harness/tasks/lighthouse-motion.md)。可在「站点设置 → 首页介绍 → 灯塔动效」调整并保存。
+
 已上线 [首页灯塔扫光与波纹](.harness/tasks/lighthouse-motion.md)，版本为 `9b6e0cf`。双端验收、CI 和生产镜像摘要见任务卡。
 
 `6356cb2` 已上线 [统一底部发布入口](.harness/tasks/bottom-publish-action.md)。文章和笔记选时间后从底部确认定时发布，清除时间可恢复立即发布。
