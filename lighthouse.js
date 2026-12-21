@@ -23,6 +23,8 @@ function paintLighthouse(hero,choice,now=new Date()) {
   hero.dataset.motion = choice.motion === 'off' ? 'off' : 'on';
   const motion = hero.querySelector('.hero-motion');
   if (motion && !motion.firstElementChild) {
+    const water = document.createElement('span');
+    water.className = 'scene-water';
     const atmosphere = document.createElement('span');
     atmosphere.className = 'scene-atmosphere';
     for (let i = 0; i < 32; i++) {
@@ -33,6 +35,6 @@ function paintLighthouse(hero,choice,now=new Date()) {
       particle.style.setProperty('--delay', -(i * 13 % 23) + 's');
       atmosphere.append(particle);
     }
-    motion.append(atmosphere);
+    motion.append(water, atmosphere);
   }
 }

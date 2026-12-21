@@ -59,7 +59,7 @@ kbd{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radi
 main{min-height:72vh;padding-bottom:36px}
 main:focus{outline:none}
 .wrap:has(>.hero){width:100%}
-.hero{--sky:#e5f4ff;position:relative;isolation:isolate;background:var(--sky);padding:clamp(52px,5vw,86px) 0;overflow-wrap:anywhere}
+.hero{--sky:#e5f4ff;position:relative;isolation:isolate;background:var(--sky);padding:clamp(52px,5vw,86px) 0;overflow:clip;overflow-wrap:anywhere}
 :is(.hero,.settings-preview,.section-scene)[data-period=day]{--ink:#16191f;--accent:#204fbb;--bg:#fff;--surface:#fff;--strong-line:#bdcbd9;color:var(--ink)}
 :is(.hero,.settings-preview,.section-scene)[data-season=spring]{--sky:#f6f3fa}
 :is(.hero,.settings-preview,.section-scene)[data-season=autumn]{--sky:#ffead9}
@@ -71,6 +71,24 @@ main:focus{outline:none}
 .hero::before{content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 4%,#0001 28%,#000 63%)}
 .hero-motion{
   position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;container-type:size;
+}
+:is(.hero,.settings-preview)[data-motion=on]::before,[data-motion=on]>.hero-motion{
+  transform-origin:78% 67%;
+  animation:scene-camera 18s ease-in-out -4s infinite alternate;
+}
+[data-motion=on]>.hero-motion .scene-water{
+  position:absolute;inset:0 0 0 auto;width:min(100%,1760px);
+  background:var(--coast) right var(--scene,top)/100% 200% no-repeat;
+  mask-image:radial-gradient(ellipse 28% 17% at 45% 86%,#000 30%,transparent 100%);
+  animation:scene-swell 6s ease-in-out infinite alternate;
+}
+@keyframes scene-camera{
+  from{transform:scale(1)}
+  to{transform:scale(1.07)}
+}
+@keyframes scene-swell{
+  from{transform:translate(-3px,1px) scaleY(1.012)}
+  to{transform:translate(5px,-3px) scaleY(1.035)}
 }
 [data-motion=on]>.hero-motion::before{
   content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);
@@ -883,6 +901,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .hero::before{inset:auto 0 0;width:100%;height:clamp(185px,48vw,314px);background-size:max(100%,560px) 200%;mask-image:linear-gradient(transparent,#000 34%)}
   .hero-motion{inset:auto 0 0;height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 35%)}
   .hero .hero-motion::before,.hero .hero-motion::after{width:max(100%,560px)}
+  .hero[data-motion=on]>.hero-motion .scene-water{background-size:max(100%,560px) 200%}
   .hero .wrap>div{max-width:100%}
   .hero h1{margin:6px 0 10px}
   .story{grid-template-columns:minmax(0,1fr) 29%;padding:17px 0}
@@ -958,6 +977,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important}
   .hero-motion{display:none}
+  :is(.hero,.settings-preview)[data-motion=on]::before{animation:none}
 }
 
 #design-settings fieldset{border:0;padding:0;min-width:0;margin:16px 0 0}
