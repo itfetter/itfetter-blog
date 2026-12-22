@@ -1,5 +1,15 @@
 # 首页灯塔动效
 
+## 四季固定底图与独立动效
+
+`b75260e` 已部署，Compose 与健康容器均使用 `sha256:6eb4c9d616e4878ae41274063a1446bb92d58d44455ac9d85d4ebcca126461a8`。[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/50952347408) · [镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/50952347390)
+
+V4 的视差移动整幅插画，前景风动范围又覆盖了雪路和围栏。现将道路、建筑和树木留在静态底图。四季沿用原图，切换场景时生成透明纹理，由 CSS 移动独立图层。冬日静雪、冬夜灯火，春季花瓣、夏日波光与夏夜萤火、秋季落叶。四季夜晚都有扫光和星光。后台与首页共用实现，保留自动切换、动效开关及系统减少动态效果。
+
+Chrome 1280×850 和 375×850 手机模拟视口检查本地首页、后台预览和开关。上线后在公网首页临时切换四季昼夜，核对底图位置、动画进度和横向溢出，目视检查四季白天和冬季夜景截图。CI 覆盖后台固定底图、开关保存和读回。未改生产设置，未在生产后台或实体手机复测。
+
+## 历史版本
+
 V4 已从 `gemini` 的 `0f034a0` 合入 `main` 并部署 `d43fbfc`。Compose 和健康容器使用 `sha256:a787148b842e5c9f7d65afa926865d51946446f485ba2cf482e70e73984babbc`。[分支验证](https://github.com/itfetter/itfetter-blog/actions/runs/50764689854) · [主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/50766234507) · [镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/50766234689)
 
 Chrome 1280×900 与手机模拟 375×800 双端目视检查本地首页和后台冬夜预览，画布持续更新，关闭动效后画布隐藏。上线后在同样视口复查公网首页，确认 V4 的 `data-canvas-ready` 标记、连续帧变化和白天雪景布局，无横向溢出。生产后台未单独复测。
