@@ -129,7 +129,26 @@
     }
 
     function readingMinutes(post) {
-      return Math.max(1, Math.ceil((post.body || '').replace(/\s/g,'').length / 400));
+      const blocks = markdownBlocks(post.body || '');
+      let codeLines = 0;
+      for (const block of blocks) {
+        if (block.type === 'code') codeLines += block.text.split('\n').filter(line => line.trim()).length;
+      }
+
+      // An inert template keeps image URLs out of the text without loading the images.
+      const template = document.createElement('template');
+      template.innerHTML = renderMarkdown(blocks.filter(block => block.type !== 'code'));
+      const content = template.content;
+      const images = content.querySelectorAll('img').length;
+      for (const node of content.querySelectorAll('br,img,li,th,td')) node.after(' ');
+      const text = Array.from(content.children, node => node.textContent).join(' ')
+        .replace(/\[([^\]\n]+)\]\([^\s)]+\)/g, '$1')
+        .replace(/https?:\/\/[^\s\u3000-\u303f\uff00-\uffef\p{Script=Han}]+/gu, ' ');
+      const han = text.match(/\p{Script=Han}/gu)?.length || 0;
+      const words = text.match(/[\p{Script=Latin}\d]+(?:['’.-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
+      // Tenths of a second keep exact minute boundaries stable at 300 Han characters or 200 words/min.
+      const tenths = han * 2 + words * 3 + images * 100 + codeLines * 30;
+      return Math.max(1, Math.ceil(tenths / 600));
     }
 
     function storyArt(post, usedCovers, reserved) {

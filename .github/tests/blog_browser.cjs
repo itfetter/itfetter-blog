@@ -161,6 +161,13 @@ async function verify(socket, invalidImage) {
       await hasWidth('expanded note on mobile');
     }
     if (route === 'home') {
+      const fence = '```';
+      const sample = '字'.repeat(100) + ' read'.repeat(50) + '\n![图](assets/example.jpg)\n' +
+        fence + 'js\n' + 'const example = 1;\n\n'.repeat(5) + fence;
+      const bodies = ['', '字'.repeat(301), 'word '.repeat(201), sample, sample + '\n字',
+        '[链接](https://example.com/' + 'path/'.repeat(250) + ')'];
+      assert.deepEqual(await evaluate(`${JSON.stringify(bodies)}.map(body => readingMinutes({body}))`), [1, 2, 2, 1, 2, 1]);
+      assert(await evaluate("document.querySelector('.story .meta span').offsetWidth > 0"));
       await wait('home links', "!!document.querySelector('.hero a[href=\"#projects\"]') && !!document.querySelector('.story[href^=\"#post/\"]')");
       assert.equal(await evaluate(`[
         [2,28,5,59],[3,1,6,0],[6,1,17,59],[9,1,18,0],[12,1,0,0],[1,1,12,0]
