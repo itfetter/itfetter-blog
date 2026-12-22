@@ -303,6 +303,12 @@ async function verify(socket, invalidImage) {
   await wait('motion setting persisted', "fetch('/admin/content').then(r=>r.json()).then(data=>data.settings.motion==='off')");
   await evaluate("document.querySelector('.site-settings [name=motion]').value='on';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
   await wait('night sweep in admin preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'lighthouse-sweep'");
+  assert.equal(await evaluate(`(() => {
+    const preview = document.querySelector('.settings-preview');
+    const base = getComputedStyle(preview, '::before');
+    return base.opacity === '1' && base.transform === 'none' &&
+      !!preview.querySelector('.coast-wave') && !preview.querySelector('.scene-canvas');
+  })()`), true, 'Keep the road on the static background while the sea animates');
   await click('.site-settings [type=submit]');
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
   await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");

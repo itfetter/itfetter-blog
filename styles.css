@@ -70,27 +70,37 @@ main:focus{outline:none}
 :is(.hero,.settings-preview,.section-scene)[data-period=night] .secondary:hover{color:#fff}
 .hero::before{content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 4%,#0001 28%,#000 63%)}
 .hero-motion{
-  position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
-}
-.hero-motion .scene-canvas{
-  display:none;position:absolute;inset:0 0 0 auto;width:min(100%,1760px);height:100%;
+  position:absolute;inset:0 0 0 auto;width:min(100%,1760px);z-index:-1;overflow:hidden;pointer-events:none;
   mask-image:linear-gradient(90deg,transparent 4%,#0001 28%,#000 63%);
 }
-[data-motion=on]>.hero-motion .scene-canvas{display:block}
-:is(.hero,.settings-preview)[data-motion=on][data-canvas-ready="1"]::before{opacity:0}
-.settings-preview .scene-canvas{
-  inset:0;width:100%;height:100%;
-  mask-image:linear-gradient(90deg,transparent 22%,#0001 46%,#000 75%);
+.settings-preview>.hero-motion{mask-image:linear-gradient(90deg,transparent 22%,#0001 46%,#000 75%)}
+.hero-motion :is(i,canvas){position:absolute}
+.coast-drift{inset:0 -12%;animation:coast-wind ease-in-out infinite alternate}
+.coast-fall{left:0;top:-100%;width:100%;height:200%;animation:coast-fall linear infinite}
+@keyframes coast-wind{from{transform:translateX(calc(-1 * var(--wind)))}to{transform:translateX(var(--wind))}}
+@keyframes coast-fall{to{transform:translateY(50%)}}
+.coast-sea{inset:67% 0 0;overflow:hidden;clip-path:polygon(0 0,44% 0,46% 16%,51% 16%,52% 0,63% 0,56% 45%,46% 58%,41% 100%,0 100%)}
+.coast-wave{left:0;top:0;width:65.625%;height:100%;animation:coast-tide ease-in-out infinite}
+@keyframes coast-tide{0%,100%{opacity:.08;transform:translate(-.9%,-1%)}45%{opacity:.9}80%{opacity:.04;transform:translate(1.35%,2.4%)}}
+.coast-smoke{left:88.45%;top:39%;width:1.65%;aspect-ratio:1;background:radial-gradient(closest-side,#fff9,transparent);animation:coast-smoke 6s ease-out infinite}
+@keyframes coast-smoke{
+  0%{transform:translate(-50%,-50%) scale(.28);opacity:0}
+  15%{opacity:.65}
+  60%{transform:translate(-135%,-175%) scale(1.7);opacity:.23}
+  100%{transform:translate(-280%,-280%) scale(2.5);opacity:0}
 }
 [data-motion=on][data-period=night]>.hero-motion::after{
-  content:"";position:absolute;inset:0 0 0 auto;width:min(100%,1760px);
-  background:conic-gradient(from 254deg at 78% 31.5%,transparent 0deg,rgb(255 224 150 / .02) 4deg,rgb(255 232 172 / .07) 12deg,rgb(255 242 204 / .11) 16deg,rgb(255 232 172 / .06) 20deg,rgb(255 224 150 / .02) 28deg,transparent 32deg);
-  mask-image:radial-gradient(ellipse 52% 48% at 78% 31.5%,#000 18%,rgb(0 0 0 / .45) 56%,transparent 100%);
-  transform-origin:78% 31.5%;
-  animation:lighthouse-sweep 11s ease-in-out infinite alternate;
+  content:"";position:absolute;right:22%;top:14.5%;width:46%;height:34%;
+  background:conic-gradient(from 259deg at 100% 50%,transparent,#ffe8b130 7deg,#ffeba880 11deg,#ffeac831 15deg,transparent 22deg);
+  mask-image:linear-gradient(90deg,transparent,#000 90%);transform-origin:right center;
+  animation:lighthouse-sweep 10s ease-in-out -5s infinite alternate;
 }
-.settings-preview[data-motion=on][data-period=night]>.hero-motion::after{width:100%}
-@keyframes lighthouse-sweep{from{transform:rotate(6deg);opacity:.12}50%{opacity:.2}to{transform:rotate(-18deg);opacity:.12}}
+@keyframes lighthouse-sweep{from{transform:rotate(2deg);opacity:.5}to{transform:rotate(-22deg);opacity:.85}}
+.coast-lamp{width:9%;aspect-ratio:1;left:78%;top:31.5%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#fffbd6b0,#ffb65340 33%,transparent);animation:coast-shine 4s ease-in-out infinite alternate}
+.coast-stars{top:0;left:0;width:100%;height:36%;animation:coast-shine 2.8s ease-in-out infinite alternate}
+@keyframes coast-shine{from{opacity:.25}to{opacity:1}}
+.coast-firefly{width:9px;height:9px;background:radial-gradient(closest-side,#fff9a6,#ffde7040,transparent);animation:coast-firefly 7s ease-in-out infinite}
+@keyframes coast-firefly{0%,100%{opacity:0}45%{opacity:1;transform:translate(8px,-10px)}80%{opacity:.2;transform:translate(-5px,-16px)}}
 .hero .wrap>div{max-width:46%}
 .hero .primary{gap:9px;background:var(--ink);color:var(--bg);border-color:transparent}
 .hero .secondary{background:color-mix(in srgb,var(--surface) 70%,transparent);border-color:var(--strong-line)}
@@ -570,7 +580,7 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
   .settings-preview>div{max-width:100%;padding:16px 16px 112px}
   .settings-preview::before{top:auto;height:112px;mask-image:linear-gradient(transparent,#000 40%)}
   .settings-preview>.hero-motion{inset:auto 0 0;height:112px;mask-image:linear-gradient(transparent,#000 40%)}
-  .settings-preview .scene-canvas{mask-image:none}
+
   .site-settings .admin-fields{grid-template-columns:minmax(0,1fr)}
 }
 .admin-editor:not(.site-settings):not(:has(.document-card,.note-editor,.project-series)) .admin-save{position:static;margin-bottom:0;box-shadow:none}
@@ -864,9 +874,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .hero,.home-grid,.index-grid{grid-template-columns:1fr}
   .hero{padding:32px 0 clamp(168px,43vw,280px)}
   .hero::before{inset:auto 0 0;width:100%;height:clamp(185px,48vw,314px);background-size:max(100%,560px) 200%;mask-image:linear-gradient(transparent,#000 34%)}
-  .hero-motion{inset:auto 0 0;height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 35%)}
-  .hero .scene-canvas{inset:0;width:100%;height:100%;mask-image:none}
-  .hero .hero-motion::after{width:max(100%,560px)}
+  .hero>.hero-motion{inset:auto 0 0 auto;width:max(100%,560px);height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 34%)}
   .hero .wrap>div{max-width:100%}
   .hero h1{margin:6px 0 10px}
   .story{grid-template-columns:minmax(0,1fr) 29%;padding:17px 0}
@@ -942,7 +950,6 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important}
   .hero-motion{display:none}
-  :is(.hero,.settings-preview)[data-motion=on][data-canvas-ready="1"]::before{opacity:1}
 }
 
 #design-settings fieldset{border:0;padding:0;min-width:0;margin:16px 0 0}
