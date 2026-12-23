@@ -1,5 +1,11 @@
 # PR #8 · 写作台列表、表单和排期控件
 
+## 2026-12-23 桌面后台全宽
+
+`20c1e0a` 已上线。761px 起仅对后台顶栏和管理工作区覆盖通用 1080px 上限，两侧各留 20px。保留原侧栏逻辑和手机布局。
+
+隔离 Chrome 1280px 桌面可用视口 1265px，顶栏与工作区均为 1225px。文章编辑和列表页检查拖动、收展、刷新记忆及双击复位。375px 触控模拟后台宽 343px，顶部导航正常。前台归档页 1440px 和 375px 分别保持 1080px 和 343px。[自动检查](https://github.com/itfetter/itfetter-blog/actions/runs/51292291936)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51292291997)通过。生产镜像 `sha256:2ff734a279938e2bc80cec8df593cf9e639857ed0d2bd0251ab5cf02308a4be9` 健康，styles.css 哈希与提交一致。
+
 ## 2026-12-23 侧栏收展与分隔线
 
 `f6ad7a1` 已上线。按钮收起至 60px，再次点击恢复上次展开宽度，浏览器用 itfetter-sidebar-expanded-width 单独记录。原布局最低高度 75vh 导致短页面竖线中断，现按动态视口减去顶栏高度计算，底部留白移入工作区。

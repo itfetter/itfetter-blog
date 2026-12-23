@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`20c1e0a` 已上线[桌面后台全宽布局](.harness/tasks/pr-8-gemini-admin-polish.md)。顶栏与工作区各侧留 20px，保留侧栏收展和拖动。隔离浏览器验证桌面及手机模拟，前台布局未改，生产容器健康且样式已核对。
+
 `f6ad7a1` 已上线[侧栏一键收展和分隔线修复](.harness/tasks/pr-8-gemini-admin-polish.md)。保留拖动与双击复位，展开恢复之前宽度。桌面与手机模拟通过，生产容器健康，文件一致。
 
 `11bb281` 已上线[后台侧栏拖动](.harness/tasks/pr-8-gemini-admin-polish.md)。宽度按浏览器记忆，双击边线恢复默认。桌面和手机模拟验收通过，生产健康和文件已核对。
