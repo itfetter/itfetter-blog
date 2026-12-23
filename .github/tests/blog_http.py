@@ -75,6 +75,15 @@ def verify(base, server):
     assert request("/admin" + image, client=admin) == PNG
     request(image, expected=404)
     request(image + "?size=thumbnail", expected=404)
+    def save_banner(url, expected=200):
+        item = {**contents["settings"], "banners": {"notes": {"image": url, "title": "笔记", "motion": "on"}}}
+        request("/admin/content", {"collection": "settings", "item": item}, client=admin, expected=expected)
+
+    save_banner("https://example.org/image.png", 400)
+    save_banner(image)
+    assert request(image) == PNG
+    save_banner("")
+    request(image, expected=404)
     with Image.open(BytesIO(request("/assets/thumbs/release-checklist.jpg"))) as bundled:
         assert bundled.width == 320
 

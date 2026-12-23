@@ -1027,6 +1027,32 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .section-scene p{font-size:.9rem}
 }
 
+.banner-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;border-radius:11px;background:var(--subtle)}
+.banner-tabs button{padding:0;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:600;font-size:.9rem}
+.banner-tabs button:hover{color:var(--accent)}
+.banner-tabs button[aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:0 1px 4px #1232}
+.banner-tools{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.banner-tools button{min-height:42px}
+.banner-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.banner-copy .admin-field:last-child{min-width:92px}
+.site-settings [hidden]{display:none!important}
+.section-scene,.hero{overflow-wrap:anywhere}
+.banner-preview.section-scene{margin:0;gap:6px}
+.banner-preview strong{font-size:clamp(1.4rem,3vw,2rem);line-height:1.3}
+.banner-preview small{color:var(--accent);font-weight:600}
+.admin-card .banner-preview p{color:inherit;margin:0}
+.banner-image{position:absolute;inset:0 0 0 auto;width:70%;height:100%;object-fit:cover;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 44%)}
+.custom-banner::before,.custom-banner.section-scene::after,.hero-motion.ambient::after{display:none}
+.section-scene>.hero-motion{z-index:0;mask-image:linear-gradient(90deg,transparent 40%,#000 70%)}
+@media(max-width:760px){
+  .banner-image{inset:auto 0 0;width:100%;height:clamp(185px,48vw,314px);mask-image:linear-gradient(transparent,#000 36%)}
+  .section-scene.custom-banner{padding-bottom:132px}
+  .section-scene>.banner-image,.section-scene>.hero-motion{inset:auto 0 0;height:130px;mask-image:linear-gradient(transparent,#000 36%)}
+  .settings-preview>.banner-image{height:112px}
+  .banner-copy{grid-template-columns:minmax(0,1fr)}
+  .banner-tabs button{font-size:.82rem}
+}
+
 .row .story-art{border-radius:8px}
 @media(max-width:760px){
   .row{grid-template-columns:clamp(72px,23vw,104px) minmax(0,1fr);gap:5px 12px;padding:16px 0}

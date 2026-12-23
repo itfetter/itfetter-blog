@@ -91,7 +91,7 @@
       const kinds = [...new Set(notes.map(note => note.kind))];
       const selected = key === "category" ? kinds.find(kind => encodeURIComponent(kind) === category) : "";
       const visible = selected ? notes.filter(note => note.kind === selected) : notes;
-      return `<div class="page-intro section-scene" data-section="notes"><h1>开发笔记</h1><p>随手记下的开发做法、AI 实测和踩坑记录。</p></div>
+      return `<div class="page-intro section-scene" data-section="notes">${bannerCopy('notes')}</div>
         <div class="filter-bar"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected ? "" : ' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind === selected ? ' aria-current="true"' : ""}>${escapeHtml(kind)}</a>`).join("")}</nav><span class="subtle" role="status">${visible.length} 条笔记</span></div>
         <div class="note-list">${visible.map(note => {
           const active = noteLink(note) === location.hash;
@@ -110,7 +110,7 @@
 
     function projectsPage(key) {
       const project = projects.find(item => projectLink(item) === `#projects/${key}`);
-      if (!project) return `<div class="page-intro section-scene" data-section="projects"><h1>项目与实验</h1><p>记录小工具的实现过程、当前进度和下一步。</p></div>${projectCards(projects)}`;
+      if (!project) return `<div class="page-intro section-scene" data-section="projects">${bannerCopy('projects')}</div>${projectCards(projects)}`;
       const related = projectPosts(project);
       let last;
       try { last = localStorage.getItem(seriesKey(project)); } catch {}
@@ -188,12 +188,18 @@
     }
 
     let sceneTimer;
+    function bannerCopy(page) {
+      const {title,description} = bannerText(page,settings);
+      return `<h1${page === 'home' ? ' id="welcome"' : ''}>${escapeHtml(title)}</h1>` +
+        (description ? `<p class="${page === 'home' ? 'hero-description' : ''}">${escapeHtml(description)}</p>` : '');
+    }
+
     function refreshLighthouse() {
       clearTimeout(sceneTimer);
       const hero = main.querySelector('.hero, .section-scene');
       if (!hero) return;
       const now = new Date();
-      paintLighthouse(hero,settings,now);
+      paintBanner(hero,settings,hero.dataset.section || "home",false,now);
       const next = new Date(now);
       next.setHours((Math.floor(now.getHours()/6)+1)*6,0,0,0);
       sceneTimer = setTimeout(refreshLighthouse,next-now);
@@ -213,8 +219,8 @@
       const latest = posts.slice(0,6);
       const covers = listCovers(latest);
       return `<section class="hero" aria-labelledby="welcome"><span class="hero-motion" aria-hidden="true"></span><div class="wrap">
-        <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p><h1 id="welcome">${escapeHtml(settings.title)}</h1>
-        <p class="hero-description">${escapeHtml(settings.description)}</p>
+        <div><p class="hero-author">${escapeHtml(settings.author)} 的个人博客</p>${bannerCopy('home')}
+
         <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
         </section>
         <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(post => latestStory(post,covers.get(post))).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
@@ -237,7 +243,7 @@
       const selected = Object.hasOwn(topics, topic) ? topic : '';
       const visible = posts.filter(post => !selected || post.topic === selected);
       const years = [...new Set(visible.map(post => post.date.slice(0,4)))];
-      return `<div class="page-intro section-scene" data-section="archive"><h1>文章归档</h1><p>个人开发、AI 工具体验和技术随手记。</p></div>
+      return `<div class="page-intro section-scene" data-section="archive">${bannerCopy('archive')}</div>
         <div class="filter-bar"><nav class="filters" aria-label="按主题筛选">${[['','全部'],...Object.entries(topics)].map(([key, name]) => `<a class="pill" href="#archive${key ? '/' + key : ''}"${key === selected ? ' aria-current="true"' : ''}>${name}</a>`).join('')}</nav><span class="subtle" role="status">${visible.length} 篇文章</span></div>
         ${years.map(year => `<section><h2 class="year">${year}</h2><ul class="rows">${visible.filter(post => post.date.startsWith(year)).map(post => row(post,covers.get(post))).join('')}</ul></section>`).join('') || '<p class="subtle year">这个主题暂无文章。</p>'}`;
     }
@@ -461,7 +467,7 @@
 
     function about() {
       return `<header class="section-scene page-intro" data-section="about">
-        <p class="about-label">关于本站</p><h1>你好，我是 ${escapeHtml(settings.author)}</h1>
+        <p class="about-label">关于本站</p>${bannerCopy('about')}
         </header><div class="about-page about-content"><div class="about-copy"><p class="lede">我喜欢把平时遇到的小麻烦做成工具。这里记下我是怎么做的，也聊聊把 AI 用进开发之后，哪些地方真的省了时间。</p>
         ${settings.github ? `<a class="secondary" href="${escapeHtml(settings.github)}">访问 GitHub <span aria-hidden="true">↗</span></a>` : ''}
         </div><div class="about-grid">

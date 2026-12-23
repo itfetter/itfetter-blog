@@ -938,16 +938,33 @@
 
   function settingsForm() {
     const {settings} = data;
-    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后会更新前台首页、关于页和页脚。</p></div></div>
-      <form class="admin-editor site-settings"><section class="admin-card"><h3>首页介绍</h3>
+    const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
+    const banners = structuredClone(settings.banners || {});
+    let active = 'home';
+    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div></div>
+      <form class="admin-editor site-settings"><section class="admin-card"><h3>页面横幅</h3>
+        <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>
+        <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
+        <div class="banner-tools">
+          <button type="button" class="secondary" data-banner-upload>上传图片</button>
+          <input type="file" accept="${imageFormats}" hidden data-banner-file>
+          <button type="button" class="admin-back" data-banner-reset>恢复默认图片</button>
+          <span class="admin-action-status" role="status" data-banner-status></span>
+        </div>
+        <div class="banner-copy">
+          ${input('bannerTitle','横幅标题','',70,'text',false)}
+          ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],'off')}
+        </div>
+        ${textarea('bannerDescription','横幅简介','',350,false)}
         <div class="admin-fields lighthouse-fields">
           ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
           ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
         </div>
-        <p class="lighthouse-hint">保存后对所有访客生效。自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
-        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页介绍',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
+        <p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p></section>
+      <section class="admin-card"><h3>博客信息</h3>
+        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
       <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
       <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
@@ -974,18 +991,86 @@
       </details>
       <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
     const form = page.querySelector('.admin-editor');
+    const fields = form.elements;
+    const tabs = form.querySelectorAll('[data-banner]');
+    const upload = form.querySelector('[data-banner-upload]');
+    const reset = form.querySelector('[data-banner-reset]');
+    const picker = form.querySelector('[data-banner-file]');
+    const status = form.querySelector('[data-banner-status]');
+    const homePreview = form.querySelector('.settings-preview');
+    const section = form.querySelector('.banner-preview');
     function previewIntro() {
-      paintLighthouse(form.querySelector('.settings-preview'),{
-        season:form.elements.season.value,period:form.elements.period.value,motion:form.elements.motion.value
-      });
-      form.querySelectorAll('[data-preview]').forEach(node => {
-        const key = node.dataset.preview;
-        const value = form.elements[key].value.trim();
-        node.textContent = key === 'author' && value ? value + ' 的个人博客' : value;
-      });
+      const home = active === 'home';
+      const current = banners[active];
+      const options = {title:fields.title.value,description:fields.description.value,author:fields.author.value,
+        season:fields.season.value,period:fields.period.value,motion:fields.motion.value};
+      const defaults = bannerText(active,options);
+      fields.bannerTitle.placeholder = defaults.title;
+      fields.bannerDescription.placeholder = defaults.description || '添加简介（选填）';
+      current.title = fields.bannerTitle.value.trim();
+      current.description = fields.bannerDescription.value.trim();
+      if (!home) current.motion = fields.bannerMotion.value;
+      options.banners = banners;
+      const copy = bannerText(active,options);
+      const preview = home ? homePreview : section;
+      preview.querySelector('strong').textContent = copy.title;
+      preview.querySelector('small').hidden = !home && active !== 'about';
+      if (home) homePreview.querySelector('small').textContent = options.author + ' 的个人博客';
+      const description = preview.querySelector(home ? '[data-preview=description]' : 'p');
+      description.textContent = copy.description;
+      description.hidden = !copy.description;
+      paintBanner(preview, options, active, true);
+      reset.hidden = !current.image;
+      upload.textContent = current.image ? '更换图片' : '上传图片';
     }
-    previewIntro();
+    function chooseBanner(id) {
+      active = id;
+      const home = id === 'home';
+      const current = banners[id] ||= {};
+      tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.banner === id)));
+      fields.bannerTitle.value = current.title || '';
+      fields.bannerDescription.value = current.description || '';
+      fields.bannerMotion.value = current.motion || 'off';
+      fields.bannerMotion.closest('label').hidden = home;
+      homePreview.hidden = !home;
+      section.hidden = home;
+      section.dataset.section = id;
+      form.querySelector('.lighthouse-fields').hidden = !home;
+      form.querySelector('.lighthouse-hint').hidden = !home;
+      status.textContent = '';
+      previewIntro();
+    }
+    tabs.forEach(tab => tab.onclick = () => chooseBanner(tab.dataset.banner));
+    chooseBanner(active);
     form.addEventListener('input', previewIntro);
+    upload.onclick = () => picker.click();
+    reset.onclick = () => {
+      banners[active].image = '';
+      form.dispatchEvent(new Event('input'));
+      showStatus(status,'已恢复默认图片，保存后生效。','success');
+      upload.focus();
+    };
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      picker.value = '';
+      const controls = [upload,reset,...tabs];
+      controls.forEach(button => button.disabled = true);
+      showStatus(status,'正在上传…','pending');
+      try {
+        const url = await uploadImage(file);
+        const image = new Image();
+        image.src = '/admin' + url;
+        await image.decode();
+        banners[active].image = url;
+        form.dispatchEvent(new Event('input'));
+        showStatus(status,'图片已添加，保存后生效。','success');
+      } catch (error) {
+        showStatus(status,error.name === 'EncodingError' ? '无法预览图片，请更换文件。' : error.message,'error');
+      } finally {
+        controls.forEach(button => button.disabled = false);
+      }
+    };
     const saveResult = form.querySelector('[data-save-status]');
     const trigger = bindCoverUpload(form,form.elements.cardImage);
     trackForm(form,event => {
@@ -997,11 +1082,13 @@
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (trigger.disabled) {
+      if (trigger.disabled || upload.disabled) {
         showStatus(saveResult,'请等图片上传完成。','pending');
         return;
       }
-      save({collection:'settings',item:Object.fromEntries(new FormData(form))},{
+      const fields = new FormData(form);
+      for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
+      save({collection:'settings',item:{...Object.fromEntries(fields),banners}},{
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });
     });

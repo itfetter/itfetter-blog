@@ -64,6 +64,25 @@ def validate_url(value):
             raise ValueError("链接必须是有效的 HTTP 或 HTTPS 地址。")
 
 
+def validate_banners(banners):
+    if not isinstance(banners, dict):
+        raise ValueError("横幅设置格式有误。")
+    result = {}
+    for page, item in banners.items():
+        if page not in ("home", "archive", "notes", "projects", "about") or not isinstance(item, dict):
+            raise ValueError("横幅页面有误。")
+        limits = {"title": 70, "description": 350, "image": 500}
+        banner = text_fields(item, limits, limits)
+        if banner["image"] and not MEDIA_URL.fullmatch(banner["image"]):
+            raise ValueError("请上传有效的横幅图片。")
+        if page != "home":
+            banner["motion"] = item.get("motion", "off")
+            if banner["motion"] not in ("on", "off"):
+                raise ValueError("横幅动效设置有误。")
+        result[page] = banner
+    return result
+
+
 def update_content(data, change):
     if not isinstance(change, dict):
         raise ValueError("提交内容格式有误。")
@@ -86,6 +105,7 @@ def update_content(data, change):
         if motion not in ("on", "off"):
             raise ValueError("请选择有效的首页动效设置。")
         settings["motion"] = motion
+        settings["banners"] = validate_banners(values.get("banners", data["settings"].get("banners", {})))
         validate_url(settings["github"])
         image = settings["cardImage"]
         if image and not MEDIA_URL.fullmatch(image) and not image.startswith("assets/"):
@@ -249,6 +269,11 @@ def put_metadata(db, key, value):
     db.execute("INSERT OR REPLACE INTO metadata VALUES (?,?)", (key, json.dumps(value, ensure_ascii=False)))
     if key == "settings":
         db.execute("DELETE FROM public_media WHERE collection='settings' AND entry_id='home-card'")
+        db.execute("DELETE FROM public_media WHERE collection='settings' AND entry_id LIKE 'banner-%'")
+        for page, banner in value.get("banners", {}).items():
+            match = MEDIA_URL.fullmatch(banner.get("image", ""))
+            if match:
+                db.execute("INSERT INTO public_media VALUES ('settings',?,?)", ("banner-" + page, match[1]))
         image = MEDIA_URL.fullmatch(value.get("cardImage", ""))
         if image and value.get("cardTitle"):
             db.execute("INSERT INTO public_media VALUES ('settings','home-card',?)", (image.group(1),))

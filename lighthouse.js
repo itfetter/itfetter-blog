@@ -124,6 +124,45 @@ function paintSceneLayers(parent, season, period) {
 }
 
 
+function bannerText(page, settings) {
+  const defaults = {
+    home: [settings.title, settings.description],
+    archive: ['文章归档', '个人开发、AI 工具体验和技术随手记。'],
+    notes: ['开发笔记', '随手记下的开发做法、AI 实测和踩坑记录。'],
+    projects: ['项目与实验', '记录小工具的实现过程、当前进度和下一步。'],
+    about: ['你好，我是 ' + settings.author, '']
+  };
+  const banner = settings.banners?.[page];
+  return {title:banner?.title || defaults[page][0], description:banner?.description || defaults[page][1]};
+}
+
+function paintBanner(hero, settings, page, preview = false, now = new Date()) {
+  const banner = settings.banners?.[page] || {};
+  const home = page === 'home';
+  const motion = home ? settings.motion : banner.motion || 'off';
+  const src = banner.image ? (preview ? '/admin' : '') + banner.image + '?size=preview' : '';
+  if (hero.dataset.image !== src) {
+    hero.dataset.image = src;
+    hero.querySelector('.banner-image')?.remove();
+    hero.classList.remove('custom-banner');
+    if (src) {
+      const image = new Image();
+      image.className = 'banner-image';
+      image.alt = '';
+      image.onload = () => {
+        if (image.parentNode === hero) hero.classList.add('custom-banner');
+      };
+      image.onerror = () => image.remove();
+      hero.prepend(image);
+      image.src = src;
+    }
+  }
+  if (!home && !hero.querySelector('.hero-motion')) {
+    sceneLayer(hero,'hero-motion','span').setAttribute('aria-hidden','true');
+  }
+  paintLighthouse(hero,{...settings,motion},now);
+}
+
 function paintLighthouse(hero, choice, now = new Date()) {
   const {season, period} = lighthouseAt(now, choice);
   const imageSrc = './assets/coast-' + season + '.jpg?v=beamless';
@@ -142,9 +181,18 @@ function paintLighthouse(hero, choice, now = new Date()) {
 
   const layer = hero.querySelector('.hero-motion');
   if (!layer) return;
-  const key = [season, period, motion].join('-');
+  const ambient = !!hero.dataset.section || !!hero.dataset.image;
+  const key = [season, period, motion, ambient].join('-');
   if (layer.dataset.scene === key) return;
   layer.replaceChildren();
-  if (motion === 'on') paintSceneLayers(layer, season, period);
+  layer.classList.toggle('ambient',ambient);
+  if (motion === 'on') {
+    if (!ambient) paintSceneLayers(layer, season, period);
+    else if (season !== 'summer') fallingLayer(layer, season, 1, season === 'winter' ? 55 : 24, Math.random);
+    else for (let i = 0; i < 14; i++) {
+      const spark = sceneLayer(layer,'coast-firefly');
+      spark.style.cssText = `left:${50+Math.random()*48}%;top:${10+Math.random()*80}%;animation-delay:-${i*.6}s`;
+    }
+  }
   layer.dataset.scene = key;
 }
