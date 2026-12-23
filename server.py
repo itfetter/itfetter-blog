@@ -55,6 +55,7 @@ STATIC_FILES = {
     "/assets/first-release.jpg": ("assets/first-release.jpg", "image/jpeg"),
     "/assets/markdown-preview.jpg": ("assets/markdown-preview.jpg", "image/jpeg"),
     "/assets/local-metrics.jpg": ("assets/local-metrics.jpg", "image/jpeg"),
+    "/assets/note-search.svg": ("assets/note-search.svg", "image/svg+xml"),
     "/assets/itfetter-icon.svg": ("assets/itfetter-icon.svg", "image/svg+xml"),
 }
 STATIC_FILES.update({

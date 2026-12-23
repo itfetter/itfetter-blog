@@ -155,6 +155,7 @@ async function verify(socket, invalidImage) {
         const filter = document.querySelector('.filter-bar');
         return header.offsetWidth === 1080 && list.offsetWidth === header.offsetWidth && filter.offsetWidth === header.offsetWidth;
       })()`);
+      await wait('sample search illustration', loaded('.note-gallery img[src="assets/note-search.svg"]'));
       await click('.note-entry summary');
       await wait('expanded note uses reading width', "document.querySelector('.note-entry details[open] .note-detail')?.offsetWidth === 720");
       await send('Emulation.setDeviceMetricsOverride',{width:375,height:800,deviceScaleFactor:1,mobile:true});
@@ -163,11 +164,7 @@ async function verify(socket, invalidImage) {
       await wait('note reader', "document.querySelector('.note-reader').open");
       await key('Escape','Escape',27);
       await wait('reader dismissed', "!document.querySelector('.note-reader').open");
-      await click('.note-entry .note-save');
-      await click('[data-favorites]');
-      await wait('saved note only', "document.querySelectorAll('.note-entry:not([hidden])').length === 1");
-      await click('[data-favorites]');
-      await click('.note-entry .note-save');
+      assert.equal(await evaluate("document.querySelectorAll('.note-save,[data-favorites]').length"), 0);
     }
     if (route === 'home') {
       const fence = '```';

@@ -87,15 +87,20 @@
     const seriesKey = project => `itfetter-series:${project.id}`;
     const sampleLabel = item => item.sample ? '<span>示例</span>' : '';
 
-    const noteSaves = new Set();
-    try {
-      const ids = JSON.parse(localStorage.getItem('itfetter.notes') || '[]');
-      if (Array.isArray(ids)) ids.forEach(id => noteSaves.add(id));
-    } catch {}
+    const sampleIllustrations = {
+      'note-search-focus': '![清空搜索后，光标回到输入框](assets/note-search.svg)',
+      'note-model-input': '![并排比较两组模型输出](assets/prompt-comparison.jpg)',
+      'note-phone-check': '![在电脑和手机上对照检查页面](assets/release-checklist.jpg)',
+      'note-markdown-export': '![并排查看 Markdown 源码和渲染结果](assets/markdown-preview.jpg)'
+    };
 
     function noteContent(note) {
       const blocks = markdownBlocks(note.detail || '');
       const parsed = readingContent(blocks,false);
+      const illustration = note.sample && sampleIllustrations[note.id];
+      if (illustration && !parsed.content.querySelector('img, pre')) {
+        parsed.innerHTML += renderMarkdown(markdownBlocks(illustration));
+      }
       const images = [...parsed.content.querySelectorAll('img.article-image')].slice(0,3);
       const code = blocks.find(block => block.type === 'code');
       let preview = '';
@@ -120,7 +125,6 @@
         <div class="note-stamp" aria-hidden="true">${note.date.slice(-2)}<small>${Number(note.date.slice(5,7))} 月</small></div>
         <div class="note-paper">
           <div class="meta"><span class="tag">${escapeHtml(note.kind)}</span>${date(note)}${sampleLabel(note)}
-            <button class="note-save" aria-label="收藏笔记：${label}" aria-pressed="${noteSaves.has(note.id)}" title="收藏到此浏览器"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></button>
           </div>
           <h2 class="note-title"><a href="${noteLink(note)}">${label}</a></h2>
           <p class="note-summary">${escapeHtml(note.text)}</p>${preview}
@@ -135,7 +139,7 @@
       const visible = notes.filter(note => !selected || note.kind === selected);
       const months = [...new Set(visible.map(note => note.date.slice(0,7)))];
       return `<div class="page-intro section-scene" data-section="notes">${bannerCopy('notes')}</div>
-        <div class="filter-bar note-filters"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected?'':' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind===selected?' aria-current="true"':''}>${escapeHtml(kind)}</a>`).join('')}<button class="pill" data-favorites aria-pressed="false">收藏</button></nav>
+        <div class="filter-bar note-filters"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected?'':' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind===selected?' aria-current="true"':''}>${escapeHtml(kind)}</a>`).join('')}</nav>
         <label class="note-find"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索笔记或代码" placeholder="搜索笔记或代码"></label></div>
         <button class="pill note-date-clear" hidden></button>
         <div class="note-list"><div class="note-feed">${visible.map(timelineEntry).join('')}
@@ -149,7 +153,6 @@
 
     function bindNotes() {
       const find = main.querySelector('.note-find input');
-      const favorites = main.querySelector('[data-favorites]');
       const month = main.querySelector('.note-month select');
       const days = main.querySelector('.note-days');
       const clearDate = main.querySelector('.note-date-clear');
@@ -162,10 +165,9 @@
         clearDate.hidden = !day;
         clearDate.textContent = day + ' ×';
         const term = find.value.trim().toLowerCase();
-        const onlySaved = favorites.getAttribute('aria-pressed') === 'true';
         let count = 0, last = '';
         for (const {row,n} of entries) {
-          row.hidden = Boolean((day && n.date!==day) || (onlySaved && !noteSaves.has(n.id)) ||
+          row.hidden = Boolean((day && n.date!==day) ||
             (term && ![n.title,n.text,n.kind,n.detail].join(' ').toLowerCase().includes(term)));
           if (!row.hidden) {
             row.querySelector('.note-stamp').style.visibility = last===n.date?'hidden':'';
@@ -175,7 +177,7 @@
         }
         main.querySelector('.note-month span').textContent = count+' 条笔记';
         empty.hidden = count>0;
-        empty.querySelector('p').textContent = !notes.length?'暂无已发布的笔记。':onlySaved&&!noteSaves.size?'此浏览器还没有收藏笔记。':'没有匹配的笔记。';
+        empty.querySelector('p').textContent = !notes.length?'暂无已发布的笔记。':'没有匹配的笔记。';
         empty.querySelector('button').hidden = !notes.length;
       }
       function calendar() {
@@ -195,7 +197,6 @@
         if (link) link.textContent = '图片加载失败，打开原图 ↗';
       },true);
       find.oninput = filter;
-      favorites.onclick = () => { favorites.setAttribute('aria-pressed',favorites.getAttribute('aria-pressed')!=='true'); filter(); };
       month.onchange = () => { day=''; calendar(); filter(); };
       days.onclick = event => {
         const value = event.target.dataset.day;
@@ -205,20 +206,12 @@
         filter();
       };
       empty.querySelector('button').onclick = () => {
-        find.value=''; day=''; favorites.setAttribute('aria-pressed','false'); calendar(); filter(); find.focus();
+        find.value=''; day=''; calendar(); filter(); find.focus();
       };
       main.querySelector('.note-feed').onclick = event => {
         const row = event.target.closest('.note-entry');
         if (!row) return;
         const n = records.get(row.dataset.note);
-        const save = event.target.closest('.note-save');
-        if (save) {
-          if (noteSaves.has(n.id)) noteSaves.delete(n.id); else noteSaves.add(n.id);
-          try { localStorage.setItem('itfetter.notes',JSON.stringify([...noteSaves])); }
-          catch { save.title='当前浏览器仅支持本次收藏'; }
-          save.setAttribute('aria-pressed',noteSaves.has(n.id));
-          filter();
-        }
         if (event.target.closest('.note-focus')) {
           reader.querySelector('.reading').innerHTML = `<span class="tag">${escapeHtml(n.kind)}</span><h2 id="focus-title">${escapeHtml(n.title)}</h2><p>${escapeHtml(n.text)}</p>${row.querySelector('.note-detail')?.innerHTML||''}`;
           reader.showModal();
