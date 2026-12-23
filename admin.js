@@ -1604,6 +1604,7 @@
     }
     window.addEventListener('scroll',positionOverlays,{signal,passive:true});
     window.addEventListener('resize',positionOverlays,{signal});
+    document.addEventListener('sidebarresize',positionOverlays,{signal});
     canvas.addEventListener('scroll',positionOverlays,{capture:true,passive:true});
 
     function paintTableSize(choice) {
@@ -2732,6 +2733,45 @@
     paint();
     return () => markdown;
   }
+  function setupSidebar() {
+    const layout = document.querySelector('.admin-layout');
+    const handle = layout.querySelector('.sidebar-resizer');
+    const key = 'itfetter-sidebar-width';
+    let width = 170;
+    function resize(value) {
+      width = Math.max(60, Math.min(170, Math.round(value)));
+      layout.style.setProperty('--sidebar-width', width + 'px');
+      layout.classList.toggle('is-compact', width < 128);
+      handle.setAttribute('aria-valuenow', width);
+      document.dispatchEvent(new Event('sidebarresize'));
+    }
+    function save() {
+      try { localStorage.setItem(key, String(width)); } catch {}
+    }
+    try { resize(Number(localStorage.getItem(key)) || 170); } catch {}
+    for (const button of layout.querySelectorAll('.admin-nav button')) {
+      button.title = button.textContent.trim();
+    }
+    handle.onpointerdown = event => {
+      if (event.button !== 0) return;
+      const start = width;
+      handle.setPointerCapture(event.pointerId);
+      handle.onpointermove = move => resize(start + move.clientX - event.clientX);
+      handle.onlostpointercapture = () => {
+        handle.onpointermove = null;
+        save();
+      };
+    };
+    handle.ondblclick = () => { resize(170); save(); };
+    handle.onkeydown = event => {
+      const sizes = {ArrowLeft:width - 10,ArrowRight:width + 10,Home:60,End:170};
+      if (!Object.hasOwn(sizes,event.key)) return;
+      event.preventDefault();
+      resize(sizes[event.key]);
+      save();
+    };
+  }
+  setupSidebar();
   document.querySelectorAll('.admin-nav button').forEach(button => button.addEventListener('click', () => {
     if (data) switchView(button.dataset.view);
   }));
