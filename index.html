@@ -87,17 +87,147 @@
     const seriesKey = project => `itfetter-series:${project.id}`;
     const sampleLabel = item => item.sample ? '<span>示例</span>' : '';
 
+    const noteSaves = new Set();
+    try {
+      const ids = JSON.parse(localStorage.getItem('itfetter.notes') || '[]');
+      if (Array.isArray(ids)) ids.forEach(id => noteSaves.add(id));
+    } catch {}
+
+    function noteContent(note) {
+      const blocks = markdownBlocks(note.detail || '');
+      const parsed = readingContent(blocks,false);
+      const images = [...parsed.content.querySelectorAll('img.article-image')].slice(0,3);
+      const code = blocks.find(block => block.type === 'code');
+      let preview = '';
+      if (images.length) {
+        preview = '<div class="note-gallery">' + images.map(image => {
+          const src = image.getAttribute('src');
+          const original = image.closest('a')?.getAttribute('href') || src;
+          return `<a href="${escapeHtml(original)}" target="_blank" rel="noopener" aria-label="查看原图"><img loading="lazy" decoding="async" src="${escapeHtml(src)}" alt="${escapeHtml(image.alt)}"></a>`;
+        }).join('') + '</div>';
+      } else if (code) {
+        const lines = code.text.split('\n');
+        preview = `<pre class="note-snippet"><code>${escapeHtml(lines.slice(0,5).join('\n'))}${lines.length>5?'\n…':''}</code></pre>`;
+      }
+      return {preview,body:parsed.innerHTML};
+    }
+
+    function timelineEntry(note) {
+      const active = noteLink(note) === location.hash;
+      const {preview,body} = noteContent(note);
+      const label = escapeHtml(note.title);
+      return `<article class="note-entry" data-note="${escapeHtml(note.id)}"${active?' id="selected-note" tabindex="-1"':''}>
+        <div class="note-stamp" aria-hidden="true">${note.date.slice(-2)}<small>${Number(note.date.slice(5,7))} 月</small></div>
+        <div class="note-paper">
+          <div class="meta"><span class="tag">${escapeHtml(note.kind)}</span>${date(note)}${sampleLabel(note)}
+            <button class="note-save" aria-label="收藏笔记：${label}" aria-pressed="${noteSaves.has(note.id)}" title="收藏到此浏览器"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg></button>
+          </div>
+          <h2 class="note-title"><a href="${noteLink(note)}">${label}</a></h2>
+          <p class="note-summary">${escapeHtml(note.text)}</p>${preview}
+          ${body?`<details${active?' open':''}><summary><span>展开全文 ↓</span><span>收起 ↑</span></summary><div class="note-detail reading">${body}</div></details>`:''}
+          <button class="note-focus">专注阅读 ↗</button>
+        </div></article>`;
+    }
+
     function notesPage(key, category) {
       const kinds = [...new Set(notes.map(note => note.kind))];
-      const selected = key === "category" ? kinds.find(kind => encodeURIComponent(kind) === category) : "";
-      const visible = selected ? notes.filter(note => note.kind === selected) : notes;
+      const selected = key === 'category' && kinds.find(kind => encodeURIComponent(kind) === category);
+      const visible = notes.filter(note => !selected || note.kind === selected);
+      const months = [...new Set(visible.map(note => note.date.slice(0,7)))];
       return `<div class="page-intro section-scene" data-section="notes">${bannerCopy('notes')}</div>
-        <div class="filter-bar"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected ? "" : ' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind === selected ? ' aria-current="true"' : ""}>${escapeHtml(kind)}</a>`).join("")}</nav><span class="subtle" role="status">${visible.length} 条笔记</span></div>
-        <div class="note-list">${visible.map(note => {
-          const active = noteLink(note) === location.hash;
-          const heading = `<span class="meta">${date(note)}<span class="tag">${escapeHtml(note.kind)}</span>${sampleLabel(note)}</span><span class="note-title">${escapeHtml(note.title)}</span><span class="note-summary">${escapeHtml(note.text)}</span>`;
-          return `<article class="note-entry"${active ? ' id="selected-note" tabindex="-1"' : ""}>${note.detail ? `<details${active ? " open" : ""}><summary>${heading}</summary><div class="note-detail reading">${renderMarkdown(markdownBlocks(note.detail),false,true)}</div></details>` : heading}</article>`;
-        }).join("") || '<p class="subtle">暂无已发布的笔记。</p>'}</div>`;
+        <div class="filter-bar note-filters"><nav class="filters" aria-label="按笔记类别筛选"><a class="pill" href="#notes"${selected?'':' aria-current="true"'}>全部</a>${kinds.map(kind => `<a class="pill" href="#notes/category/${encodeURIComponent(kind)}"${kind===selected?' aria-current="true"':''}>${escapeHtml(kind)}</a>`).join('')}<button class="pill" data-favorites aria-pressed="false">收藏</button></nav>
+        <label class="note-find"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索笔记或代码" placeholder="搜索笔记或代码"></label></div>
+        <button class="pill note-date-clear" hidden></button>
+        <div class="note-list"><div class="note-feed">${visible.map(timelineEntry).join('')}
+          <div class="note-empty" hidden><p></p><button class="secondary">清除筛选</button></div>
+        </div>
+        <aside class="note-side"><section><div class="note-month"><select aria-label="笔记月份">${months.map(m=>`<option value="${m}">${m.replace('-',' 年 ')} 月</option>`).join('')}</select><span role="status"></span></div><div class="note-days"></div></section>
+          <h3>主题索引</h3>${kinds.map(k=>`<a href="#notes/category/${encodeURIComponent(k)}">${escapeHtml(k)}<small>${notes.filter(n=>n.kind===k).length} 条</small></a>`).join('')}
+        </aside></div>
+        <dialog class="note-reader" aria-labelledby="focus-title"><form method="dialog"><button class="icon" aria-label="关闭专注阅读">×</button></form><div class="reading"></div></dialog>`;
+    }
+
+    function bindNotes() {
+      const find = main.querySelector('.note-find input');
+      const favorites = main.querySelector('[data-favorites]');
+      const month = main.querySelector('.note-month select');
+      const days = main.querySelector('.note-days');
+      const clearDate = main.querySelector('.note-date-clear');
+      const reader = main.querySelector('.note-reader');
+      const empty = main.querySelector('.note-empty');
+      const records = new Map(notes.map(n=>[n.id,n]));
+      const entries = [...main.querySelectorAll('.note-entry')].map(row => ({row,n:records.get(row.dataset.note)}));
+      let day = '';
+      function filter() {
+        clearDate.hidden = !day;
+        clearDate.textContent = day + ' ×';
+        const term = find.value.trim().toLowerCase();
+        const onlySaved = favorites.getAttribute('aria-pressed') === 'true';
+        let count = 0, last = '';
+        for (const {row,n} of entries) {
+          row.hidden = Boolean((day && n.date!==day) || (onlySaved && !noteSaves.has(n.id)) ||
+            (term && ![n.title,n.text,n.kind,n.detail].join(' ').toLowerCase().includes(term)));
+          if (!row.hidden) {
+            row.querySelector('.note-stamp').style.visibility = last===n.date?'hidden':'';
+            last = n.date;
+            count++;
+          }
+        }
+        main.querySelector('.note-month span').textContent = count+' 条笔记';
+        empty.hidden = count>0;
+        empty.querySelector('p').textContent = !notes.length?'暂无已发布的笔记。':onlySaved&&!noteSaves.size?'此浏览器还没有收藏笔记。':'没有匹配的笔记。';
+        empty.querySelector('button').hidden = !notes.length;
+      }
+      function calendar() {
+        if (!month.value) { month.closest('aside').hidden = true; return; }
+        const [year,m] = month.value.split('-').map(Number);
+        const offset = new Date(year,m-1,1).getDay();
+        const dates = new Set(entries.map(({n})=>n.date));
+        days.innerHTML = [...'日一二三四五六'].map(d=>`<small>${d}</small>`).join('') + '<span></span>'.repeat(offset) +
+          Array.from({length:new Date(year,m,0).getDate()},(_,i)=>{
+            const value = month.value+'-'+String(i+1).padStart(2,'0');
+            return dates.has(value)?`<button data-day="${value}" aria-label="${value}" aria-pressed="${value===day}">${i+1}</button>`:`<span>${i+1}</span>`;
+          }).join('');
+      }
+      clearDate.onclick = () => { day=''; calendar(); filter(); find.focus(); };
+      main.querySelector('.note-feed').addEventListener('error',event => {
+        const link = event.target.closest('.note-gallery a');
+        if (link) link.textContent = '图片加载失败，打开原图 ↗';
+      },true);
+      find.oninput = filter;
+      favorites.onclick = () => { favorites.setAttribute('aria-pressed',favorites.getAttribute('aria-pressed')!=='true'); filter(); };
+      month.onchange = () => { day=''; calendar(); filter(); };
+      days.onclick = event => {
+        const value = event.target.dataset.day;
+        if (!value) return;
+        day = day===value?'':value;
+        days.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===day));
+        filter();
+      };
+      empty.querySelector('button').onclick = () => {
+        find.value=''; day=''; favorites.setAttribute('aria-pressed','false'); calendar(); filter(); find.focus();
+      };
+      main.querySelector('.note-feed').onclick = event => {
+        const row = event.target.closest('.note-entry');
+        if (!row) return;
+        const n = records.get(row.dataset.note);
+        const save = event.target.closest('.note-save');
+        if (save) {
+          if (noteSaves.has(n.id)) noteSaves.delete(n.id); else noteSaves.add(n.id);
+          try { localStorage.setItem('itfetter.notes',JSON.stringify([...noteSaves])); }
+          catch { save.title='当前浏览器仅支持本次收藏'; }
+          save.setAttribute('aria-pressed',noteSaves.has(n.id));
+          filter();
+        }
+        if (event.target.closest('.note-focus')) {
+          reader.querySelector('.reading').innerHTML = `<span class="tag">${escapeHtml(n.kind)}</span><h2 id="focus-title">${escapeHtml(n.title)}</h2><p>${escapeHtml(n.text)}</p>${row.querySelector('.note-detail')?.innerHTML||''}`;
+          reader.showModal();
+          reader.scrollTop=0;
+        }
+      };
+      reader.onclick = e => { if (e.target===reader) reader.close(); };
+      calendar();
+      filter();
     }
 
     function projectCards(items) {
@@ -248,13 +378,9 @@
         ${years.map(year => `<section><h2 class="year">${year}</h2><ul class="rows">${visible.filter(post => post.date.startsWith(year)).map(post => row(post,covers.get(post))).join('')}</ul></section>`).join('') || '<p class="subtle year">这个主题暂无文章。</p>'}`;
     }
 
-    function article(post, series) {
-      const related = posts.find(item => item.topic === post.topic && item !== post);
-      const linkSection = section => series ? seriesLink(post,series.project,section) : `${postLink(post)}/${section}`;
-      const next = series && series.items[series.index + 1];
-      const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
+    function readingContent(blocks, article) {
       const parsed = document.createElement('template');
-      parsed.innerHTML = renderMarkdown(markdownBlocks(post.body),true);
+      parsed.innerHTML = renderMarkdown(blocks,article,true);
       for (const image of parsed.content.querySelectorAll('img.article-image[src^="/media/"]')) {
         const original = image.getAttribute('src');
         const link = document.createElement('a');
@@ -271,6 +397,15 @@
         image.replaceWith(link);
         link.append(image,hint);
       }
+      return parsed;
+    }
+
+    function article(post, series) {
+      const related = posts.find(item => item.topic === post.topic && item !== post);
+      const linkSection = section => series ? seriesLink(post,series.project,section) : `${postLink(post)}/${section}`;
+      const next = series && series.items[series.index + 1];
+      const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
+      const parsed = readingContent(markdownBlocks(post.body),true);
       const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) =>
         `<li><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
       const discussion = `<a class="toc-comments" href="${linkSection('comments')}"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
@@ -531,7 +666,10 @@
           mountEngagement(post);
         }
       }
-      else if (page === 'notes') main.innerHTML = notesPage(key, section);
+      else if (page === 'notes') {
+        main.innerHTML = notesPage(key, section);
+        bindNotes();
+      }
       else if (page === 'projects') main.innerHTML = projectsPage(key);
       else if (page === 'about') main.innerHTML = about();
       else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';

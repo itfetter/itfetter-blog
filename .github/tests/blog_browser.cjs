@@ -159,6 +159,15 @@ async function verify(socket, invalidImage) {
       await wait('expanded note uses reading width', "document.querySelector('.note-entry details[open] .note-detail')?.offsetWidth === 720");
       await send('Emulation.setDeviceMetricsOverride',{width:375,height:800,deviceScaleFactor:1,mobile:true});
       await hasWidth('expanded note on mobile');
+      await click('.note-entry .note-focus');
+      await wait('note reader', "document.querySelector('.note-reader').open");
+      await key('Escape','Escape',27);
+      await wait('reader dismissed', "!document.querySelector('.note-reader').open");
+      await click('.note-entry .note-save');
+      await click('[data-favorites]');
+      await wait('saved note only', "document.querySelectorAll('.note-entry:not([hidden])').length === 1");
+      await click('[data-favorites]');
+      await click('.note-entry .note-save');
     }
     if (route === 'home') {
       const fence = '```';
