@@ -460,9 +460,20 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-workspace .secondary:hover:not(:disabled){border-color:var(--strong-line)}
 .form-error{font-size:.875rem;font-weight:650;margin-bottom:3px}
 .admin-layout{display:grid;grid-template-columns:var(--sidebar-width,170px) minmax(0,1fr);min-height:75vh;gap:28px}
-.sidebar-resizer{display:none}
+.sidebar-resizer,.sidebar-toggle{display:none}
 @media(min-width:761px){
+  main:has(>.admin-layout){padding-bottom:0}
+  .admin-layout{min-height:calc(100dvh - var(--admin-header-height) - 1px)}
+  .admin-layout .admin-workspace{padding-bottom:36px}
   .admin-sidebar{position:relative}
+  .sidebar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .sidebar-heading h1{white-space:nowrap}
+  .admin-sidebar .sidebar-heading h1{padding:0 0 0 9px}
+  .sidebar-toggle{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:7px;background:transparent;color:var(--muted)}
+  .sidebar-toggle:hover,.sidebar-toggle:focus-visible{background:var(--hover);color:var(--accent)}
+  .sidebar-toggle:active{background:var(--selected)}
+  .is-compact .sidebar-heading{justify-content:center}
+  .is-compact .sidebar-toggle svg{transform:scaleX(-1)}
   .sidebar-resizer{display:block;position:absolute;inset:0 -7px 0 auto;width:13px;cursor:col-resize;touch-action:none;user-select:none;z-index:2}
   .sidebar-resizer::before{content:"";position:absolute;inset:0 5px;border-radius:2px;transition:background .15s}
   .sidebar-resizer:is(:hover,:focus-visible,:active)::before{background:var(--accent)}

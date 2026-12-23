@@ -2737,18 +2737,37 @@
     const layout = document.querySelector('.admin-layout');
     const handle = layout.querySelector('.sidebar-resizer');
     const key = 'itfetter-sidebar-width';
+    const toggle = layout.querySelector('.sidebar-toggle');
+    const expandedKey = 'itfetter-sidebar-expanded-width';
     let width = 170;
+    let expandedWidth = 170;
     function resize(value) {
       width = Math.max(60, Math.min(170, Math.round(value)));
       layout.style.setProperty('--sidebar-width', width + 'px');
-      layout.classList.toggle('is-compact', width < 128);
+      const compact = width < 128;
+      layout.classList.toggle('is-compact', compact);
+      toggle.title = compact ? '展开侧栏' : '收起侧栏';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.setAttribute('aria-expanded', String(!compact));
       handle.setAttribute('aria-valuenow', width);
       document.dispatchEvent(new Event('sidebarresize'));
     }
     function save() {
-      try { localStorage.setItem(key, String(width)); } catch {}
+      if (width >= 128) expandedWidth = width;
+      try {
+        localStorage.setItem(key, String(width));
+        localStorage.setItem(expandedKey, String(expandedWidth));
+      } catch {}
     }
-    try { resize(Number(localStorage.getItem(key)) || 170); } catch {}
+    try {
+      width = Number(localStorage.getItem(key)) || 170;
+      expandedWidth = width >= 128 ? width : Number(localStorage.getItem(expandedKey)) || 170;
+    } catch {}
+    resize(width);
+    toggle.onclick = () => {
+      resize(width < 128 ? expandedWidth : 60);
+      save();
+    };
     for (const button of layout.querySelectorAll('.admin-nav button')) {
       button.title = button.textContent.trim();
     }
