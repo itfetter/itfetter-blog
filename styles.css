@@ -803,8 +803,21 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .document-editor>p:only-child:has(>br:only-child)::before{content:"开始输入正文，或直接粘贴图片…";color:var(--muted);opacity:.7;pointer-events:none}
 .document-editor .article-image{cursor:pointer;transition:border-color .16s,box-shadow .16s}
 .document-editor .article-image:hover{border-color:var(--strong-line)}
-.document-editor .article-image.is-selected-image{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-.image-toolbar{position:fixed;z-index:4;max-width:calc(100vw - 16px);background:var(--surface);border:1px solid var(--strong-line);border-radius:8px;box-shadow:0 4px 12px #0002;padding:4px 6px}
+body:has(.editor-viewer[open]){overflow:hidden}
+.editor-viewer[open]{display:grid;grid-template-rows:1fr auto;width:100%;height:100dvh;max-width:none;max-height:none;padding:0 0 max(12px,env(safe-area-inset-bottom));border:0;background:transparent;color:white;gap:10px}
+.editor-viewer::backdrop{background:#080d17e6}
+.editor-viewer>button{position:absolute;right:10px;top:10px;background:#161d29dd;border-radius:50%;font-size:26px}
+.viewer-stage{display:flex;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+.viewer-stage img{flex:none;max-width:none;height:auto;margin:auto}
+.viewer-controls{display:flex;align-items:center;justify-self:center;padding:3px;background:#202735;border:1px solid #ffffff30;border-radius:12px}
+.viewer-controls output{width:54px;text-align:center;font:14px monospace}
+.editor-viewer button{min-width:44px;height:44px;padding:0 10px;border:none;color:white;cursor:pointer}
+.viewer-controls button{background:transparent;border-radius:8px;font-size:14px}
+.viewer-controls button[aria-label]{font-size:22px}
+.editor-viewer button:hover,.editor-viewer button:focus-visible{background:#42516b}
+.editor-viewer button:disabled{opacity:.4}
+.document-editor .article-image.is-selected-image{cursor:zoom-in;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.image-toolbar{width:max-content;position:fixed;z-index:4;max-width:calc(100vw - 16px);background:var(--surface);border:1px solid var(--strong-line);border-radius:8px;box-shadow:0 4px 12px #0002;padding:4px 6px}
 .image-toolbar:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .image-toolbar-meta{padding:0 6px;font-size:.75rem;color:var(--muted)}
 .image-toolbar-actions,.image-alt-editor{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:0}

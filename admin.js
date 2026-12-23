@@ -1454,6 +1454,57 @@
       imageToolbar.style.top = `${Math.max(topEdge,Math.min(top,bottomEdge - height))}px`;
     }
 
+    let imageViewer;
+    let previewCandidate;
+    function previewImage(img) {
+      const viewer = document.createElement('dialog');
+      imageViewer = viewer;
+      viewer.className = 'editor-viewer';
+      viewer.setAttribute('aria-label', '图片预览');
+      viewer.innerHTML = `<button type="button" aria-label="关闭预览" autofocus>×</button>
+        <div class="viewer-stage"><img alt=""></div>
+        <div class="viewer-controls">
+          <button type="button" aria-label="缩小">−</button>
+          <output></output>
+          <button type="button" aria-label="放大">+</button>
+          <button type="button">1:1</button>
+          <button type="button">适应窗口</button>
+        </div>`;
+      const stage = viewer.querySelector('.viewer-stage');
+      const photo = stage.querySelector('img');
+      const [close, minus, plus, actual, fit] = viewer.querySelectorAll('button');
+      let scale;
+      function zoom(value) {
+        scale = value;
+        photo.style.width = photo.naturalWidth * scale + 'px';
+        viewer.querySelector('output').textContent = Math.round(scale * 100) + '%';
+        stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+        stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+        minus.disabled = scale <= 0.1;
+        plus.disabled = scale >= 5;
+      }
+      const resize = new ResizeObserver(() => {
+        if (photo.naturalWidth && viewer.open) fit.click();
+      });
+      fit.onclick = () => zoom(Math.min(stage.clientWidth / photo.naturalWidth, stage.clientHeight / photo.naturalHeight));
+      minus.onclick = () => zoom(scale / 1.25);
+      plus.onclick = () => zoom(scale * 1.25);
+      actual.onclick = () => zoom(1);
+      close.onclick = () => viewer.close();
+      stage.onclick = event => { if (event.target === stage) viewer.close(); };
+      viewer.onclose = () => {
+        resize.disconnect();
+        viewer.remove();
+        imageViewer = null;
+        selectImage(img);
+      };
+      document.body.append(viewer);
+      viewer.showModal();
+      photo.alt = img.alt;
+      photo.onload = () => resize.observe(viewer);
+      photo.src = img.src;
+    }
+
     function selectImage(img) {
       if (selectedImage && selectedImage !== img) selectedImage.classList.remove('is-selected-image');
       selectedImage = img?.isConnected && documentEditor?.contains(img) ? img : null;
@@ -1466,6 +1517,12 @@
         imageToolbar.hidden = true;
         return;
       }
+      const range = document.createRange();
+      range.setStartBefore(selectedImage);
+      range.collapse(true);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
       selectedImage.classList.add('is-selected-image');
       selectionToolbar.hidden = true;
       showColorPalette(false);
@@ -1482,7 +1539,7 @@
     }
 
     document.addEventListener('selectionchange', () => {
-      if (!documentEditor || selectionToolbar.contains(document.activeElement) || imageToolbar?.contains(document.activeElement)) return;
+      if (imageViewer || !documentEditor || selectionToolbar.contains(document.activeElement) || imageToolbar?.contains(document.activeElement)) return;
       const selection = window.getSelection();
       if (documentEditor.contains(selection.anchorNode) && documentEditor.contains(selection.focusNode)) {
         if (selectedImage) {
@@ -1949,6 +2006,12 @@
       }
       if (documentEditor?.contains(event.target) && event.target.matches('img.article-image')) {
         event.preventDefault();
+        const preview = previewCandidate === event.target;
+        previewCandidate = null;
+        if (preview && event.target.naturalWidth) {
+          if (selectedImage !== event.target) selectImage(event.target);
+          return previewImage(event.target);
+        }
         selectImage(event.target);
         positionMenu(blockAt(event.target));
         return;
@@ -2466,7 +2529,7 @@
       }
     });
     canvas.addEventListener('mousedown', event => {
-      if ((menu?.contains(event.target) || selectionToolbar?.contains(event.target) ||
+      if ((event.target.matches('img.article-image') || menu?.contains(event.target) || selectionToolbar?.contains(event.target) ||
            (imageToolbar?.contains(event.target) && !event.target.matches('input')) ||
            tableTools?.contains(event.target) || tableMenu?.contains(event.target)) && event.button === 0) {
         trackSelection(false);
@@ -2476,7 +2539,9 @@
     });
     document.addEventListener('pointerdown',event => {
       if (tableTarget && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) closeTableMenu();
-      if (selectedImage && !selectedImage.contains(event.target) && !imageToolbar?.contains(event.target)) selectImage(null);
+      // Touch selection can change between pointerdown and click.
+      previewCandidate = event.target === selectedImage ? selectedImage : null;
+      if (!imageViewer && selectedImage && !selectedImage.contains(event.target) && !imageToolbar?.contains(event.target)) selectImage(null);
     },{signal});
     for (const eventType of ['focusin','keyup','pointerup']) {
       canvas.addEventListener(eventType, event => {

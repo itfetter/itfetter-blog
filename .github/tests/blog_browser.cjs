@@ -472,6 +472,10 @@ async function verify(socket, invalidImage) {
   await clickEditorImage();
   await wait('clicked image gets selection frame and toolbar', "document.querySelector('#article-editor img.is-selected-image') && !document.querySelector('#article-editor .image-toolbar').hidden");
   await hasWidth('article image selected');
+  await clickEditorImage();
+  await wait('second click opens image', "document.querySelector('.editor-viewer[open] img')?.naturalWidth > 0");
+  await key('Escape', 'Escape', 27);
+  await wait('preview restores image selection', "!document.querySelector('.editor-viewer') && document.querySelector('#article-editor img.is-selected-image')");
   await click('#article-editor [data-image-action=alt]');
   await wait('image alt input focused', "document.activeElement.matches('#article-editor [data-image-alt-input]')");
   await send('Input.insertText', {text: '测试配图'});
