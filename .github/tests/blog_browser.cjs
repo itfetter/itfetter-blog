@@ -280,6 +280,14 @@ async function verify(socket, invalidImage) {
   await click(documentMode);
   await wait('JSON detected', "document.querySelector('#note-editor .code-language')?.selectedOptions[0].text.includes('JSON')");
   await hasWidth('language menu');
+  await click('#note-editor [data-wrap]');
+  await wait('code wrapping is visual only', `(() => {
+    const pre = document.querySelector('#note-editor .document-editor pre');
+    return getComputedStyle(pre).whiteSpace === 'pre-wrap' &&
+      pre.innerText === '{"count": 42}' && !!document.querySelector('#note-editor [data-copy-code]');
+  })()`);
+  await click('#note-editor [data-wrap]');
+  await wait('code scrolling restored', "getComputedStyle(document.querySelector('#note-editor .document-editor pre')).whiteSpace === 'pre'");
   for (const choice of ['python','']) {
     await evaluate("(() => { const picker = document.querySelector('#note-editor .code-language'); picker.value = " + JSON.stringify(choice) + "; picker.dispatchEvent(new Event('change',{bubbles:true})); })()");
     await click(sourceMode);

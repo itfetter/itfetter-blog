@@ -1165,31 +1165,104 @@
       </div>
       ${legacy ? '<button type="button" class="secondary" data-restore>带入原浏览器草稿</button>' : ''}<div id="article-canvas"></div>`;
     const canvas = root.querySelector('#article-canvas');
-    // 下拉框放在可编辑区域外，避免选项文字混入复制、撤销和 Markdown 导出。
-    const languageMenus = new Map();
+    // 操作栏放在编辑区外，避免按钮文字进入正文、撤销记录和 Markdown。
+    const codeBars = new Map();
     const languageNames = {python:'Python',json:'JSON',javascript:'JavaScript',typescript:'TypeScript',sql:'SQL',bash:'Bash',yaml:'YAML',text:'纯文本'};
+    function createCodeBar(pre, select) {
+      const bar = document.createElement('div');
+      bar.className = 'editor-code-bar';
+      bar.innerHTML = `<button type="button" data-wrap aria-pressed="false" aria-label="自动换行">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 17h4"/></svg>
+        <span><span data-cancel hidden>取消</span><span class="wrap-prefix">自动</span>换行</span></button>
+        <button type="button" data-copy-code aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="13" height="14" rx="2"/><path d="M8 4V3h12v14h-1"/></svg><span>复制</span></button>`;
+      bar.prepend(select);
+      const wrap = bar.querySelector('[data-wrap]');
+      const copy = bar.querySelector('[data-copy-code]');
+      const feedback = copy.querySelector('span');
+      let timer;
+      for (const button of [wrap,copy]) button.onmousedown = event => event.preventDefault();
+      function updateWrap() {
+        const enabled = pre.classList.contains('code-wrapped');
+        wrap.setAttribute('aria-pressed',String(enabled));
+        bar.querySelector('[data-cancel]').hidden = !enabled;
+      }
+      updateWrap();
+      wrap.onclick = () => {
+        pre.classList.toggle('code-wrapped');
+        updateWrap();
+        pre.scrollLeft = 0;
+        alignNumbers(pre);
+      };
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(pre.innerText);
+          feedback.textContent = '已复制';
+        } catch {
+          feedback.textContent = '请手动复制';
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => { feedback.textContent = '复制'; },1800);
+      };
+      pre.closest('.document-workspace').append(bar);
+      return bar;
+    }
+
+    // 用相同宽度的只读行测量折行高度，续行留空，不向可编辑文本插入换行符。
+    function alignNumbers(pre) {
+      const source = pre.innerText;
+      const lines = source.split('\n');
+      if (!pre.classList.contains('code-wrapped') || lines.length < 2) {
+        pre.dataset.lines = lines.map((_,i) => i+1).join('\n');
+        return;
+      }
+      const width = pre.getBoundingClientRect().width;
+      const controls = codeBars.get(pre);
+      if (controls?.source === source && controls.width === width) {
+        pre.dataset.lines = controls.numbers;
+        return;
+      }
+      const mirror = document.createElement('pre');
+      mirror.className = 'code-wrapped code-measure';
+      mirror.style.width = width + 'px';
+      mirror.setAttribute('aria-hidden','true');
+      for (const line of lines) {
+        const row = document.createElement('div');
+        row.textContent = line || ' ';
+        mirror.append(row);
+      }
+      pre.closest('.document-workspace').append(mirror);
+      const height = parseFloat(getComputedStyle(mirror).lineHeight);
+      pre.dataset.lines = Array.from(mirror.children,(row,i) =>
+        String(i+1) + '\n'.repeat(Math.max(1,Math.round(row.getBoundingClientRect().height / height)))
+      ).join('').trimEnd();
+      mirror.remove();
+      if (controls) Object.assign(controls,{source,width,numbers:pre.dataset.lines});
+    }
+
     function positionLanguages() {
-      for (const [pre, select] of languageMenus) {
+      for (const [pre, {bar}] of codeBars) {
         const box = pre.getBoundingClientRect();
-        const workspace = select.parentElement;
-        const origin = workspace.getBoundingClientRect();
-        select.style.left = (box.left - origin.left + 6) + 'px';
-        select.style.top = (box.top - origin.top + 3) + 'px';
-        select.style.maxWidth = Math.max(0,box.width - 16) + 'px';
+        const origin = bar.parentElement.getBoundingClientRect();
+        bar.style.left = (box.left - origin.left + 4) + 'px';
+        bar.style.top = (box.top - origin.top + 2) + 'px';
+        bar.style.width = Math.max(0,box.width - 10) + 'px';
       }
     }
-    const codeSizes = new ResizeObserver(positionLanguages);
+    const codeSizes = new ResizeObserver(entries => {
+      for (const {target} of entries) if (target.classList.contains('code-wrapped')) alignNumbers(target);
+      positionLanguages();
+    });
     signal.addEventListener('abort', () => codeSizes.disconnect(), {once:true});
     canvas.addEventListener('load',positionLanguages,{capture:true,signal});
     window.blogMarkdown.watchCode(canvas,signal, blocks => {
-      for (const [pre,select] of languageMenus) {
+      for (const [pre,{bar}] of codeBars) {
         if (canvas.contains(pre)) continue;
         codeSizes.unobserve(pre);
-        select.remove();
-        languageMenus.delete(pre);
+        bar.remove();
+        codeBars.delete(pre);
       }
       for (const pre of blocks) {
-        let select = languageMenus.get(pre);
+        let select = codeBars.get(pre)?.select;
         const label = pre.dataset.language || '';
         if (!select) {
           select = document.createElement('select');
@@ -1202,10 +1275,11 @@
             if (select.value) pre.dataset.language = select.value;
             else delete pre.dataset.language;
           }));
-          pre.closest('.document-workspace').append(select);
-          languageMenus.set(pre,select);
+          const bar = createCodeBar(pre,select);
+          codeBars.set(pre,{bar,select});
           codeSizes.observe(pre);
         }
+        if (pre.classList.contains('code-wrapped')) alignNumbers(pre);
         const detected = languageNames[pre.dataset.caption];
         select.options[0].textContent = !label && detected ? '自动识别 · ' + detected : '自动识别';
         select.value = label;

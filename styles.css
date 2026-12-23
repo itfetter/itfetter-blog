@@ -381,7 +381,24 @@ pre[data-lines]{position:relative;padding-inline-start:4.6em;tab-size:4;white-sp
 pre[data-lines]::before{content:attr(data-lines);position:absolute;inset-inline-start:0;width:3.4em;padding-inline-end:.8em;box-sizing:border-box;text-align:end;color:var(--muted);border-inline-end:1px solid var(--line);pointer-events:none;user-select:none;white-space:pre}
 pre[data-lines] code{font:inherit}
 .document-editor pre[data-caption]{padding-top:52px}
-.document-workspace .code-language{position:absolute;z-index:1;min-height:42px;width:auto;padding:4px 10px;border:1px solid transparent;border-radius:7px;background:var(--subtle);color:var(--muted);font:600 .84rem/1.4 system-ui,sans-serif;cursor:pointer}
+.editor-code-bar{position:absolute;z-index:1;display:flex;align-items:center;gap:3px;container-type:inline-size}
+.editor-code-bar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:500 .84rem/1.4 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.editor-code-bar button:hover,.editor-code-bar button:focus-visible{background:var(--surface);color:var(--accent)}
+.editor-code-bar button[aria-pressed=true]{background:var(--selected);color:var(--accent)}
+.editor-code-bar button:active{background:var(--line)}
+.editor-code-bar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.document-workspace pre.code-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}
+.document-workspace pre.code-measure{position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;tab-size:4;padding-inline-start:4.6em;font-family:Consolas,"Liberation Mono",Menlo,monospace;border:1px solid transparent}
+@container (max-width:420px){
+  .editor-code-bar button{padding-inline:6px}
+  .editor-code-bar .wrap-prefix{display:none}
+  .editor-code-bar .code-language{padding-inline:3px}
+}
+@container (max-width:295px){
+  .editor-code-bar svg,.editor-code-bar [data-cancel]{display:none}
+  .editor-code-bar button{min-width:44px;padding-inline:3px}
+}
+.document-workspace .code-language{flex:0 1 auto;min-width:0;margin-right:auto;min-height:42px;width:auto;padding:4px 10px;border:1px solid transparent;border-radius:7px;background:var(--subtle);color:var(--muted);font:600 .84rem/1.4 system-ui,sans-serif;cursor:pointer}
 .document-workspace .code-language:is(:hover,:focus-visible){border-color:var(--strong-line);color:var(--accent);background:var(--surface)}
 .code-panel:focus-within,.document-editor pre:focus-within{border-color:var(--accent)}
 .code-panel pre:focus-visible{outline-offset:-2px}
@@ -1000,6 +1017,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .editor-upload-head{align-items:flex-start}
   .editor-upload-actions .secondary,.editor-upload-dismiss,.editor-modes button,.image-toolbar button{min-height:44px}
   .document-workspace{padding-left:44px}
+  .document-workspace pre:is([data-lines],.code-measure){padding-inline:3.1em 8px;font-size:.8125rem}
+  .document-workspace pre[data-lines]::before{width:2.45em;padding-inline-end:.45em}
   .block-menu{left:4px;width:38px}
   .document-editor.reading{padding:14px 12px 24px 2px}
   .admin-metric{padding:14px 34px 14px 16px}
