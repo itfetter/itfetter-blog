@@ -1153,6 +1153,10 @@
       try { legacy = localStorage.getItem('itfetter-draft') || ''; } catch {}
     }
     root.innerHTML = `<div class="editor-toolbar"><div class="editor-modes" role="group" aria-label="正文编辑模式"><button type="button" data-mode="document">文档编辑</button><button type="button" data-mode="source">Markdown</button><button type="button" data-mode="preview">预览</button></div><div class="admin-export"><button type="button" class="secondary" data-image-upload>插入图片</button><input type="file" accept="${imageFormats}" multiple hidden data-image-file><button type="button" class="secondary" data-export>导出 .md</button></div></div>
+      <div class="select-all-hint" hidden>
+        <span role="status">连续按下 <span data-shortcut>Ctrl+A</span> 以选中全文</span>
+        <button type="button">不再提醒</button>
+      </div>
       <div class="editor-upload-feedback" data-upload-feedback>
         <div class="editor-upload-head">
           <div class="admin-action-status editor-upload-status" data-editor-status role="status" aria-live="polite"></div>
@@ -1577,6 +1581,7 @@
     }
 
     document.addEventListener('selectionchange', () => {
+      if (!hint.hidden && (!getSelection().rangeCount || getSelection().getRangeAt(0) !== selectedCodeRange)) hideHint();
       if (imageViewer || !documentEditor || selectionToolbar.contains(document.activeElement) || imageToolbar?.contains(document.activeElement)) return;
       const selection = window.getSelection();
       if (documentEditor.contains(selection.anchorNode) && documentEditor.contains(selection.focusNode)) {
@@ -2616,6 +2621,26 @@
       });
     }
     let selectedCodeRange = null;
+    const hint = root.querySelector('.select-all-hint');
+    const hintKey = 'itfetter-hide-select-all-hint';
+    let hintTimer;
+    function hideHint() {
+      clearTimeout(hintTimer);
+      hint.hidden = true;
+    }
+    signal.addEventListener('abort',hideHint,{once:true});
+    const dismiss = hint.querySelector('button');
+    dismiss.onmousedown = event => event.preventDefault();
+    dismiss.onclick = () => {
+      hideHint();
+      try { localStorage.setItem(hintKey,'1'); } catch {}
+    };
+    function showHint(shortcut) {
+      try { if (localStorage.getItem(hintKey)) return; } catch {}
+      hint.querySelector('[data-shortcut]').textContent = shortcut;
+      hint.hidden = false;
+      hintTimer = setTimeout(hideHint,4500);
+    }
     root.addEventListener('keydown', event => {
       if (event.isComposing || !documentEditor) return;
       if (event.target.matches?.('[data-image-alt-input]')) {
@@ -2641,6 +2666,8 @@
           const expand = current === selectedCodeRange;
           range.selectNodeContents(expand ? documentEditor : pre);
           selectedCodeRange = expand ? null : range;
+          hideHint();
+          if (!expand) showHint(event.metaKey ? '⌘A' : 'Ctrl+A');
           selectRange(range);
           trackSelection(false);
           return;

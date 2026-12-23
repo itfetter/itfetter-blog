@@ -290,6 +290,7 @@ async function verify(socket, invalidImage) {
       await send('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers:2});
     }
     const selected = await evaluate('getSelection().toString()');
+    assert.equal(await evaluate("document.querySelector('#note-editor .select-all-hint').hidden"), whole);
     if (whole) assert(selected.includes('末尾段落'));
     else assert.equal(selected,'{"count": 42}');
   }
