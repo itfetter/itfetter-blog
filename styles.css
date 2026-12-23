@@ -462,6 +462,7 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-layout{display:grid;grid-template-columns:var(--sidebar-width,170px) minmax(0,1fr);min-height:75vh;gap:28px}
 .sidebar-resizer,.sidebar-toggle{display:none}
 @media(min-width:761px){
+  .wrap.admin-header,main.wrap:has(>.admin-layout){width:calc(100% - 40px)}
   main:has(>.admin-layout){padding-bottom:0}
   .admin-layout{min-height:calc(100dvh - var(--admin-header-height) - 1px)}
   .admin-layout .admin-workspace{padding-bottom:36px}
