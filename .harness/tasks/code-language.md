@@ -1,5 +1,9 @@
 # 编辑器代码块工具栏
 
+## 2026-12-23 全选提示
+
+`cd20257` 已上线。首次选中代码块提示再按可选全文，选区改变或 4.5 秒后隐藏。文章和笔记共用浏览器 localStorage 键 itfetter-hide-select-all-hint。隔离 Chrome 1280 桌面和 375 手机模拟均验证提示、第二次全选及关闭提醒后继续使用快捷键。[检查](https://github.com/itfetter/itfetter-blog/actions/runs/51304297677)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51304297624)通过。生产镜像 `sha256:aa7f62eda276e2fa81f907bd6916ba19e855db5167eff153a58a98fa5ddeb7a2` 健康，脚本和样式哈希一致。
+
 ## 2026-12-23 代码块分步全选
 
 `f4376d1` 已上线。文章、笔记的文档编辑模式共用一个可编辑区，浏览器原生全选会跨越代码块。现在光标或选区在同一代码块时，Ctrl+A 或 Cmd+A 先选择该块，保持该选区再按才选择正文。忽略按住产生的自动重复，普通段落沿用原生行为。
