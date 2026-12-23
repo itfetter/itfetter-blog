@@ -69,6 +69,7 @@ async function verify(socket, invalidImage) {
   }
   const wait = (label, expression) => until(label, () => evaluate(expression));
   const find = selector => 'document.querySelector(' + JSON.stringify(selector) + ')';
+  const loaded = selector => "Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")).some(image => image.complete && image.naturalWidth > 0)";
   const click = selector => evaluate(find(selector) + '.click()');
   async function clickEditorImage() {
     const {x, y} = await evaluate(`(() => {
@@ -458,7 +459,6 @@ async function verify(socket, invalidImage) {
   await chooseFiles(invalidImage);
   await wait('upload failure appears in editor', "document.querySelector('[data-editor-status]').dataset.state === 'error'");
   await chooseFiles(path.resolve('assets/markdown-preview.jpg'));
-  const loaded = selector => "Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")).some(image => image.complete && image.naturalWidth > 0)";
   const allLoaded = (selector, count) => "(() => { const imgs = Array.from(document.querySelectorAll(" + JSON.stringify(selector) + ")); return imgs.length === " + count + " && imgs.every(image => image.complete && image.naturalWidth > 0); })()";
   await wait('uploaded image renders in visual editor', loaded('#article-editor img'));
   await clickEditorImage();
