@@ -1,4 +1,12 @@
-# 代码语言菜单
+# 编辑器代码块工具栏
+
+## 2026-12-23 自动换行和复制
+
+- `018423f` 文章与笔记共用文档编辑工具栏，放在可编辑区之外。每块独立切换软换行，续行不增加行号，复制读取原始代码。重新打开默认横向滚动。
+- 隔离后台 Chrome 1280、375、320 像素实测两个文章代码块、长链接、空行和缩进，核对剪贴板、Markdown 源码及保存后的草稿正文，手机为触控模拟。CI 覆盖笔记代码块切换和语言选择。
+- [验证](https://github.com/itfetter/itfetter-blog/actions/runs/51273369761)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51273369653)通过。生产容器健康，镜像 `sha256:3f280a90c9bc30281f1e702beb22e996c5ffbc6d3a9eed1392ae534efe5db154`。admin.js、styles.css 的 SHA-256 与提交一致。未登录生产后台，未操作站主草稿。
+
+## 代码语言菜单
 
 2026-12-13 · Codex · [PR #20](https://github.com/itfetter/itfetter-blog/pull/20)
 
