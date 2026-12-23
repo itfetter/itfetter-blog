@@ -378,6 +378,12 @@
         const original = image.getAttribute('src');
         const link = document.createElement('a');
         link.className = 'article-image-original';
+        if (image.dataset.align) {
+          link.dataset.align = image.dataset.align;
+          link.style.width = image.style.width === 'auto' ? 'fit-content' : image.style.width;
+          image.style.width = '100%';
+          image.removeAttribute('data-align');
+        }
         link.href = original;
         link.target = '_blank';
         link.rel = 'noopener';

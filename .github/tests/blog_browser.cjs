@@ -472,6 +472,8 @@ async function verify(socket, invalidImage) {
   await clickEditorImage();
   await wait('clicked image gets selection frame and toolbar', "document.querySelector('#article-editor img.is-selected-image') && !document.querySelector('#article-editor .image-toolbar').hidden");
   await hasWidth('article image selected');
+  await click('#article-editor .image-align [data-align=center]');
+  await wait('selected image centered', "document.querySelector('#article-editor img.is-selected-image')?.dataset.align === 'center'");
   await clickEditorImage();
   await wait('second click opens image', "document.querySelector('.editor-viewer[open] img')?.naturalWidth > 0");
   await key('Escape', 'Escape', 27);
@@ -677,6 +679,7 @@ async function verify(socket, invalidImage) {
   await wait('published body image preview loads', loaded('.article-image-original img[src="' + savedImage + '?size=preview"]'));
   assert.equal(await evaluate("document.querySelector('.article-image-original').getAttribute('href')"), savedImage);
   assert.equal(await evaluate("document.querySelector('.article-image-original').target"), '_blank');
+  assert.equal(await evaluate("document.querySelector('.article-image-original').dataset.align"), 'center');
   await hasWidth('published image preview');
   console.log('Upload recovery and note draft, publish confirmation, and withdrawal passed');
 }

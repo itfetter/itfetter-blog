@@ -1432,6 +1432,39 @@
       }
     }
 
+    function startImageResize(event) {
+      const handle = event.target.closest('[data-corner]');
+      if (!handle || !selectedImage || event.button !== 0) return;
+      event.preventDefault();
+      const img = selectedImage;
+      const {width,height} = img.getBoundingClientRect();
+      const original = img.style.width;
+      const align = img.dataset.align || 'left';
+      const corner = handle.dataset.corner;
+      const container = img.parentElement.clientWidth;
+      let next = original;
+      handle.setPointerCapture(event.pointerId);
+      handle.onpointermove = move => {
+        const dx = (move.clientX - event.clientX) * (corner.endsWith('e') ? 1 : -1);
+        const dy = (move.clientY - event.clientY) * (corner.startsWith('s') ? 1 : -1);
+        const delta = (dx * width + dy * height) * width / (width * width + height * height);
+        next = Math.min(100, Math.max(10, Math.round((width + delta) * 100 / container))) + '%';
+        img.style.width = next;
+        positionImageToolbar();
+      };
+      handle.onlostpointercapture = end => {
+        handle.onpointermove = handle.onlostpointercapture = null;
+        img.style.width = original;
+        if (!cancelled && next !== original) applyEdit(() => {
+          img.dataset.align = align;
+          img.style.width = next;
+        });
+        positionImageToolbar();
+      };
+      let cancelled = false;
+      handle.onpointercancel = () => { cancelled = true; };
+    }
+
     function positionImageToolbar() {
       if (!selectedImage || !selectedImage.isConnected || !documentEditor?.contains(selectedImage)) {
         selectImage(null);
@@ -1445,6 +1478,11 @@
         return;
       }
       imageToolbar.hidden = false;
+      const frame = imageToolbar.querySelector('.image-corners');
+      Object.assign(frame.style, {left:bounds.left+'px',top:bounds.top+'px',width:bounds.width+'px',height:bounds.height+'px'});
+      for (const button of imageToolbar.querySelectorAll('[data-align]')) {
+        button.setAttribute('aria-pressed',button.dataset.align === (selectedImage.dataset.align || 'left'));
+      }
       const {width,height} = imageToolbar.getBoundingClientRect();
       const right = document.documentElement.clientWidth - width - 8;
       const above = bounds.top - height - 8;
@@ -1807,7 +1845,10 @@
         imageToolbar.setAttribute('role','group');
         imageToolbar.setAttribute('aria-label','图片操作');
         imageToolbar.innerHTML = `<span class="image-toolbar-meta mono" data-image-meta></span>
+          <div class="image-corners" aria-hidden="true">${['nw','ne','sw','se'].map(c => `<span data-corner="${c}"></span>`).join('')}</div>
           <div class="image-toolbar-actions" data-image-actions>
+            <div class="image-align">${[['left','左对齐'],['center','居中'],['right','右对齐']].map(([value,label]) =>
+              `<button type="button" data-align="${value}" aria-label="${label}" title="${label}"><i></i></button>`).join('')}</div>
             <button type="button" data-image-action="alt">替代文字</button>
             <button type="button" data-image-action="below">下方换行</button>
             <button type="button" class="image-toolbar-danger" data-image-action="delete">删除图片</button>
@@ -1817,6 +1858,7 @@
             <button type="button" data-image-action="save-alt">确定</button>
             <button type="button" data-image-action="cancel-alt">取消</button>
           </div>`;
+        imageToolbar.addEventListener('pointerdown',startImageResize);
         selectionToolbar.after(imageToolbar);
         menu.addEventListener('toggle', event => {
           if (event.currentTarget !== menu) return;
@@ -2024,6 +2066,11 @@
           menu.open = false;
           trackSelection();
         }
+        return;
+      }
+      if (button.dataset.align && selectedImage && imageToolbar.contains(button)) {
+        applyEdit(() => { selectedImage.dataset.align = button.dataset.align; });
+        positionImageToolbar();
         return;
       }
       if (button.dataset.imageAction && selectedImage) {

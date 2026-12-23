@@ -93,8 +93,8 @@
     const stash = html => `\uE000${tokens.push(html) - 1}\uE001`;
     const restore = value => value.replace(/\uE000(\d+)\uE001/g,(token,index) => tokens[index] ?? token);
     let escaped = escape(text).replace(/\x60([^\x60\n]+)\x60/g,(_,code) => stash(`<code>${code}</code>`));
-    escaped = escaped.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g,(match,alt,src) =>
-      validImageSource(src) ? stash(`<img class="article-image" src="${src}" alt="${alt}" loading="lazy" decoding="async">`) : match);
+    escaped = escaped.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)(?:\{width=(auto|100%|[1-9][0-9]?%) align=(left|center|right)\})?/g,(match,alt,src,width,align) =>
+      validImageSource(src) ? stash(`<img class="article-image"${align ? ` data-align="${align}" style="width:${width}"` : ''} src="${src}" alt="${alt}" loading="lazy" decoding="async">`) : match);
     const span = /&lt;span(?: data-ink=&quot;([a-z]+)&quot;)?(?: data-highlight=&quot;([a-z]+)&quot;)?&gt;((?:(?!&lt;\/?span\b)[^\n])*)&lt;\/span&gt;/g;
     let previous;
     do {
@@ -130,7 +130,8 @@
       if (node.nodeType !== 1 || node.matches('br,script,style,button,[hidden]')) return plain(node);
       if (node.matches('img')) {
         const src = node.getAttribute('src')?.replace(/^\/admin\/media\//,'/media/');
-        return validImageSource(src) && !/[)\s]/.test(src) ? `![${node.alt.replace(/[\[\]\n]/g,'')}](${src})` : '';
+        const layout = node.dataset.align ? `{width=${node.style.width || 'auto'} align=${node.dataset.align}}` : '';
+        return validImageSource(src) && !/[)\s]/.test(src) ? `![${node.alt.replace(/[\[\]\n]/g,'')}](${src})${layout}` : '';
       }
       let text = [...node.childNodes].map(formatted).join('');
       if (!text.trim()) return text;
