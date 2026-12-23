@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`f4376d1` 已上线[文章和笔记代码块分步全选](.harness/tasks/code-language.md)。代码块内 Ctrl+A 先选本块，再按选正文。隔离 Chrome 桌面和手机模拟验证复制与替换，生产健康及脚本已核对。
+
 `20c1e0a` 已上线[桌面后台全宽布局](.harness/tasks/pr-8-gemini-admin-polish.md)。顶栏与工作区各侧留 20px，保留侧栏收展和拖动。隔离浏览器验证桌面及手机模拟，前台布局未改，生产容器健康且样式已核对。
 
 `f6ad7a1` 已上线[侧栏一键收展和分隔线修复](.harness/tasks/pr-8-gemini-admin-polish.md)。保留拖动与双击复位，展开恢复之前宽度。桌面与手机模拟通过，生产容器健康，文件一致。
