@@ -1,5 +1,11 @@
 # PR #8 · 写作台列表、表单和排期控件
 
+## 2026-12-23 侧栏收展与分隔线
+
+`f6ad7a1` 已上线。按钮收起至 60px，再次点击恢复上次展开宽度，浏览器用 itfetter-sidebar-expanded-width 单独记录。原布局最低高度 75vh 导致短页面竖线中断，现按动态视口减去顶栏高度计算，底部留白移入工作区。
+
+隔离 Chrome 1280 桌面拖至 135px，收起后刷新再展开恢复 135px，双击恢复 170px。短页和长列表均核对分隔线。375 触控模拟保留顶部导航。[检查](https://github.com/itfetter/itfetter-blog/actions/runs/51290786156) 和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51290786150)通过。生产镜像 `sha256:ed5ffae67744a7668f83d6096af764699d62f28272d02512a2961fe49268630c` 健康，三个文件哈希一致。
+
 ## 2026-12-23 后台侧栏
 
 `11bb281` 已上线。桌面拖动右边线在 60–170px 调节，低于 128px 仅显示图标，双击恢复。左右方向键微调，Home 和 End 切换极值。浏览器 localStorage 的 itfetter-sidebar-width 保存偏好，760px 及以下沿用顶部导航。
