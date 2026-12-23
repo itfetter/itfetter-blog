@@ -2615,6 +2615,7 @@
         if (documentEditor?.contains(event.target)) trackSelection();
       });
     }
+    let selectedCodeRange = null;
     root.addEventListener('keydown', event => {
       if (event.isComposing || !documentEditor) return;
       if (event.target.matches?.('[data-image-alt-input]')) {
@@ -2628,6 +2629,23 @@
         return;
       }
       const key = event.key.toLowerCase();
+      if (key === 'a' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
+          event.target === documentEditor) {
+        const selection = window.getSelection();
+        const current = selection.rangeCount ? selection.getRangeAt(0) : null;
+        const pre = current && blockAt(current.startContainer);
+        if (pre?.matches('pre') && pre.contains(current.endContainer)) {
+          event.preventDefault();
+          if (event.repeat) return;
+          const range = document.createRange();
+          const expand = current === selectedCodeRange;
+          range.selectNodeContents(expand ? documentEditor : pre);
+          selectedCodeRange = expand ? null : range;
+          selectRange(range);
+          trackSelection(false);
+          return;
+        }
+      }
       const undo = key === 'z' && !event.shiftKey;
       const redo = key === 'y' || (key === 'z' && event.shiftKey);
       if ((event.ctrlKey || event.metaKey) && (undo || redo)) {

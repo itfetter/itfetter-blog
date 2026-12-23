@@ -271,7 +271,7 @@ async function verify(socket, invalidImage) {
   await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
   await hasWidth('quick note');
   const fence = String.fromCharCode(96).repeat(3);
-  const sampleCode = fence + '\n{"count": 42}\n' + fence;
+  const sampleCode = fence + '\n{"count": 42}\n' + fence + '\n\n末尾段落';
   const sourceMode = '#note-editor [data-mode=source]';
   const documentMode = '#note-editor [data-mode=document]';
   await click(sourceMode);
@@ -280,6 +280,19 @@ async function verify(socket, invalidImage) {
   await click(documentMode);
   await wait('JSON detected', "document.querySelector('#note-editor .code-language')?.selectedOptions[0].text.includes('JSON')");
   await hasWidth('language menu');
+  await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
+    editor.focus();
+    getSelection().collapse(editor.querySelector('pre code').firstChild, 2);
+  })()`);
+  for (const whole of [false,true]) {
+    for (const type of ['keyDown','keyUp']) {
+      await send('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers:2});
+    }
+    const selected = await evaluate('getSelection().toString()');
+    if (whole) assert(selected.includes('末尾段落'));
+    else assert.equal(selected,'{"count": 42}');
+  }
   await click('#note-editor [data-wrap]');
   await wait('code wrapping is visual only', `(() => {
     const pre = document.querySelector('#note-editor .document-editor pre');
