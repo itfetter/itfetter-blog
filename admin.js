@@ -1836,7 +1836,7 @@
             <div>字体颜色</div><div class="color-swatches">${swatches('ink',inkColors,'字体颜色')}</div>
             <div>背景颜色</div><div class="color-swatches">${swatches('highlight',highlightColors,'背景颜色')}</div>
             <button type="button" class="color-reset" data-color-reset>恢复默认</button>
-          </div>`);
+          </div><button type="button" data-clear-format aria-label="清除格式" title="清除格式"><i>T</i><sub>×</sub></button>`);
         colorPalette = selectionToolbar.querySelector('.color-palette');
         documentEditor.after(selectionToolbar);
         imageToolbar = document.createElement('div');
@@ -1993,6 +1993,15 @@
           replaceBlock(block,callout);
           placeCursor(callout,false);
         }
+        return;
+      }
+      if (block.matches('pre') && type === 'p') {
+        // formatBlock leaves the nested code element active for subsequent typing.
+        const paragraph = document.createElement('p');
+        paragraph.innerText = block.innerText;
+        if (!paragraph.hasChildNodes()) paragraph.append(document.createElement('br'));
+        replaceBlock(block,paragraph);
+        placeCursor(paragraph,false);
         return;
       }
       if (block.dataset.blockType === 'callout' && type && type !== 'table' && type !== 'code') {
@@ -2218,6 +2227,16 @@
           if (!colorKind || colorKind === 'ink') document.execCommand('foreColor',false,ink);
           if (!colorKind || colorKind === 'highlight') document.execCommand('hiliteColor',false,background);
           document.execCommand('styleWithCSS',false,false);
+        });
+        showColorPalette(false);
+        positionSelectionToolbar();
+      } else if ('clearFormat' in button.dataset && activeRange) {
+        const range = activeRange.cloneRange();
+        documentEditor.focus();
+        selectRange(range);
+        applyEdit(() => {
+          document.execCommand('unlink');
+          document.execCommand('removeFormat');
         });
         showColorPalette(false);
         positionSelectionToolbar();

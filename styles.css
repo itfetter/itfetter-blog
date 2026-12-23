@@ -364,6 +364,7 @@ body:has(.note-reader[open]){overflow:hidden}
 .reading :is(.article-image,.article-image-original)[data-align=left]{margin-inline:0 auto}
 .article-image-original[data-align] .article-image-action{max-width:100%;right:0;overflow:hidden;text-overflow:ellipsis}
 .article-image-original:focus-visible{outline-offset:3px}
+.reading a[href]:not(.article-image-original)[rel="noopener noreferrer"]{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .reading p{line-height:1.9;margin-bottom:1.15em;overflow-wrap:anywhere}
 .reading h2{font-size:1.4rem;margin:1.65em 0 .65em;letter-spacing:-.025em}
 .article-grid .reading :is(h2,h3,h4,h5,h6){scroll-margin-top:var(--article-anchor-top)}

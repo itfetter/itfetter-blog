@@ -95,6 +95,8 @@
     let escaped = escape(text).replace(/\x60([^\x60\n]+)\x60/g,(_,code) => stash(`<code>${code}</code>`));
     escaped = escaped.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)(?:\{width=(auto|100%|[1-9][0-9]?%) align=(left|center|right)\})?/g,(match,alt,src,width,align) =>
       validImageSource(src) ? stash(`<img class="article-image"${align ? ` data-align="${align}" style="width:${width}"` : ''} src="${src}" alt="${alt}" loading="lazy" decoding="async">`) : match);
+    escaped = escaped.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi,(_,label,url) =>
+      stash(`<a href="${url}" target="_blank" rel="noopener noreferrer">${formatInline(label)}</a>`));
     const span = /&lt;span(?: data-ink=&quot;([a-z]+)&quot;)?(?: data-highlight=&quot;([a-z]+)&quot;)?&gt;((?:(?!&lt;\/?span\b)[^\n])*)&lt;\/span&gt;/g;
     let previous;
     do {
@@ -142,6 +144,10 @@
         const emphasis = bold && italic ? '***' : bold ? '**' : italic ? '*' : '';
         if (emphasis) text = `${emphasis}${text}${emphasis}`;
         if (node.matches('s,strike,del') || node.style.textDecorationLine.includes('line-through')) text = `~~${text}~~`;
+      }
+      if (node.matches('a[href]') && /^https?:\/\//i.test(node.getAttribute('href'))) {
+        const href = node.href.replaceAll(')', '%29');
+        return `[${text.replaceAll(']', '')}](${href})`;
       }
       const ink = colorName(node.style.color || node.getAttribute('color') || '',inkColors);
       const highlight = colorName(node.style.backgroundColor,highlightColors);
@@ -216,6 +222,12 @@
     if (html) {
       const template = document.createElement('template');
       template.innerHTML = html;
+      // Keep semantic formatting, without carrying document-specific text colors.
+      for (const node of template.content.querySelectorAll('[style],font[color]')) {
+        node.style.removeProperty('color');
+        node.style.removeProperty('background-color');
+        node.removeAttribute('color');
+      }
       const rich = fromDocument(template.content);
       if (rich.length > 1 || (rich.length === 1 && rich[0].type !== 'p')) return rich;
       if (rich.length && !plainText.includes('\n')) return rich;
