@@ -2,6 +2,6 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| [编辑器正文格式](tasks/code-language.md) | 已上线 | 桌面及手机模拟验证代码块转正文、粘贴与清除格式，生产容器文件已核对 |
+| [后台侧栏宽度](tasks/pr-8-gemini-admin-polish.md) | 已上线 | 桌面及手机模拟验证侧栏拖动、宽度记忆与手机导航，生产容器文件已核对 |
 
 [验证入口](VERIFY.md) · [项目交接](../PROJECT_HANDOFF.md) · [整理前的当前任务记录](https://github.com/itfetter/itfetter-blog/blob/fb660f1f9759897fb9f2cb17d8a943773884dfdf/.harness/CURRENT.md)

@@ -1,5 +1,13 @@
 # PR #8 · 写作台列表、表单和排期控件
 
+## 2026-12-23 后台侧栏
+
+`11bb281` 已上线。桌面拖动右边线在 60–170px 调节，低于 128px 仅显示图标，双击恢复。左右方向键微调，Home 和 End 切换极值。浏览器 localStorage 的 itfetter-sidebar-width 保存偏好，760px 及以下沿用顶部导航。
+
+隔离 Chrome 桌面 1280 实测拖动、刷新、双击恢复和编辑区增加 110px。375 触控模拟核对顶部导航和文章列表。[自动检查](https://github.com/itfetter/itfetter-blog/actions/runs/51289403025) 与[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51289402996)通过。生产镜像 `sha256:15aabdac13035c6818cf630574435c4f73cfc8a64d874acc3ba3f5b5f0ecc8d4` 健康，后台 HTML、脚本与样式哈希一致。
+
+## 原 PR
+
 - Gemini 实现，Codex 审查、联调与部署。[功能 PR](https://github.com/itfetter/itfetter-blog/pull/8)
 - 调整后台登录、总览、列表筛选与行内操作、确认弹窗和表单样式。统一必填标记和输入提示，打开排期日历时将其滚入可见区域，正文为空时为 Markdown 导出提供提示。
 - 沿用现有后端接口和数据格式。PR 中接入了上轮合并后的 `main` 历史，并保留上轮真实指针点击的图片回归。

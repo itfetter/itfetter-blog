@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+`11bb281` 已上线[后台侧栏拖动](.harness/tasks/pr-8-gemini-admin-polish.md)。宽度按浏览器记忆，双击边线恢复默认。桌面和手机模拟验收通过，生产健康和文件已核对。
+
 `d0214f4` 已上线[文章与笔记正文格式修复](.harness/tasks/code-language.md)。旧稿不自动重写，选中文字后点击 Tₓ 清除行内格式。桌面和手机模拟已验收，生产健康与文件已核对。
 
 `dfc074f` 已上线[图片四角缩放与对齐](.harness/tasks/issue-3-editor-image-upload.md)。编辑和发布共用相对宽度，隔离环境桌面和手机模拟验证通过，生产健康及文件已核对。
