@@ -8,7 +8,8 @@ import os
 import secrets
 import sqlite3
 from functools import lru_cache
-from hashlib import pbkdf2_hmac
+from hashlib import pbkdf2_hmac, sha256
+from time import time
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from io import BytesIO
@@ -63,7 +64,7 @@ STATIC_FILES.update({
 })
 SESSION_COOKIE = "itfetter_session"
 VISITOR_COOKIE = "itfetter_reader"
-SESSIONS = set()
+SESSION_DAY = 86400
 AUTH_LOCK = Lock()
 UPLOAD_DIR = DATA.parent / "uploads"
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
@@ -113,6 +114,29 @@ def password_matches(password):
 
 
 SESSION_COVER_KEYS = {}
+
+
+def session_digest(token):
+    return sha256((token or "").encode()).digest()
+
+
+def session_valid(token):
+    if not token:
+        return False
+    with database() as db:
+        return db.execute(
+            "SELECT 1 FROM admin_sessions WHERE digest=? AND expires_at>?",
+            (session_digest(token), int(time())),
+        ).fetchone() is not None
+
+
+def replace_session(previous, token=None, lifetime=0):
+    SESSION_COVER_KEYS.pop(previous, None)
+    now = int(time())
+    with database(write=True) as db:
+        db.execute("DELETE FROM admin_sessions WHERE digest=? OR expires_at<=?", (session_digest(previous), now))
+        if token:
+            db.execute("INSERT INTO admin_sessions VALUES (?,?)", (session_digest(token), now + lifetime))
 MASTER_FILE = Path(os.environ["BLOG_COVER_MASTER_FILE"]) if os.environ.get("BLOG_COVER_MASTER_FILE") else None
 
 
@@ -247,6 +271,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                 <input id="username" name="username" autocomplete="username" required autofocus>
                 <label for="password">密码</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <label class="remember-login"><input type="checkbox" name="remember">记住登录 30 天</label>
                 <button class="primary" type="submit">登录</button>
               </form>
             </section>'''
@@ -303,7 +328,7 @@ class BlogHandler(BaseHTTPRequestHandler):
         elif path == "/api/comments":
             self.handle_comments()
         elif path in ("/admin/content", "/admin/editor.js", "/admin/cover.js"):
-            if self.session_token() not in SESSIONS:
+            if not session_valid(self.session_token()):
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             elif path == "/admin/content":
                 with database() as db:
@@ -313,7 +338,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                 self.send_content(HTTPStatus.OK, (ROOT / ("cover.js" if path == "/admin/cover.js" else "admin.js")).read_bytes(), "text/javascript; charset=utf-8", private=True)
         elif path == "/admin":
             query = parse_qs(urlsplit(self.path).query)
-            self.render_admin(signed_in=self.session_token() in SESSIONS, password_changed=query.get("password") == ["changed"])
+            self.render_admin(signed_in=session_valid(self.session_token()), password_changed=query.get("password") == ["changed"])
         elif path == "/admin/":
             self.redirect_to_admin()
         else:
@@ -341,8 +366,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             self.handle_post_stats()
             return
         if path == "/admin/logout":
-            SESSION_COVER_KEYS.pop(self.session_token(), None)
-            SESSIONS.discard(self.session_token())
+            replace_session(self.session_token())
             self.redirect_to_admin(f"{SESSION_COOKIE}=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0{COOKIE_SECURITY}")
             return
         if path != "/admin/login":
@@ -358,18 +382,17 @@ class BlogHandler(BaseHTTPRequestHandler):
         with AUTH_LOCK:
             token = None
             if form.get("username") == [ADMIN_USERNAME] and len(passwords) == 1 and password_matches(passwords[0]):
-                SESSION_COVER_KEYS.pop(self.session_token(), None)
-                SESSIONS.discard(self.session_token())
                 token = secrets.token_urlsafe(32)
-                SESSIONS.add(token)
+                lifetime = (30 if form.get("remember") == ["on"] else 7) * SESSION_DAY
+                replace_session(self.session_token(), token, lifetime)
         if not token:
             self.render_admin(error=True)
             return
-        self.redirect_to_admin(f"{SESSION_COOKIE}={token}; Path=/admin; HttpOnly; SameSite=Strict{COOKIE_SECURITY}")
+        self.redirect_to_admin(f"{SESSION_COOKIE}={token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age={lifetime}{COOKIE_SECURITY}")
 
     def change_password(self):
         global PASSWORD_HASH
-        if self.session_token() not in SESSIONS:
+        if not session_valid(self.session_token()):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         try:
@@ -387,7 +410,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             if new == current:
                 raise ValueError("新密码需要与当前密码不同。")
             with AUTH_LOCK:
-                if self.session_token() not in SESSIONS:
+                if not session_valid(self.session_token()):
                     self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
                     return
                 if not password_matches(current):
@@ -397,14 +420,15 @@ class BlogHandler(BaseHTTPRequestHandler):
                 pending = PASSWORD_HASH_FILE.with_suffix(".tmp")
                 with os.fdopen(os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as output:
                     output.write(record)
+                with database(write=True) as db:
+                    db.execute("DELETE FROM admin_sessions")
                 pending.replace(PASSWORD_HASH_FILE)
                 PASSWORD_HASH = record
                 SESSION_COVER_KEYS.clear()
-                SESSIONS.clear()
         except (ValueError, UnicodeError) as error:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
             return
-        except OSError:
+        except (OSError, sqlite3.Error):
             self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "密码未能保存，请检查数据目录是否可写。"})
             return
         self.send_json(HTTPStatus.OK, {"changed": True}, cookie=f"{SESSION_COOKIE}=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0{COOKIE_SECURITY}")
@@ -455,7 +479,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.OK, comments)
 
     def cover_api(self):
-        if self.session_token() not in SESSIONS:
+        if not session_valid(self.session_token()):
             return self.send_json(401, {"error": "请重新登录后台。"})
         length = self.headers.get("Content-Length", "")
         if self.headers.get_content_type() != "application/json" or not length.isdecimal() or not 0 < int(length) <= 32000:
@@ -498,7 +522,7 @@ class BlogHandler(BaseHTTPRequestHandler):
         self.send_json(200, result)
 
     def save_admin_content(self):
-        if self.session_token() not in SESSIONS:
+        if not session_valid(self.session_token()):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         length = self.headers.get("Content-Length", "")
@@ -518,7 +542,7 @@ class BlogHandler(BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.OK, data)
 
     def upload_image(self):
-        if self.session_token() not in SESSIONS:
+        if not session_valid(self.session_token()):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         length = self.headers.get("Content-Length", "")
@@ -545,7 +569,7 @@ class BlogHandler(BaseHTTPRequestHandler):
     def serve_image(self, path, *, dimensions=None):
         private = path.startswith("/admin/")
         match = MEDIA_URL.fullmatch(path.removeprefix("/admin"))
-        if not match or (private and self.session_token() not in SESSIONS):
+        if not match or (private and not session_valid(self.session_token())):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         name = match[1]

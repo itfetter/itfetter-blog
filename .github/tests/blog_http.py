@@ -6,6 +6,7 @@ import http.cookiejar
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -28,7 +29,8 @@ PNG = base64.b64decode(
 
 def verify(base, server):
     reader = urllib.request.build_opener()
-    admin = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    jar = http.cookiejar.CookieJar()
+    admin = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
 
     def request(path, data=None, *, client=reader, content_type="application/json", expected=200):
         if isinstance(data, dict):
@@ -63,6 +65,7 @@ def verify(base, server):
     form = "application/x-www-form-urlencoded"
     request("/admin/login", {"username": "admin", "password": "wrong"}, client=admin, content_type=form, expected=401)
     request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
+    assert abs(next(iter(jar)).expires - time.time() - 7 * 86400) < 5
     contents = json.loads(request("/admin/content", client=admin))
     for field in ("period", "season", "motion"):
         request("/admin/content", {"collection":"settings","item":{**contents["settings"],field:"invalid"}}, client=admin, expected=400)
@@ -140,6 +143,16 @@ def verify(base, server):
     cover("save", key=token)
     request("/admin/logout", {}, client=admin, content_type=form)
     request("/admin/content", client=admin, expected=401)
+    request("/admin/login", {"username": "admin", "password": PASSWORD, "remember": "on"}, client=admin, content_type=form)
+    assert abs(next(iter(jar)).expires - time.time() - 30 * 86400) < 5
+    other = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    request("/admin/login", {"username": "admin", "password": PASSWORD}, client=other, content_type=form)
+    changed = PASSWORD + "-changed"
+    request("/admin/password", {"current": PASSWORD, "new": changed, "confirm": changed}, client=other)
+    request("/admin/content", client=admin, expected=401)
+    request("/admin/content", client=other, expected=401)
+    request("/admin/login", {"username": "admin", "password": changed, "remember": "on"}, client=admin, content_type=form)
+    return admin
 
 
 def verify_cover_provider():
@@ -179,7 +192,33 @@ if __name__ == "__main__":
         env = {**os.environ, "BLOG_DATA_DIR": data, "BLOG_COVER_MASTER_FILE": str(master), "BLOG_PREVIEW_PASSWORD": PASSWORD}
         with subprocess.Popen([sys.executable, "-B", "server.py", "--port", str(port)], cwd=ROOT, env=env) as server:
             try:
-                verify(f"http://127.0.0.1:{port}", server)
+                admin = verify(f"http://127.0.0.1:{port}", server)
+            finally:
+                server.terminate()
+        with subprocess.Popen([sys.executable, "-B", "server.py", "--port", str(port)], cwd=ROOT, env=env) as server:
+            try:
+                url = f"http://127.0.0.1:{port}/admin/content"
+                for _ in range(50):
+                    try:
+                        with admin.open(url, timeout=3) as response:
+                            assert response.status == 200
+                        break
+                    except urllib.error.HTTPError:
+                        raise
+                    except urllib.error.URLError:
+                        time.sleep(0.1)
+                else:
+                    raise AssertionError("Restart failed")
+                with sqlite3.connect(Path(data) / "blog.sqlite3") as db:
+                    assert db.execute("SELECT count(*) FROM admin_sessions").fetchone() == (1,)
+                    db.execute("UPDATE admin_sessions SET expires_at=0")
+                db.close()
+                try:
+                    admin.open(url, timeout=3)
+                except urllib.error.HTTPError as error:
+                    assert error.code == 401
+                else:
+                    raise AssertionError("Expired session accepted")
             finally:
                 server.terminate()
         check = """

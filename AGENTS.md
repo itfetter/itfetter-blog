@@ -42,7 +42,7 @@
 
 可按任务编辑根目录页面、脚本和文档。调整路由、文章标识或本地存储键前，先检查已有链接和草稿恢复流程。谨慎修改预览监听范围以及参考资料。避免重排与需求无关的代码。
 
-`GET /admin` 根据会话返回登录页或管理后台，`POST /admin/login` 验证账号，`POST /admin/logout` 注销会话。`GET /admin/content` 读取管理数据，`POST /admin/content` 保存一条内容或更新设置。公开 `/content.js` 只返回已发布内容。会话在服务进程中，内容写入本地文件。新增 API 时明确请求、响应、错误与权限，并在入口校验一次。
+`GET /admin` 根据会话返回登录页或管理后台，`POST /admin/login` 验证账号，`POST /admin/logout` 注销会话。`GET /admin/content` 读取管理数据，`POST /admin/content` 保存一条内容或更新设置。公开 `/content.js` 只返回已发布内容。登录令牌摘要与固定到期时间存入 SQLite，默认 7 天，记住登录 30 天。新增 API 时明确请求、响应、错误与权限，并在入口校验一次。
 
 ## 前端规则
 

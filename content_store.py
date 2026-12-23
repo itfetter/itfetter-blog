@@ -267,6 +267,7 @@ def migrate_home_card(db):
 
 def initialize_store():
     with database(write=True) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS admin_sessions (digest BLOB PRIMARY KEY, expires_at INTEGER NOT NULL)")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 1:
             migrate_home_card(db)
