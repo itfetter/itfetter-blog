@@ -67,6 +67,16 @@ def verify(base, server):
     request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
     assert abs(next(iter(jar)).expires - time.time() - 7 * 86400) < 5
     contents = json.loads(request("/admin/content", client=admin))
+    for group, field in (("posts", "topic"), ("notes", "kind")):
+        category = {"collection": "categories", "group": group}
+        original = contents[group][0][field]
+        request("/admin/content", {**category, "action": "delete", "key": original}, client=admin, expected=400)
+        add = {**category, "action": "add", "name": "CI 类别"}
+        added = json.loads(request("/admin/content", add, client=admin))
+        request("/admin/content", add, client=admin, expected=400)
+        new_key = list(added["topics"])[-1] if group == "posts" else added["noteKinds"][-1]
+        request("/admin/content", {**category, "action": "delete", "key": new_key}, client=admin)
+        assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
     for field in ("period", "season", "motion"):
         request("/admin/content", {"collection":"settings","item":{**contents["settings"],field:"invalid"}}, client=admin, expected=400)
     request("/admin/media", b"ordinary text", client=admin, expected=415)
