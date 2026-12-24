@@ -4,7 +4,7 @@
 
 ### 代码块与表格排版
 
-styles.css 统一代码和换行测量字体，保留英文等宽并优先使用中文系统无衬线字体，行高 22px。表格 14px/21px，文件名去底色，顶对齐，编辑时保留浅色网格。三列以上最小列宽 9.25rem，改善手机说明列过窄的问题。Chrome 1280×900 和 375×900 触屏模拟逐一检查文章、笔记的编辑、预览和隔离发布。核对自动换行行号，手机表格横滑可到最后一列，页面未横向溢出。未用真机。待 CI 和部署。
+styles.css 统一代码和换行测量字体，保留英文等宽并优先使用中文系统无衬线字体，行高 22px。表格 14px/21px，文件名去底色，顶对齐，编辑时保留浅色网格。三列以上最小列宽 9.25rem，改善手机说明列过窄的问题。Chrome 1280×900 和 375×900 触屏模拟逐一检查文章、笔记的编辑、预览和隔离发布。核对自动换行行号，手机表格横滑可到最后一列，页面未横向溢出。未用真机。[PR #80](https://github.com/itfetter/itfetter-blog/pull/80) 合入 35473f5，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51525385529)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51525385527)通过。生产镜像 sha256:baeaac8ad3f58f5cbdef3938c88b2726545f6d78a81bdd0a8bafab364351cf2f 健康，styles.css 摘要与主线一致。
 
 ### 代码块下方续写
 
