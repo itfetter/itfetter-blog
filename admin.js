@@ -1428,6 +1428,7 @@
     let tableTarget = null;
     let tableFormat = null;
     let formatCell = null;
+    let rangeCells = [];
     let menuBlock = null;
     let hoverOpened = false;
     let uploading = false;
@@ -1698,6 +1699,7 @@
     }
 
     document.addEventListener('selectionchange', () => {
+      if (dragEnd) return;
       if (!hint.hidden && (!getSelection().rangeCount || getSelection().getRangeAt(0) !== selectedCodeRange)) hideHint();
       if (imageViewer || !documentEditor || selectionToolbar.contains(document.activeElement) || imageToolbar?.contains(document.activeElement)) return;
       const selection = window.getSelection();
@@ -1793,6 +1795,7 @@
     }
 
     function selectedCells() {
+      if (rangeCells.length) return rangeCells;
       if (formatCell) return [formatCell];
       const table = activeTable.querySelector('table');
       const {axis,index} = tableTarget.dataset;
@@ -1837,6 +1840,8 @@
 
 
     function closeTableMenu() {
+      for (const cell of rangeCells) cell.classList.remove('range-cell');
+      rangeCells = [];
       if (formatCell) formatCell.classList.remove('format-cell');
       formatCell = null;
       tableFormat.hidden = true;
@@ -2043,8 +2048,8 @@
     function snapshot() {
       trackSelection(false);
       const content = documentEditor.cloneNode(true);
-      content.querySelectorAll('.block-menu-target,.is-selected-image,[class=""]').forEach(node => {
-        node.classList.remove('block-menu-target','is-selected-image');
+      content.querySelectorAll('.block-menu-target,.is-selected-image,.format-cell,.range-cell,[class=""]').forEach(node => {
+        node.classList.remove('block-menu-target','is-selected-image','format-cell','range-cell');
         if (!node.className) node.removeAttribute('class');
       });
       const point = (node, offset) => {
@@ -2124,6 +2129,8 @@
       activeTable = null;
       tableTarget = null;
       formatCell = null;
+      rangeCells = [];
+      finishCellDrag();
       hoverOpened = false;
       activeRange = null;
       beforeInput = null;
@@ -2418,7 +2425,7 @@
           menu.open = false;
           trackSelection();
           const cell = event.target.closest('th,td');
-          if (cell && getSelection().isCollapsed) {
+          if (cell && !rangeCells.length && getSelection().isCollapsed) {
             positionMenu(cell.closest('.table-scroll'));
             formatCell = cell;
             cell.classList.add('format-cell');
@@ -2665,16 +2672,26 @@
     });
 
     function insertBlocks(blocks, range) {
-      const beforeRange = document.createRange();
-      beforeRange.selectNodeContents(documentEditor);
+      // Only normalize the blocks touched by the paste. Markdown omits empty paragraphs.
+      const affected = range.cloneRange();
+      for (const side of ['start','end']) {
+        let node = range[side + 'Container'];
+        if (node === documentEditor) continue;
+        while (node.parentNode !== documentEditor) node = node.parentNode;
+        if (side === 'start') affected.setStartBefore(node);
+        else affected.setEndAfter(node);
+      }
+      const beforeRange = affected.cloneRange();
       beforeRange.setEnd(range.startContainer,range.startOffset);
-      const afterRange = document.createRange();
-      afterRange.selectNodeContents(documentEditor);
+      const afterRange = affected.cloneRange();
       afterRange.setStart(range.endContainer,range.endOffset);
       const before = readDocument(beforeRange.cloneContents());
       const after = readDocument(afterRange.cloneContents());
-      documentEditor.innerHTML = renderMarkdown([...before,...blocks,...after]);
-      placeCursor(documentEditor.children[before.length + blocks.length - 1],false);
+      const fragment = affected.createContextualFragment(renderMarkdown([...before,...blocks,...after]));
+      const last = fragment.children[before.length + blocks.length - 1];
+      affected.deleteContents();
+      affected.insertNode(fragment);
+      placeCursor(last,false);
     }
 
     function syncUploadControls() {
@@ -2963,7 +2980,7 @@
         hoverOpened = false;
         menu.open = false;
       }
-      if (!documentEditor || !menu || menu.open || tableTarget || formatCell || !documentEditor.parentElement.contains(event.target)) return;
+      if (dragStart || !documentEditor || !menu || menu.open || tableTarget || formatCell || !documentEditor.parentElement.contains(event.target)) return;
       if (!documentEditor.parentElement.contains(event.relatedTarget)) {
         positionMenu(null);
       }
@@ -2977,10 +2994,56 @@
         event.preventDefault();
       }
     });
+    // Leave native text selection alone until the mouse crosses a cell boundary.
+    let dragStart = null;
+    let dragEnd = null;
+    canvas.addEventListener('dragstart', event => {
+      if (dragStart) event.preventDefault();
+    });
+    document.addEventListener('mousemove', event => {
+      if (!dragStart || !(event.buttons & 1)) return;
+      const cell = cellAt(event.target);
+      const table = dragStart.closest('table');
+      if (dragEnd) event.preventDefault();
+      if (!cell || !table || cell.closest('table') !== table || cell === (dragEnd || dragStart)) return;
+      event.preventDefault();
+      if (!dragEnd) {
+        positionMenu(dragStart.closest('.table-scroll'));
+        placeCursor(dragStart,true,true);
+        selectionToolbar.hidden = true;
+        formatCell = dragStart;
+      }
+      dragEnd = cell;
+      const r = dragStart.parentElement.rowIndex;
+      const c = dragStart.cellIndex;
+      const endRow = cell.parentElement.rowIndex;
+      const endCol = cell.cellIndex;
+      for (const item of rangeCells) item.classList.remove('range-cell');
+      rangeCells = [];
+      for (let row = Math.min(r,endRow); row <= Math.max(r,endRow); row++) {
+        for (let col = Math.min(c,endCol); col <= Math.max(c,endCol); col++) {
+          const item = table.rows[row].cells[col];
+          item.classList.add('range-cell');
+          rangeCells.push(item);
+        }
+      }
+      refreshTableFormat();
+    },{signal});
+    function finishCellDrag() {
+      dragStart = dragEnd = null;
+    }
+    document.addEventListener('mouseup',() => {
+      if (dragEnd && formatCell) placeCursor(formatCell,true,true);
+      finishCellDrag();
+    },{signal});
+    window.addEventListener('blur',finishCellDrag,{signal});
     document.addEventListener('pointerdown',event => {
       if ((tableTarget || formatCell) && !tableFormat.contains(event.target) && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) {
         if (tableTarget?.hasAttribute('data-table-all') && activeTable.contains(event.target)) getSelection().removeAllRanges();
         closeTableMenu();
+      }
+      if (event.pointerType === 'mouse' && event.button === 0 && documentEditor?.contains(event.target)) {
+        dragStart = cellAt(event.target);
       }
       // Touch selection can change between pointerdown and click.
       previewCandidate = event.target === selectedImage ? selectedImage : null;
@@ -3014,6 +3077,7 @@
     }
     root.addEventListener('keydown', event => {
       if (event.isComposing || !documentEditor) return;
+      if (rangeCells.length && event.target === documentEditor && !['Control','Meta','Shift','Alt','Escape'].includes(event.key)) closeTableMenu();
       if (event.target.matches?.('[data-image-alt-input]')) {
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -3129,6 +3193,7 @@
           menu.querySelector('button').focus();
         }
       } else if (event.key === 'Escape' && formatCell) {
+        finishCellDrag();
         closeTableMenu();
       } else if (event.key === 'Escape' && tableTarget) {
         event.preventDefault();

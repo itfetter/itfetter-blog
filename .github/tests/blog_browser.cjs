@@ -296,6 +296,15 @@ async function verify(socket, invalidImage) {
   await evaluate("document.querySelector('#note-editor .document-editor').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:innerWidth}))");
   assert.equal(await evaluate("document.querySelector('#note-editor .table-tools').hidden"),true);
   await evaluate("document.querySelector('#note-editor td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))");
+  await evaluate(`(() => {
+    const table = document.querySelector('#note-editor .document-editor table');
+    table.querySelector('td').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}));
+    table.querySelector('th').dispatchEvent(new MouseEvent('mousemove',{bubbles:true,buttons:1}));
+    document.dispatchEvent(new MouseEvent('mouseup'));
+  })()`);
+  await click('#note-editor .table-format [value=center]');
+  assert.equal(await evaluate("document.querySelectorAll('#note-editor table [data-horizontal=center]').length"),2);
+  await key('Escape','Escape',27);
   await click('#note-editor [data-table-all]');
   await wait('only table contents selected', "getSelection().toString().trim().split(/\\s+/).join('')==='列值'");
   await key('Escape','Escape',27);
@@ -645,6 +654,13 @@ async function verify(socket, invalidImage) {
     const editor = document.querySelector('#note-editor .document-editor');
     editor.focus();
     const transfer = new DataTransfer();
+    editor.innerHTML = '<p><br></p><p><br></p><p><br></p>';
+    getSelection().collapse(editor.children[1],0);
+    transfer.setData('text/html','<h2>粘贴标题</h2>');
+    editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer}));
+    if (!editor.querySelector('p + h2 + p')) throw Error('Pasting a heading removed adjacent blank paragraphs');
+    editor.innerHTML = '<p><br></p>';
+    getSelection().collapse(editor.firstChild,0);
     transfer.setData('text/html','<p><strong>重点</strong> <a href="https://example.com/">参考</a></p><pre><code>sample</code></pre>');
     editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:transfer}));
     getSelection().collapse(editor.querySelector('code').firstChild,6);

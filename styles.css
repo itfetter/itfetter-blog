@@ -977,6 +977,7 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .cell-colors i{width:25px;height:25px;border:1px solid var(--strong-line);border-radius:5px}
 .cell-colors button[aria-pressed=true] i{outline:2px solid var(--accent)}
 .cell-colors [data-cell-fill=default] i{background:linear-gradient(135deg,transparent 47%,#d33 48% 52%,transparent 53%)}
+.document-editor .range-cell{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 0 0 100vmax color-mix(in srgb,var(--accent) 10%,transparent)}
 .document-editor .format-cell{outline:2px solid var(--accent);outline-offset:-2px}
 .table-scroll :is(th,td)[data-horizontal=left]{text-align:left}
 .table-scroll :is(th,td)[data-horizontal=center]{text-align:center}
