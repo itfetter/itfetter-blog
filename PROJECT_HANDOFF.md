@@ -4,7 +4,7 @@
 
 ### 站内搜索
 
-首次打开按需加载 search.js，复用已发布内容。标题、分类、摘要、正文加权匹配，中文按浏览器分词，标题与分类支持常用拼音和英文单处拼写容错，多音字不保证。打开结果后仅在本机保留最近五个词。Chrome 1280 和 375 触屏模拟均实测卡巴启动盘、kabasiji、代理配置教程、proxifer、markdwn，检查首屏无搜索脚本、筛选、清空、打开及历史复用删除，逐张查看结果、空状态及历史截图。未用真机。待 CI 验证及上线。
+首次打开按需加载 search.js，复用已发布内容。标题、分类、摘要、正文加权匹配，中文按浏览器分词，标题与分类支持常用拼音和英文单处拼写容错，多音字不保证。打开结果后仅在本机保留最近五个词。Chrome 1280 和 375 触屏模拟均实测卡巴启动盘、kabasiji、代理配置教程、proxifer、markdwn，检查首屏无搜索脚本、筛选、清空、打开及历史复用删除，逐张查看结果、空状态及历史截图。未用真机。[搜索 PR #102](https://github.com/itfetter/itfetter-blog/pull/102) 主线验证通过，[首次构建](https://github.com/itfetter/itfetter-blog/actions/runs/51628857638) 因 .dockerignore 白名单遗漏 search.js 失败。新增静态资源须同时检查服务路由、Dockerfile 和 .dockerignore。已补齐白名单，待 CI 验证及上线。
 
 ### 链接编辑
 
