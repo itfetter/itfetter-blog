@@ -907,6 +907,21 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .image-alt-editor input{min-width:0;width:min(220px,calc(100vw - 150px));min-height:34px;padding:4px 8px;border:1px solid var(--strong-line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:.875rem}
 .image-alt-editor input:focus{outline:0;border-color:var(--accent)}
 .document-editor h1{font-size:1.4rem;line-height:1.65;margin:25px 0 8px;letter-spacing:-.025em}
+#article-editor .document-editor :is(h1,h2),
+:is(#article-body,#article-editor .editor-preview) :is([data-heading-level="1"],[data-heading-level="2"]){
+  font-size:1.375rem;font-weight:700;line-height:1.4;letter-spacing:-.02em;
+  color:var(--ink);margin:24px 0 10px;overflow-wrap:anywhere;text-wrap:balance
+}
+#article-editor .document-editor h1,
+:is(#article-body,#article-editor .editor-preview) [data-heading-level="1"]{
+  font-size:1.75rem;margin:32px 0 12px;letter-spacing:-.025em
+}
+@media(max-width:760px){
+  #article-editor .document-editor h1,
+  :is(#article-body,#article-editor .editor-preview) [data-heading-level="1"]{font-size:1.5rem}
+  #article-editor .document-editor h2,
+  :is(#article-body,#article-editor .editor-preview) [data-heading-level="2"]{font-size:1.25rem}
+}
 .document-editor :is(ul,ol,pre){margin:8px 0 16px}
 .document-editor pre{border:1px solid var(--line);border-radius:8px;background:var(--subtle);cursor:text}
 .document-editor :is(ul,ol){padding-left:1.55em}

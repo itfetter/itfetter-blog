@@ -406,12 +406,10 @@
       const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
       const blocks = markdownBlocks(post.body);
       const parsed = readingContent(blocks,true);
-      // Reading view renders both # and ## as h2 to reserve h1 for the article title.
-      const headings = blocks.filter(block => /^h[1-6]$/.test(block.type));
       const parents = [];
       let roots = 0;
       const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) => {
-        const level = Number(headings[i].type[1]);
+        const level = Number(heading.dataset.headingLevel);
         while (parents.length && parents.at(-1).level >= level) parents.pop();
         const parent = parents.at(-1);
         const number = parent ? `${parent.number}.${++parent.children}` : String(++roots);
