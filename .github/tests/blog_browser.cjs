@@ -270,6 +270,14 @@ async function verify(socket, invalidImage) {
   await click('[data-compose=notes]');
   await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
   await hasWidth('quick note');
+  assert.deepEqual(await evaluate(`(() => {
+    const root = document.createElement('div');
+    const table = {type:'table',rows:[['文件','说明'],['A','B']],alignment:['---','---'],widths:[120,184],heights:[0,72]};
+    root.innerHTML = blogMarkdown.render([table]);
+    const md = blogMarkdown.source(blogMarkdown.fromDocument(root));
+    root.innerHTML = blogMarkdown.render(blogMarkdown.blocks(md),true);
+    return [root.querySelector('th').style.width,root.querySelector('tbody tr').style.height,root.querySelector('td').textContent];
+  })()`),['120px','72px','A']);
   await evaluate(`(() => {
     const editor = document.querySelector('#note-editor .document-editor');
     editor.innerHTML = '<p><img class="article-image" src="/assets/local-metrics.jpg"></p><p>后文</p>';
