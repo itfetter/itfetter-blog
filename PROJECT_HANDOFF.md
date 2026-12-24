@@ -6,7 +6,7 @@
 
 文章和笔记在编辑区拖动列右边或行下边，手机先点单元格。admin.js 复用表格工具层和编辑历史，markdown.js 在表格末尾用 table-size HTML 注释保存像素列宽和行高（0 为自动）。列宽最小 64px，行高受文字撑开，宽表内部横滚。无尺寸时沿用自动布局。
 
-Chrome 1280×900 鼠标和 375×900 触屏模拟均检查文章、笔记拖动、撤销重做、Markdown 切换、预览、隔离发布和重新打开。逐图复核后修正表格缩窄时外框残留空白。未用真机。待 CI 与上线。
+Chrome 1280×900 鼠标和 375×900 触屏模拟均检查文章、笔记拖动、撤销重做、Markdown 切换、预览、隔离发布和重新打开。逐图复核后修正表格缩窄时外框残留空白。未用真机。[PR #84](https://github.com/itfetter/itfetter-blog/pull/84) 合入 9c2dff4，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51529332504)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51529332622)通过。生产镜像 sha256:66dee43de20f53000527d9c79622f91ae24ce912959bddd481736b00de4b075e 健康，admin.js、markdown.js、styles.css 摘要与主线一致。
 
 ### 阅读页代码块换行
 
