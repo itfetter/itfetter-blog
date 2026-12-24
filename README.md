@@ -36,7 +36,7 @@ GitHub Actions 构建并检验 Linux 镜像，发布到 `ghcr.io/itfetter/itfett
 
 ### 静态导出
 
-在后台「站点设置」导出公开 `content.js`，将它与 `index.html`、`styles.css`、`markdown.js`、`lighthouse.js` 和 `assets/` 一起发布到静态站点根目录。导出的内容仅含已发布条目。发布后检查首页和 `#post/` 直达链接。本地管理服务仅监听回环地址。
+在后台「站点设置」导出公开 `content.js`，将它与 `index.html`、`styles.css`、`search.js`、`markdown.js`、`lighthouse.js` 和 `assets/` 一起发布到静态站点根目录。导出的内容仅含已发布条目。发布后检查首页和 `#post/` 直达链接。本地管理服务仅监听回环地址。
 
 首页文章列表、归档和正文目录显示评论总数，计入回复。正文讨论区支持昵称留言、行内代码和回复。评论由同源 Python 接口写入 SQLite。静态导出的评论数为导出时的快照。单独使用静态导出的 `content.js` 时，需将文中引用的已发布图片一并放到静态站点的 `/media/` 路径。
 
