@@ -4,7 +4,7 @@
 
 ### 站内搜索
 
-首次打开按需加载 search.js，复用已发布内容。标题、分类、摘要、正文加权匹配，中文按浏览器分词，标题与分类支持常用拼音和英文单处拼写容错，多音字不保证。打开结果后仅在本机保留最近五个词。Chrome 1280 和 375 触屏模拟均实测卡巴启动盘、kabasiji、代理配置教程、proxifer、markdwn，检查首屏无搜索脚本、筛选、清空、打开及历史复用删除，逐张查看结果、空状态及历史截图。未用真机。[搜索 PR #102](https://github.com/itfetter/itfetter-blog/pull/102) 主线验证通过，[首次构建](https://github.com/itfetter/itfetter-blog/actions/runs/51628857638) 因 .dockerignore 白名单遗漏 search.js 失败。新增静态资源须同时检查服务路由、Dockerfile 和 .dockerignore。已补齐白名单，待 CI 验证及上线。
+首次打开按需加载 search.js，复用已发布内容。标题、分类、摘要、正文加权匹配，中文按浏览器分词，标题与分类支持常用拼音和英文单处拼写容错，多音字不保证。打开结果后仅在本机保留最近五个词。Chrome 1280 和 375 触屏模拟均实测卡巴启动盘、kabasiji、代理配置教程、proxifer、markdwn，检查首屏无搜索脚本、筛选、清空、打开及历史复用删除，逐张查看结果、空状态及历史截图。未用真机。[搜索 PR #102](https://github.com/itfetter/itfetter-blog/pull/102) 主线验证通过，[首次构建](https://github.com/itfetter/itfetter-blog/actions/runs/51628857638) 因 .dockerignore 白名单遗漏 search.js 失败。新增静态资源须同时检查服务路由、Dockerfile 和 .dockerignore。[修复 PR #103](https://github.com/itfetter/itfetter-blog/pull/103) 合入 1259df7，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51629211434)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51629211450)通过。生产镜像 sha256:a2797d00ba32f82e94fd2617e1e24372291992864cfdb50ddc6608de3d18dc6b 健康，search.js、index.html 和 styles.css 摘要与主线一致。线上 Chrome 桌面 1280 与手机模拟 375 复验搜索、筛选及历史。发现正文片段夹带图片路径和格式符，标题命中优先展示简介，正文去掉图片与常用格式标记。待复验上线。
 
 ### 链接编辑
 
