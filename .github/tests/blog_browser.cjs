@@ -782,7 +782,7 @@ async function verify(socket, invalidImage) {
     const response = await fetch('/admin/content', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({collection:'posts',id,item:{...item,status:'published',body:'# 开始\\n\\n## 说明\\n\\n## 操作\\n\\n# 结束\\n\\n'+item.body}})
+      body:JSON.stringify({collection:'posts',id,item:{...item,status:'published',body:'# 开始\\n\\n## 说明\\n\\n## 操作\\n\\n# 结束\\n\\n### 调试\\n\\n#### 本地服务\\n\\n##### 常见问题\\n\\n###### 检查清单\\n\\n'+item.body}})
     });
     return response.ok;
   })()`), true);
@@ -791,7 +791,8 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("document.querySelector('.article-image-original').getAttribute('href')"), savedImage);
   assert.equal(await evaluate("document.querySelector('.article-image-original').target"), '_blank');
   assert.equal(await evaluate("document.querySelector('.article-image-original').dataset.align"), 'center');
-  assert.equal(await evaluate("parseFloat(getComputedStyle(document.querySelector('#section-1')).fontSize) > parseFloat(getComputedStyle(document.querySelector('#section-2')).fontSize)"),true);
+  const sizes = await evaluate("Array.from({length:6},(_,i)=>parseFloat(getComputedStyle(document.querySelector('#article-body [data-heading-level=\"'+(i+1)+'\"]')).fontSize))");
+  assert.ok(sizes.every((size,i)=>!i || size < sizes[i-1]),'Body heading sizes must decrease at every level');
   for (const toc of ['nav.toc','.toc-inline']) {
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('" + toc + " .toc-index'), n=>n.textContent).slice(0,4)"),['1.','1.1','1.2','2.']);
     assert.ok(await evaluate("document.querySelectorAll('" + toc + " li a')[2].hash.endsWith('/3')"));
