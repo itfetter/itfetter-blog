@@ -1949,10 +1949,8 @@
         else button.style.height = rect.height+'px';
         const handle = button.nextElementSibling;
         handle.hidden = column && (rect.right < bounds.left || rect.right > bounds.right+1);
-        handle.style.left = (column ? rect.right : bounds.left) - origin.left + 'px';
-        handle.style.top = (column ? bounds.top : rect.bottom) - origin.top + 'px';
-        if (column) handle.style.height = activeTable.clientHeight+'px';
-        else handle.style.width = Math.min(activeTable.clientWidth,table.offsetWidth)+'px';
+        handle.style.left = column ? (rect.right - origin.left)+'px' : button.style.left;
+        handle.style.top = column ? button.style.top : (rect.bottom - origin.top)+'px';
       }
       if (tableTarget) {
         if (tableTarget.hidden) closeTableMenu();
@@ -2980,6 +2978,7 @@
         hoverOpened = false;
         menu.open = false;
       }
+      if (event.pointerType === 'touch' && event.target.closest('[data-resize]')) return;
       if (dragStart || !documentEditor || !menu || menu.open || tableTarget || formatCell || !documentEditor.parentElement.contains(event.target)) return;
       if (!documentEditor.parentElement.contains(event.relatedTarget)) {
         positionMenu(null);
