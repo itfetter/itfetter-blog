@@ -293,8 +293,14 @@ async function verify(socket, invalidImage) {
     editor.querySelector('td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
   })()`);
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#note-editor [data-axis]'), b=>b.textContent)"),['A','1','2']);
-  await evaluate("document.querySelector('#note-editor .document-editor').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:innerWidth}))");
-  assert.equal(await evaluate("document.querySelector('#note-editor .table-tools').hidden"),true);
+  assert.equal(await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
+    const tools = document.querySelector('#note-editor .table-tools');
+    editor.querySelector('td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
+    const visible = !tools.hidden;
+    editor.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:innerWidth}));
+    return visible && tools.hidden;
+  })()`),true);
   await evaluate("document.querySelector('#note-editor td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))");
   await evaluate(`(() => {
     const table = document.querySelector('#note-editor .document-editor table');
