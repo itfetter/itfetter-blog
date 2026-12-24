@@ -1744,6 +1744,59 @@
       tableTools.querySelector('.table-guide').hidden = true;
     }
 
+    function sizeColumns(table, widths) {
+      table.toggleAttribute('data-sized',!!widths);
+      table.style.width = widths ? widths.reduce((a,b)=>a+b,0)+'px' : '';
+      [...table.rows[0].cells].forEach((cell,i) => cell.style.width = widths ? widths[i]+'px' : '');
+    }
+
+    function startTableResize(event) {
+      if (event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault();
+      const handle = event.currentTarget;
+      const block = activeTable;
+      const table = block.querySelector('table');
+      const column = handle.dataset.resize === 'column';
+      const index = Number(handle.dataset.index);
+      const cells = [...table.rows[0].cells];
+      const widths = cells.map(cell => Math.round(cell.getBoundingClientRect().width));
+      const row = table.rows[column ? 0 : index];
+      const start = column ? widths[index] : Math.round(row.getBoundingClientRect().height);
+      const before = snapshot();
+      const oldHeight = row.style.height;
+      const previous = table.hasAttribute('data-sized') ? widths.slice() : null;
+      const coordinate = column ? 'clientX' : 'clientY';
+      let moved = false;
+      handle.setPointerCapture(event.pointerId);
+      handle.classList.add('dragging');
+      handle.onpointermove = move => {
+        const delta = Math.round(move[coordinate] - event[coordinate]);
+        if (!moved && Math.abs(delta)<2) return;
+        moved = true;
+        const value = Math.min(4096, Math.max(column ? 64 : 40,start+delta));
+        if (column) {
+          widths[index] = value;
+          sizeColumns(table,widths);
+        } else row.style.height = value+'px';
+        positionTableTools(block);
+      };
+      function finish(end) {
+        handle.onpointermove = handle.onlostpointercapture = handle.onpointercancel = null;
+        handle.classList.remove('dragging');
+        if (!moved) return;
+        if (end.type === 'pointercancel') {
+          if (column) sizeColumns(table,previous);
+          else row.style.height = oldHeight;
+        } else {
+          sync();
+          record(before);
+        }
+        positionTableTools(block);
+        positionLanguages();
+      }
+      handle.onpointercancel = handle.onlostpointercapture = finish;
+    }
+
     function positionTableTools(block, rebuild = false) {
       if (!tableTools || !tableMenu) return;
       const changed = block !== activeTable;
@@ -1757,8 +1810,9 @@
       if (changed || rebuild || tableTools.querySelectorAll('button').length !== rows.length + columns.length) {
         for (const [axis,items,label] of [['column',columns,'列'],['row',rows,'行']]) {
           tableTools.querySelector(`[data-rail=${axis}]`).innerHTML = items.map((_,index) =>
-            `<button type="button" data-axis="${axis}" data-index="${index}" aria-controls="table-axis-menu" aria-expanded="false" aria-label="第 ${index + 1} ${label}操作" title="第 ${index + 1} ${label}操作"></button>`).join('');
+            `<button type="button" data-axis="${axis}" data-index="${index}" aria-controls="table-axis-menu" aria-expanded="false" aria-label="第 ${index + 1} ${label}操作" title="第 ${index + 1} ${label}操作"></button><span aria-hidden="true" data-resize="${axis}" data-index="${index}"></span>`).join('');
         }
+        for (const handle of tableTools.querySelectorAll('[data-resize]')) handle.onpointerdown = startTableResize;
       }
       const origin = tableTools.getBoundingClientRect();
       const bounds = activeTable.getBoundingClientRect();
@@ -1769,6 +1823,12 @@
         button.hidden = column && (x < bounds.left || x >= bounds.right);
         button.style.left = `${x - origin.left}px`;
         button.style.top = `${(column ? bounds.top - 10 : (rect.top + rect.bottom) / 2) - origin.top}px`;
+        const handle = button.nextElementSibling;
+        handle.hidden = column && (rect.right < bounds.left || rect.right > bounds.right+1);
+        handle.style.left = (column ? rect.right : bounds.left) - origin.left + 'px';
+        handle.style.top = (column ? bounds.top : rect.bottom) - origin.top + 'px';
+        if (column) handle.style.height = activeTable.clientHeight+'px';
+        else handle.style.width = Math.min(activeTable.clientWidth,table.offsetWidth)+'px';
       }
       if (tableTarget) {
         if (tableTarget.hidden) closeTableMenu();
@@ -2039,6 +2099,7 @@
             row.insertBefore(cell,row.cells[index + after] || null);
           }
         }
+        if (table.hasAttribute('data-sized')) sizeColumns(table,[...table.rows[0].cells].map(cell=>parseInt(cell.style.width,10)||148));
         target = table.rows[0].cells[Math.min(index + after,table.rows[0].cells.length - 1)];
       } else if (action === 'delete' && index) {
         table.deleteRow(index);
@@ -2047,6 +2108,7 @@
         const header = table.rows[0];
         const firstRow = table.rows[1];
         [...header.cells].forEach((cell,i) => cell.replaceChildren(...firstRow.cells[i].childNodes));
+        header.style.height = firstRow.style.height;
         firstRow.remove();
         target = header.cells[0];
       } else if (index || after) {
@@ -2054,6 +2116,8 @@
       } else {
         const header = table.rows[0];
         const firstRow = insertTableRow(table,1).parentElement;
+        firstRow.style.height = header.style.height;
+        header.style.height = '';
         [...header.cells].forEach((cell,i) => {
           firstRow.cells[i].replaceChildren(...cell.childNodes);
           cell.append(document.createElement('br'));

@@ -964,7 +964,17 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .table-size-grid button.picked,.table-size-grid button:hover{border-color:var(--accent);background:var(--selected)}
 .table-tools{position:absolute;inset:0;z-index:1;pointer-events:none}
 .table-tools button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;pointer-events:auto}
-.table-tools button[hidden]{display:none}
+.table-tools button[hidden],.table-tools [data-resize][hidden]{display:none}
+.document-editor .table-scroll:has(table[data-sized]){width:fit-content;max-width:100%}
+.table-scroll table[data-sized]{table-layout:fixed}
+.table-scroll table[data-sized] :is(th,td){min-width:0}
+.table-scroll table[data-sized] code{overflow-wrap:anywhere}
+.table-tools [data-resize]{position:absolute;pointer-events:auto;touch-action:none;user-select:none}
+.table-tools [data-resize=column]{width:10px;transform:translateX(-50%);cursor:col-resize}
+.table-tools [data-resize=row]{height:10px;transform:translateY(-50%);cursor:row-resize}
+.table-tools [data-resize]::after{content:"";position:absolute;inset:0 4px;border-radius:2px}
+.table-tools [data-resize=row]::after{inset:4px 0}
+.table-tools [data-resize]:is(:hover,.dragging)::after{background:var(--accent)}
 .table-tools button::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--muted)}
 .table-tools button:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--selected)}
 .table-tools button:is(:hover,:focus-visible,[aria-expanded=true])::before{background:var(--accent)}
