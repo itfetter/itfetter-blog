@@ -1426,6 +1426,8 @@
     let tableMenu = null;
     let activeTable = null;
     let tableTarget = null;
+    let tableFormat = null;
+    let formatCell = null;
     let menuBlock = null;
     let hoverOpened = false;
     let uploading = false;
@@ -1477,7 +1479,7 @@
     }
 
     function positionSelectionToolbar() {
-      if (!activeRange || activeRange.collapsed || !activeRange.toString().trim() || menu.open) {
+      if (tableTarget || !activeRange || activeRange.collapsed || !activeRange.toString().trim() || menu.open) {
         selectionToolbar.hidden = true;
         showColorPalette(false);
         return;
@@ -1706,6 +1708,7 @@
             selectImage(null);
           }
         }
+        if (formatCell && (!selection.isCollapsed || !formatCell.contains(selection.anchorNode))) closeTableMenu();
         if (tableTarget?.hasAttribute('data-table-all') && (selection.isCollapsed || selection.anchorNode !== activeTable)) closeTableMenu();
         trackSelection();
         positionSelectionToolbar();
@@ -1721,7 +1724,8 @@
       if (menu.open) positionBlockOptions();
       if (!selectionToolbar.hidden) positionSelectionToolbar();
       if (selectedImage) positionImageToolbar();
-      if (activeTable) positionTableTools(activeTable);
+      if (activeTable && !tableTools.hidden) positionTableTools(activeTable);
+      else if (formatCell) positionTableFormat();
     }
     window.addEventListener('scroll',positionOverlays,{signal,passive:true});
     window.addEventListener('resize',positionOverlays,{signal});
@@ -1738,7 +1742,105 @@
       }
     }
 
+    function createTableFormatBar() {
+      const bar = document.createElement('div');
+      bar.className = 'table-format';
+      bar.hidden = true;
+      bar.setAttribute('role','group');
+      bar.setAttribute('aria-label','单元格格式');
+      const icons = [
+        ['left','左对齐','M4 5h16M4 10h10M4 15h16M4 20h10'],
+        ['center','居中','M4 5h16M7 10h10M4 15h16M7 20h10'],
+        ['right','右对齐','M4 5h16M10 10h10M4 15h16M10 20h10'],
+        ['top','顶端对齐','M3 4h18M12 20V8m-4 4 4-4 4 4'],
+        ['middle','垂直居中','M3 12h18M12 2v6m-3-3 3 3 3-3M12 22v-6m-3 3 3-3 3 3'],
+        ['bottom','底端对齐','M3 20h18M12 4v12m-4-4 4 4 4-4']
+      ];
+      bar.innerHTML = `<button type="button" data-fill-toggle aria-label="单元格背景颜色" title="单元格背景颜色" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 8-8 8 8-8 8zM4 2l7 7M3 11h16"/><path fill="currentColor" d="M20 14q-4 6 0 6t0-6"/></svg><i></i></button>
+        <div class="cell-colors" role="group" aria-label="单元格背景颜色" hidden>
+        ${['default',...Object.keys(highlightColors)].map(key=>{
+          const label = key==='default' ? '清除底色' : colorLabels[key];
+          return `<button type="button" data-cell-fill="${key}" title="${label}" aria-label="${label}"><i style="background:${key==='default'?'':schemeColor(highlightColors[key])}"></i></button>`;
+        }).join('')}</div>
+        ${icons.map(([value,title,path],i)=>`<button type="button" data-cell-prop="${i<3?'horizontal':'vertical'}" value="${value}" title="${title}" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`).join('')}`;
+      bar.onmousedown = event => event.preventDefault();
+      bar.onclick = event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        event.stopPropagation();
+        if (button.hasAttribute('data-fill-toggle')) {
+          showCellColors(bar.querySelector('.cell-colors').hidden);
+          return;
+        }
+        const cells = selectedCells();
+        applyEdit(() => {
+          for (const cell of cells) {
+            if (button.dataset.cellProp) cell.dataset[button.dataset.cellProp] = button.value;
+            else {
+              const fill = button.dataset.cellFill;
+              if (fill === 'default') delete cell.dataset.fill;
+              else cell.dataset.fill = fill;
+              cell.style.backgroundColor = fill==='default' ? '' : schemeColor(highlightColors[fill]);
+            }
+          }
+        });
+        showCellColors(false);
+        positionTableTools(activeTable);
+        refreshTableFormat();
+      };
+      return bar;
+    }
+
+    function selectedCells() {
+      if (formatCell) return [formatCell];
+      const table = activeTable.querySelector('table');
+      const {axis,index} = tableTarget.dataset;
+      if (axis === 'row') return [...table.rows[index].cells];
+      if (axis === 'column') return [...table.rows].map(row => row.cells[index]);
+      return [...table.querySelectorAll('td,th')];
+    }
+
+    function showCellColors(open) {
+      tableFormat.querySelector('.cell-colors').hidden = !open;
+      tableFormat.querySelector('[data-fill-toggle]').setAttribute('aria-expanded',String(open));
+    }
+
+    function refreshTableFormat() {
+      const cells = selectedCells();
+      const common = key => {
+        const value = cell => cell.dataset[key] || (key==='horizontal' ? cell.dataset.align || 'left' : key==='vertical' ? 'top' : 'default');
+        const first = value(cells[0]);
+        return cells.every(cell=>value(cell)===first) ? first : '';
+      };
+      const state = {fill:common('fill'),horizontal:common('horizontal'),vertical:common('vertical')};
+      for (const b of tableFormat.querySelectorAll('[data-cell-prop],[data-cell-fill]')) {
+        b.setAttribute('aria-pressed',String(b.dataset.cellProp ? state[b.dataset.cellProp]===b.value : state.fill===b.dataset.cellFill));
+      }
+      tableFormat.querySelector('[data-fill-toggle] i').style.background = highlightColors[state.fill] ? schemeColor(highlightColors[state.fill]) : '';
+      positionTableFormat();
+    }
+
+    function positionTableFormat() {
+      if (!tableTarget && !formatCell) return;
+      const rect = activeTable.getBoundingClientRect();
+      const edge = editorNav.getBoundingClientRect().bottom + 6;
+      tableFormat.hidden = rect.bottom < edge || rect.top > innerHeight;
+      if (tableFormat.hidden) return;
+      const {width,height} = tableFormat.getBoundingClientRect();
+      const left = Math.max(6,Math.min(rect.left,document.documentElement.clientWidth-width-6));
+      const top = Math.max(edge,rect.top-height-39);
+      tableFormat.style.left = left+'px';
+      tableFormat.style.top = top+'px';
+      tableFormat.querySelector('.cell-colors').classList.toggle('above',top > edge+100);
+    }
+
+
     function closeTableMenu() {
+      if (formatCell) formatCell.classList.remove('format-cell');
+      formatCell = null;
+      tableFormat.hidden = true;
+      showCellColors(false);
       tableMenu.hidden = true;
       if (tableTarget?.hasAttribute('data-table-all')) tableTarget.setAttribute('aria-pressed','false');
       else tableTarget?.setAttribute('aria-expanded','false');
@@ -1852,6 +1954,7 @@
         else if (tableTarget === corner) tableGuide(corner);
         else positionTableMenu();
       }
+      positionTableFormat();
     }
 
     function positionTableMenu() {
@@ -2020,6 +2123,7 @@
       imageToolbar = null;
       activeTable = null;
       tableTarget = null;
+      formatCell = null;
       hoverOpened = false;
       activeRange = null;
       beforeInput = null;
@@ -2047,6 +2151,8 @@
         tablePicker = menuOptions.querySelector('.table-picker');
         tableTools = canvas.querySelector('.table-tools');
         tableMenu = canvas.querySelector('.table-axis-menu');
+        tableFormat = createTableFormatBar();
+        tableMenu.after(tableFormat);
         selectionToolbar = document.createElement('div');
         selectionToolbar.className = 'selection-toolbar';
         selectionToolbar.hidden = true;
@@ -2108,6 +2214,17 @@
       return row.cells[0];
     }
 
+    function moveCell(from,to) {
+      to.replaceChildren(...from.childNodes);
+      for (const key of ['fill','horizontal','vertical']) {
+        if (from.dataset[key]) to.dataset[key] = from.dataset[key];
+        else delete to.dataset[key];
+        delete from.dataset[key];
+      }
+      to.style.backgroundColor = from.style.backgroundColor;
+      from.style.backgroundColor = '';
+    }
+
     function changeTable(axis, index, action) {
       const block = activeTable;
       const table = block.querySelector('table');
@@ -2131,7 +2248,7 @@
       } else if (action === 'delete') {
         const header = table.rows[0];
         const firstRow = table.rows[1];
-        [...header.cells].forEach((cell,i) => cell.replaceChildren(...firstRow.cells[i].childNodes));
+        [...header.cells].forEach((cell,i) => moveCell(firstRow.cells[i],cell));
         header.style.height = firstRow.style.height;
         firstRow.remove();
         target = header.cells[0];
@@ -2143,7 +2260,7 @@
         firstRow.style.height = header.style.height;
         header.style.height = '';
         [...header.cells].forEach((cell,i) => {
-          firstRow.cells[i].replaceChildren(...cell.childNodes);
+          moveCell(cell,firstRow.cells[i]);
           cell.append(document.createElement('br'));
         });
         target = header.cells[0];
@@ -2300,6 +2417,13 @@
           hoverOpened = false;
           menu.open = false;
           trackSelection();
+          const cell = event.target.closest('th,td');
+          if (cell && getSelection().isCollapsed) {
+            positionMenu(cell.closest('.table-scroll'));
+            formatCell = cell;
+            cell.classList.add('format-cell');
+            refreshTableFormat();
+          }
         }
         return;
       }
@@ -2398,6 +2522,7 @@
         tableTarget = button;
         button.setAttribute('aria-pressed','true');
         tableGuide(button);
+        refreshTableFormat();
       } else if (button.dataset.axis) {
         if (tableTarget === button) {
           closeTableMenu();
@@ -2421,6 +2546,7 @@
         tableMenu.hidden = false;
         button.setAttribute('aria-expanded','true');
         positionTableMenu();
+        if (tableTarget) refreshTableFormat();
         if (event.detail === 0 && !tableMenu.hidden) before.focus();
       } else if (button.dataset.axisAction && tableTarget) {
         const {axis,index} = tableTarget.dataset;
@@ -2805,11 +2931,21 @@
       });
     });
 
-    canvas.addEventListener('pointermove', event => {
-      if (!menu || menu.open || tableTarget || event.pointerType === 'touch') return;
+    document.addEventListener('pointermove', event => {
+      if (!documentEditor || !menu || menu.open || tableTarget || event.buttons || event.pointerType === 'touch') return;
+      if (tableTools.contains(event.target)) return;
+      const table = event.target.closest('table');
+      if (activeTable) {
+        const bounds = activeTable.getBoundingClientRect();
+        tableTools.hidden = !(table && activeTable.contains(table)) &&
+          !(event.clientX >= bounds.left-32 && event.clientX <= bounds.right &&
+            event.clientY >= bounds.top-32 && event.clientY <= bounds.bottom && !tableTools.hidden);
+      }
+      if (!documentEditor.contains(event.target) || (formatCell && !table)) return;
       const block = blockAt(event.target);
+      if (block?.matches('.table-scroll') && !table) return;
       if (block && block !== menuBlock) positionMenu(block);
-    });
+    },{signal});
     canvas.addEventListener('pointerover', event => {
       const choice = event.target.closest('[data-rows]');
       if (choice && event.pointerType !== 'touch') paintTableSize(choice);
@@ -2827,9 +2963,9 @@
         hoverOpened = false;
         menu.open = false;
       }
-      if (!documentEditor || !menu || menu.open || tableTarget || !documentEditor.parentElement.contains(event.target)) return;
+      if (!documentEditor || !menu || menu.open || tableTarget || formatCell || !documentEditor.parentElement.contains(event.target)) return;
       if (!documentEditor.parentElement.contains(event.relatedTarget)) {
-        positionMenu(document.activeElement === documentEditor ? blockAt(activeRange?.startContainer) : null);
+        positionMenu(null);
       }
     });
     canvas.addEventListener('mousedown', event => {
@@ -2842,8 +2978,8 @@
       }
     });
     document.addEventListener('pointerdown',event => {
-      if (tableTarget && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) {
-        if (tableTarget.hasAttribute('data-table-all') && activeTable.contains(event.target)) getSelection().removeAllRanges();
+      if ((tableTarget || formatCell) && !tableFormat.contains(event.target) && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) {
+        if (tableTarget?.hasAttribute('data-table-all') && activeTable.contains(event.target)) getSelection().removeAllRanges();
         closeTableMenu();
       }
       // Touch selection can change between pointerdown and click.
@@ -2992,6 +3128,8 @@
           positionBlockOptions();
           menu.querySelector('button').focus();
         }
+      } else if (event.key === 'Escape' && formatCell) {
+        closeTableMenu();
       } else if (event.key === 'Escape' && tableTarget) {
         event.preventDefault();
         const selected = tableTarget;

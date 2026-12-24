@@ -57,6 +57,11 @@
           if (widths.length === table.alignment.length && widths.every(n => n >= 64 && n <= 4096)) table.widths = widths;
           if (heights.length === table.rows.length && heights.every(n => n >= 0 && n <= 4096)) table.heights = heights;
         }
+        const format = /^<!--table-format:([a-z.,]+)-->$/.exec(lines[i + 1] || '');
+        if (format) {
+          i++;
+          table.formats = format[1].split(',');
+        }
         result.push(table);
         continue;
       }
@@ -77,11 +82,12 @@
   }
 
   function source(blocks) {
-    return blocks.filter(block => ['table','callout'].includes(block.type) || block.text.trim()).map(({type,text,language,start = 1,rows,alignment,widths = [],heights = []}) => {
+    return blocks.filter(block => ['table','callout'].includes(block.type) || block.text.trim()).map(({type,text,language,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
       if (type === 'table') {
         const row = cells => `| ${cells.map(cell => cell.replaceAll('|','\\|').replaceAll('\n','<br>')).join(' | ')} |`;
         const lines = [row(rows[0]),row(alignment),...rows.slice(1).map(row)];
         if (widths.length || heights.some(Boolean)) lines.push(`<!--table-size:${widths.join(',')};${heights.join(',')}-->`);
+        if (formats.some(Boolean)) lines.push(`<!--table-format:${formats.join(',')}-->`);
         return lines.join('\n');
       }
       if (type === 'code') return `\`\`\`${language || ''}\n${text}\n\`\`\``;
@@ -160,7 +166,7 @@
         return `[${text.replaceAll(']', '')}](${href})`;
       }
       const ink = colorName(node.style.color || node.getAttribute('color') || '',inkColors);
-      const highlight = colorName(node.style.backgroundColor,highlightColors);
+      const highlight = node.matches('td[data-fill],th[data-fill]') ? '' : colorName(node.style.backgroundColor,highlightColors);
       if (ink || highlight) {
         const attrs = (ink ? ` data-ink="${ink}"` : '') + (highlight ? ` data-highlight="${highlight}"` : '');
         text = text.split('\n').map(line => line.trim() ? `<span${attrs}>${line}</span>` : line).join('\n');
@@ -199,7 +205,11 @@
             });
             const widths = table.hasAttribute('data-sized') ? [...table.rows[0].cells].map(cell => parseInt(cell.style.width,10)) : [];
             const heights = [...table.rows].map(row => /^\d+px$/.test(row.style.height) ? Math.min(4096,parseInt(row.style.height,10)) : 0);
-            result.push({type:'table',rows,alignment,widths,heights});
+            const formats = [...table.rows].flatMap(row => [...row.cells].map(cell => {
+              const {fill = '',horizontal = '',vertical = ''} = cell.dataset;
+              return fill || horizontal || vertical ? [fill,horizontal,vertical].join('.') : '';
+            }));
+            result.push({type:'table',rows,alignment,widths,heights,formats});
           }
         } else if (heading || /^h[1-6]$/.test(tag)) {
           const inner = node.querySelector('.text-editor') || node;
@@ -371,14 +381,25 @@
 
   function render(blocks, article = false, copyCode = article) {
     let headingIndex = 0;
-    return blocks.map(({type,text,language,start = 1,rows,alignment,widths = [],heights = []}) => {
+    return blocks.map(({type,text,language,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
       if (type === 'table') {
-        const cells = (row, tag) => row.map((cell,i) => {
+        const cells = (row, tag, rowIndex) => row.map((cell,i) => {
+          const format = formats[rowIndex * alignment.length + i] || '';
+          const [fill,horizontal,vertical] = format.split('.');
+          let attrs = '';
+          const styles = [];
+          if (tag === 'th' && widths[i]) styles.push(`width:${Number(widths[i])}px`);
+          if (Object.hasOwn(highlightColors,fill)) {
+            attrs += ` data-fill="${fill}"`;
+            styles.push(`background-color:${schemeColor(highlightColors[fill])}`);
+          }
+          if (['left','center','right'].includes(horizontal)) attrs += ` data-horizontal="${horizontal}"`;
+          if (['top','middle','bottom'].includes(vertical)) attrs += ` data-vertical="${vertical}"`;
           const align = ({':---':'left',':---:':'center','---:':'right'})[alignment[i].replace(/-{3,}/,'---')];
-          return `<${tag}${tag === 'th' ? ' scope="col"' : ''}${tag === 'th' && widths[i] ? ` style="width:${Number(widths[i])}px"` : ''}${align ? ` data-align="${align}"` : ''}>${inline(cell).replaceAll('&lt;br&gt;','<br>') || '<br>'}</${tag}>`;
+          return `<${tag}${tag === 'th' ? ' scope="col"' : ''}${styles.length ? ` style="${styles.join(';')}"` : ''}${align ? ` data-align="${align}"` : ''}${attrs}>${inline(cell).replaceAll('&lt;br&gt;','<br>') || '<br>'}</${tag}>`;
         }).join('');
         const size = widths.length ? ` data-sized style="width:${widths.reduce((sum,w)=>sum+Number(w),0)}px"` : '';
-        const rowHtml = (row,i) => `<tr${heights[i] ? ` style="height:${Number(heights[i])}px"` : ''}>${cells(row,i ? 'td' : 'th')}</tr>`;
+        const rowHtml = (row,i) => `<tr${heights[i] ? ` style="height:${Number(heights[i])}px"` : ''}>${cells(row,i ? 'td' : 'th',i)}</tr>`;
         return `<div class="table-scroll" data-block-type="table"${copyCode ? ' tabindex="0"' : ''}><table${size}><thead>${rowHtml(rows[0],0)}</thead><tbody>${rows.slice(1).map((row,i)=>rowHtml(row,i+1)).join('')}</tbody></table></div>`;
       }
       if (/^h[1-6]$/.test(type)) {
