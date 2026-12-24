@@ -1840,7 +1840,7 @@
 
     root.addEventListener('click', event => {
       const last = documentEditor?.lastElementChild;
-      if (event.target === documentEditor && last?.matches('.table-scroll,table') &&
+      if (event.target === documentEditor && last?.matches('.table-scroll,table,pre') &&
           event.clientY >= last.getBoundingClientRect().bottom) writeBelow(last);
     });
 

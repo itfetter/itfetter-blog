@@ -288,6 +288,15 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("document.querySelector('#note-editor .table-scroll + p').textContent"),'表后');
   await evaluate("(() => {const e=document.querySelector('#note-editor .document-editor');e.innerHTML='<p><br></p>';e.dispatchEvent(new Event('input',{bubbles:true}))})()");
   const fence = String.fromCharCode(96).repeat(3);
+  await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
+    editor.innerHTML = '<pre><code>sample</code></pre>';
+    editor.dispatchEvent(new MouseEvent('click',{bubbles:true,clientY:Math.ceil(editor.lastElementChild.getBoundingClientRect().bottom)+4}));
+  })()`);
+  await send('Input.insertText',{text:'代码后'});
+  assert.equal(await evaluate("document.querySelector('#note-editor pre + p').textContent"),'代码后');
+  assert.equal(await evaluate("document.querySelector('#note-editor pre').textContent"),'sample');
+  await evaluate("(() => {const e=document.querySelector('#note-editor .document-editor');e.innerHTML='<p><br></p>';e.dispatchEvent(new Event('input',{bubbles:true}))})()");
   const sampleCode = fence + '\n{"count": 42}\n' + fence + '\n\n末尾段落';
   const sourceMode = '#note-editor [data-mode=source]';
   const documentMode = '#note-editor [data-mode=document]';
