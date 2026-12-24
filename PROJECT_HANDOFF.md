@@ -4,7 +4,7 @@
 
 ### 代码块下方续写
 
-末尾代码块此前未纳入编辑器空白点击判断。文章与笔记共用 writeBelow，点按末尾 pre 下方的编辑区新建普通段落。Chrome 1280×900、375×900 触屏模拟均实测并目视核对文章和笔记，输入后切到 Markdown，确认代码未变且正文在结束标记后，未见遮挡。回归见 blog_browser.cjs。未用真机。待 CI 和部署。
+末尾代码块此前未纳入编辑器空白点击判断。文章与笔记共用 writeBelow，点按末尾 pre 下方的编辑区新建普通段落。Chrome 1280×900、375×900 触屏模拟均实测并目视核对文章和笔记，输入后切到 Markdown，确认代码未变且正文在结束标记后，未见遮挡。回归见 blog_browser.cjs。未用真机。[PR #78](https://github.com/itfetter/itfetter-blog/pull/78) 合入 a96583f，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51521524699)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51521524552)通过。部署 sha256:acea361e6a13da7352db2d4e33b32d3e64bc6d9b298971742b7c97ea0e698180 后容器健康，admin.js 摘要匹配。
 
 ### 分类管理与图表后续写
 
