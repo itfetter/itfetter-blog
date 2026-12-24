@@ -2,7 +2,7 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| [表格拖选与粘贴空行](../PROJECT_HANDOFF.md) | 本地双端已验 | 待 CI 验证及上线 |
+| [表格拖选与粘贴空行](../PROJECT_HANDOFF.md) | 已上线 | 09fa582 双端本地、CI 和生产文件核对完成 |
 | [单元格格式](../PROJECT_HANDOFF.md) | 已上线 | db14bbf 双端本地、CI 和生产文件核对完成 |
 | [表格行列选择](../PROJECT_HANDOFF.md) | 已上线 | 633cca2 双端本地、CI 和生产文件核对完成 |
 | [表格尺寸](../PROJECT_HANDOFF.md) | 已上线 | 9c2dff4 双端本地、CI 和生产文件核对完成 |
