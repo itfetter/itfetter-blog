@@ -944,6 +944,22 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .block-menu summary::-webkit-details-marker{display:none}
 .block-menu[open] summary{background:var(--selected);border-color:var(--strong-line)}
 .block-type{color:var(--accent);font-weight:700}
+.editor-link-panel{position:fixed;z-index:15;width:min(352px,100vw - 16px);padding:12px;border:1px solid var(--strong-line);border-radius:10px;box-shadow:0 5px 20px #0002;background:var(--surface);color:var(--ink);font-size:.875rem;max-height:calc(100dvh - 16px);overflow:auto}
+.editor-link-panel a{display:flex;align-items:center;gap:8px;padding:6px 5px 10px;color:var(--accent);border-bottom:1px solid var(--line)}
+.editor-link-panel a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.editor-link-panel a::after{content:"打开 ↗";font-size:.8125rem}
+.editor-link-panel :is(form,[data-link-actions])>div{display:flex;gap:4px;justify-content:flex-end;margin-top:8px}
+.editor-link-panel button{min-height:40px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.editor-link-panel button:not(.primary){border:0;background:none}
+.editor-link-panel button:not(.primary):hover{background:var(--selected);color:var(--accent)}
+.editor-link-panel [data-link-edit]{color:var(--accent);font-weight:600}
+.editor-link-panel [data-link-copy]{margin-right:auto}
+.editor-link-panel label{display:block;color:var(--muted);font-weight:600}
+.editor-link-panel label+label{margin-top:10px}
+.editor-link-panel input{display:block;width:100%;margin-top:5px;padding:9px 10px;border:1px solid var(--strong-line);background:var(--bg);border-radius:6px;color:var(--ink);font-size:1rem;line-height:1.5;font-weight:400}
+.editor-link-panel [role=alert]{margin-top:6px;color:var(--danger-ink)}
+.selection-toolbar [data-link-add] svg{display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media(max-width:380px){.selection-toolbar button:not(.color-trigger){min-width:34px}}
 .block-options,.selection-toolbar{position:fixed;background:var(--surface);border:1px solid var(--strong-line);border-radius:8px;box-shadow:0 4px 12px #0002}
 .block-options{width:min(232px,calc(100vw - 24px));overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:8px;overscroll-behavior:contain}
 .block-menu-target{background:var(--selected);border-radius:4px}
