@@ -805,6 +805,8 @@
           return;
         }
       }
+      const wrap = event.target.closest('[data-read-wrap]');
+      if (wrap) return window.blogMarkdown.toggleCodeWrap(wrap);
       const copy = event.target.closest('[data-copy]');
       if (!copy) return;
       try {

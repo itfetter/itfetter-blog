@@ -2278,6 +2278,7 @@
         }
         return;
       }
+      if ('readWrap' in button.dataset && canvas.contains(button)) return window.blogMarkdown.toggleCodeWrap(button);
       if ('copy' in button.dataset && canvas.contains(button)) {
         try {
           await navigator.clipboard.writeText(button.closest('.code-panel').querySelector('code').textContent);

@@ -303,6 +303,12 @@ async function verify(socket, invalidImage) {
   await click(sourceMode);
   await evaluate("document.querySelector('#note-editor textarea').focus()");
   await send('Input.insertText', {text:sampleCode});
+  await click('#note-editor [data-mode=preview]');
+  const readWrap = '#note-editor .editor-preview [data-read-wrap]';
+  await click(readWrap);
+  assert.equal(await evaluate("document.querySelector('#note-editor .code-panel pre.code-wrapped code').textContent"), '{"count": 42}');
+  await click(readWrap);
+  assert.equal(await evaluate("document.querySelector('#note-editor [data-read-wrap]').getAttribute('aria-pressed')"), 'false');
   await click(documentMode);
   await wait('JSON detected', "document.querySelector('#note-editor .code-language')?.selectedOptions[0].text.includes('JSON')");
   await hasWidth('language menu');
