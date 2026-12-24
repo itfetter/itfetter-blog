@@ -1458,6 +1458,207 @@
       menuOptions.style.top = `${Math.max(topEdge,Math.min(top,bottomEdge - height))}px`;
     }
 
+    const linkPanel = document.createElement('div');
+    linkPanel.className = 'editor-link-panel';
+    linkPanel.hidden = true;
+    linkPanel.innerHTML = `
+      <div data-link-actions>
+        <a target="_blank" rel="noopener noreferrer"><span></span></a>
+        <div><button type="button" data-link-copy>复制链接</button><button type="button" data-link-edit>编辑</button><button type="button" data-link-remove>取消链接</button></div>
+      </div>
+      <form hidden>
+        <label>显示文字<input name="caption" autocomplete="off"></label>
+        <label>链接地址<input name="address" inputmode="url" placeholder="https://" autocomplete="off" spellcheck="false"></label>
+        <p role="alert" hidden></p>
+        <div><button type="button" data-link-cancel>取消</button><button class="primary" type="submit">确定</button></div>
+      </form>`;
+    document.body.append(linkPanel);
+    const linkActions = linkPanel.querySelector('[data-link-actions]');
+    const linkForm = linkPanel.querySelector('form');
+    const linkError = linkForm.querySelector('p');
+    const linkOpen = linkActions.querySelector('a');
+    const linkCopy = linkActions.querySelector('[data-link-copy]');
+    let linkTarget = null;
+    let linkRange = null;
+    let linkTimer;
+    signal.addEventListener('abort',() => {
+      clearTimeout(linkTimer);
+      linkPanel.remove();
+    });
+
+    function hideLink() {
+      clearTimeout(linkTimer);
+      linkPanel.hidden = true;
+      linkTarget = linkRange = null;
+    }
+
+    function positionLink() {
+      if (linkPanel.hidden) return;
+      if (!linkTarget?.isConnected && !linkRange?.startContainer.isConnected) return hideLink();
+      const anchor = linkTarget || linkRange;
+      const rect = anchor.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop || 0;
+      const bottom = top + (viewport?.height || innerHeight);
+      const {width,height} = linkPanel.getBoundingClientRect();
+      const y = rect.bottom + height + 14 < bottom ? rect.bottom + 6 : rect.top - height - 6;
+      if (linkForm.hidden && (rect.bottom < top || rect.top > bottom)) return hideLink();
+      linkPanel.style.top = Math.max(top+8,Math.min(y,bottom-height-8))+'px';
+      linkPanel.style.left = Math.max(8,Math.min(rect.left,document.documentElement.clientWidth-width-8))+'px';
+    }
+
+    function showLink(anchor,edit,range) {
+      clearTimeout(linkTimer);
+      linkTarget = anchor;
+      linkRange = range?.cloneRange();
+      linkPanel.hidden = false;
+      linkActions.hidden = edit;
+      linkForm.hidden = !edit;
+      linkError.hidden = true;
+      if (edit) {
+        selectionToolbar.hidden = true;
+        showColorPalette(false);
+        closeTableMenu();
+        linkForm.elements.caption.value = anchor ? anchor.textContent : range.toString();
+        linkForm.elements.address.value = anchor?.getAttribute('href') || '';
+        linkForm.elements.address.focus({preventScroll:true});
+        linkForm.elements.address.select();
+      } else {
+        linkOpen.href = anchor.href;
+        linkOpen.firstElementChild.textContent = anchor.href;
+        linkOpen.title = '打开链接 · ' + anchor.href;
+        linkCopy.textContent = '复制链接';
+      }
+      positionLink();
+    }
+
+    function editSelectedLink() {
+      const range = activeRange;
+      if (!range) return;
+      const {startContainer:start,endContainer:end} = range;
+      const anchor = (start.nodeType === 1 ? start : start.parentElement).closest('a[href]');
+      if (anchor?.contains(end)) return showLink(anchor,true);
+      const content = range.cloneContents();
+      const block = blockAt(start);
+      if (content.querySelector('a') && block) {
+        const existing = [...block.querySelectorAll('a[href]')].find(a => range.intersectsNode(a));
+        if (existing && existing.textContent === range.toString()) return showLink(existing,true);
+      }
+      if (!block || block !== blockAt(end) || cellAt(start) !== cellAt(end) ||
+          block.closest('pre') || content.querySelector('a,img,br,code') || inlineCodeAt(range)) {
+        showStatus(editorStatus,'请在同一段内选择普通文字。','error');
+        return;
+      }
+      showLink(null,true,range);
+    }
+
+    function cancelLink() {
+      const range = linkRange;
+      const anchor = linkTarget;
+      hideLink();
+      if (range) {
+        documentEditor.focus({preventScroll:true});
+        selectRange(range);
+      } else if (anchor) placeCursor(anchor,false,true);
+    }
+
+    linkForm.onsubmit = event => {
+      event.preventDefault();
+      const label = linkForm.elements.caption.value.trim();
+      const address = linkForm.elements.address.value.trim();
+      let url;
+      try { url = new URL(address); } catch {}
+      if (!/^https?:\/\//i.test(address) || !url || /[\s<>"]/.test(address) || /[\[\]]/.test(label)) {
+        linkError.textContent = /[\[\]]/.test(label) ? '显示文字不能包含方括号。' : '请输入完整的 http:// 或 https:// 网址。';
+        linkError.hidden = false;
+        positionLink();
+        return;
+      }
+      const range = linkRange;
+      const anchor = linkTarget || document.createElement('a');
+      const isNew = !linkTarget;
+      hideLink();
+      documentEditor.focus({preventScroll:true});
+      if (range) selectRange(range);
+      applyEdit(() => {
+        anchor.href = address;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        if (isNew) {
+          const selected = range.extractContents();
+          if (label && label === selected.textContent) anchor.append(selected);
+          else anchor.textContent = label || url.hostname;
+          range.insertNode(anchor);
+        } else if (label !== anchor.textContent) {
+          const first = document.createTreeWalker(anchor,NodeFilter.SHOW_TEXT).nextNode();
+          if (first) {
+            const tail = document.createRange();
+            tail.selectNodeContents(anchor);
+            tail.setStartAfter(first);
+            tail.deleteContents();
+            first.data = label || url.hostname;
+          } else anchor.textContent = label || url.hostname;
+        }
+        const caret = document.createRange();
+        caret.setStartAfter(anchor);
+        caret.collapse(true);
+        selectRange(caret);
+      });
+    };
+    linkActions.querySelector('[data-link-edit]').onclick = () => showLink(linkTarget,true);
+    linkForm.querySelector('[data-link-cancel]').onclick = cancelLink;
+    linkActions.querySelector('[data-link-remove]').onclick = () => {
+      const anchor = linkTarget;
+      hideLink();
+      documentEditor.focus({preventScroll:true});
+      applyEdit(() => {
+        const range = document.createRange();
+        range.setStartAfter(anchor);
+        range.collapse(true);
+        anchor.replaceWith(...anchor.childNodes);
+        selectRange(range);
+      });
+    };
+    linkCopy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(linkOpen.href);
+        linkCopy.textContent = '已复制';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(linkOpen);
+        selectRange(range);
+        linkCopy.textContent = '请手动复制';
+      }
+    };
+    function delayHideLink() {
+      clearTimeout(linkTimer);
+      if (linkForm.hidden && !linkPanel.contains(document.activeElement)) linkTimer = setTimeout(hideLink,260);
+    }
+    linkPanel.onpointerenter = () => clearTimeout(linkTimer);
+    linkPanel.onpointerleave = event => { if (event.pointerType === 'mouse') delayHideLink(); };
+    canvas.addEventListener('pointerover', event => {
+      const a = event.target.closest('a[href]');
+      if (event.pointerType !== 'mouse' || event.buttons || !documentEditor?.contains(a) ||
+          (!linkPanel.hidden && !linkForm.hidden) || !getSelection().isCollapsed) return;
+      showLink(a,false);
+    });
+    canvas.addEventListener('pointerout',event => {
+      if (event.pointerType === 'mouse' && linkTarget?.contains(event.target)) delayHideLink();
+    });
+    document.addEventListener('pointerdown',event => {
+      if (!linkPanel.contains(event.target)) hideLink();
+    },{signal});
+    document.addEventListener('keydown',event => {
+      if (event.key === 'Escape' && !linkPanel.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (linkForm.hidden) hideLink();
+        else cancelLink();
+      }
+    },{capture:true,signal});
+    window.visualViewport?.addEventListener('resize',positionLink,{signal});
+    window.visualViewport?.addEventListener('scroll',positionLink,{signal});
+
     function inlineCodeAt(range) {
       const code = range.startContainer.parentElement?.closest('code');
       return code?.contains(range.endContainer) ? code : null;
@@ -1721,6 +1922,7 @@
       }
     }, {signal});
     function positionOverlays() {
+      positionLink();
       if (!documentEditor) return;
       positionLanguages();
       if (menu.open) positionBlockOptions();
@@ -2117,6 +2319,7 @@
     }
 
     function paint() {
+      hideLink();
       root.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
       syncExportState();
       syncUploadControls();
@@ -2164,7 +2367,7 @@
         selectionToolbar.setAttribute('role','group');
         selectionToolbar.setAttribute('aria-label','选中文字格式');
         selectionToolbar.innerHTML = '<button type="button" data-format="bold" aria-label="加粗" title="加粗"><b>B</b></button><button type="button" data-format="italic" aria-label="斜体" title="斜体"><i>I</i></button><button type="button" data-format="strikeThrough" aria-label="删除线" title="删除线"><s>S</s></button><button type="button" data-format="code" aria-label="行内代码" title="行内代码">&lt;/&gt;</button>';
-        selectionToolbar.insertAdjacentHTML('beforeend',`<button type="button" class="color-trigger" data-color-toggle aria-label="文字颜色" title="文字颜色" aria-expanded="false" aria-controls="selection-colors"><span aria-hidden="true">A</span><i aria-hidden="true"></i></button>
+        selectionToolbar.insertAdjacentHTML('beforeend',`<button type="button" data-link-add title="编辑链接 (Ctrl+K)" aria-label="编辑链接"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3M16 14l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg></button><button type="button" class="color-trigger" data-color-toggle aria-label="文字颜色" title="文字颜色" aria-expanded="false" aria-controls="selection-colors"><span aria-hidden="true">A</span><i aria-hidden="true"></i></button>
           <div id="selection-colors" class="color-palette" role="group" aria-label="文字配色" hidden>
             <div>字体颜色</div><div class="color-swatches">${swatches('ink',inkColors,'字体颜色')}</div>
             <div>背景颜色</div><div class="color-swatches">${swatches('highlight',highlightColors,'背景颜色')}</div>
@@ -2394,6 +2597,13 @@
     }
 
     root.addEventListener('click', async event => {
+      if (event.target.closest('[data-link-add]')) return editSelectedLink();
+      const link = event.target.closest('a[href]');
+      if (documentEditor?.contains(link)) {
+        event.preventDefault();
+        if (getSelection().isCollapsed) showLink(link,false);
+        return;
+      }
       if (menu?.contains(event.target) && event.target.closest('summary')) {
         event.preventDefault();
         if (hoverOpened) hoverOpened = false;
@@ -3076,6 +3286,13 @@
     }
     root.addEventListener('keydown', event => {
       if (event.isComposing || !documentEditor) return;
+      if (event.target === documentEditor && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        trackSelection(false);
+        editSelectedLink();
+        return;
+      }
+      if (documentEditor.contains(event.target) && !linkPanel.hidden) hideLink();
       if (rangeCells.length && event.target === documentEditor && !['Control','Meta','Shift','Alt','Escape'].includes(event.key)) closeTableMenu();
       if (event.target.matches?.('[data-image-alt-input]')) {
         if (event.key === 'Enter') {

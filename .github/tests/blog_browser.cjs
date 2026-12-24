@@ -686,6 +686,17 @@ async function verify(socket, invalidImage) {
   await send('Input.insertText',{text:'正文'});
   await wait('typing after code conversion uses body text', "Array.from(document.querySelectorAll('#note-editor p')).some(p=>p.textContent==='sample正文' && !p.querySelector('code'))");
   assert.equal(await evaluate(`blogMarkdown.clipboardBlocks('<p>段首<br>续行</p>', '段首\\n续行')[0].text`), '段首\n续行');
+  await click('#note-editor .document-editor a');
+  await click('[data-link-edit]');
+  await evaluate(`(() => {
+    const form = document.querySelector('.editor-link-panel form');
+    form.elements.address.value = 'javascript:test';
+    form.requestSubmit();
+    if (form.querySelector('[role=alert]').hidden) throw Error('Invalid link was not rejected');
+    form.elements.address.value = 'https://example.com/docs?a=1&b=2';
+    form.elements.caption.value = '参考资料';
+    form.requestSubmit();
+  })()`);
   const noteTitle = 'Cloud note paste image test';
   await evaluate("document.querySelector('#content-form [name=title]').focus()");
   await send('Input.insertText', {text: noteTitle});
@@ -716,7 +727,7 @@ async function verify(socket, invalidImage) {
   await wait('saved note in reloaded list', '!!' + find(editNote));
   await click(editNote);
   const savedNoteImage = await evaluate("fetch('/admin/content').then(r=>r.json()).then(data=>data.notes.find(note=>note.id === " + JSON.stringify(noteId) + ").detail.match(/\\/media\\/[^)]+/)[0])");
-  await wait('pasted link and bold survive reload', "document.querySelector('#note-editor strong') && document.querySelector('#note-editor a[href=\"https://example.com/\"]')");
+  await wait('pasted link and bold survive reload', "document.querySelector('#note-editor strong') && document.querySelector('#note-editor a[href=\"https://example.com/docs?a=1&b=2\"]')?.textContent==='参考资料'");
   await wait('saved note renders same uploaded image', loaded('#note-editor img[src="/admin' + savedNoteImage + '"]'));
   await click('#note-editor [data-mode=preview]');
   await wait('saved note preview renders same uploaded image', loaded('#note-editor .editor-preview img[src="/admin' + savedNoteImage + '"]'));
