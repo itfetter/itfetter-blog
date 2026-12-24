@@ -4,7 +4,7 @@
 
 ### 阅读页代码块换行
 
-共享 codePanel 在复制左侧提供独立换行开关，默认横滚。行号定位到源行开头，折行不改代码。Chrome 1280×900 和 375×900 触屏模拟均操作并查看文章、展开笔记、专注阅读与后台预览，长链接可换行和还原，空行编号、相邻代码块正常。桌面文章和手机模拟笔记另拦截剪贴板写入参数，核对与原文一致，未改系统剪贴板。未用真机。待 CI 和部署。
+共享 codePanel 在复制左侧提供独立换行开关，默认横滚。行号定位到源行开头，折行不改代码。Chrome 1280×900 和 375×900 触屏模拟均操作并查看文章、展开笔记、专注阅读与后台预览，长链接可换行和还原，空行编号、相邻代码块正常。桌面文章和手机模拟笔记另拦截剪贴板写入参数，核对与原文一致，未改系统剪贴板。未用真机。[PR #82](https://github.com/itfetter/itfetter-blog/pull/82) 合入 cb33b05，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51528012214)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51528012202)通过。生产镜像 sha256:394a4d25c3d6c46faf7e92875666bf14856170367799c93bb94772be499aa13d 健康，admin.js、markdown.js、styles.css、index.html 摘要与主线一致。
 
 ### 代码块与表格排版
 
