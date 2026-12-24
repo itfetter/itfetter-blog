@@ -272,12 +272,12 @@ async function verify(socket, invalidImage) {
   await hasWidth('quick note');
   assert.deepEqual(await evaluate(`(() => {
     const root = document.createElement('div');
-    const table = {type:'table',rows:[['文件','说明'],['A','B']],alignment:['---','---'],widths:[120,184],heights:[0,72]};
+    const table = {type:'table',rows:[['文件','说明'],['A','B']],alignment:['---','---'],widths:[120,184],heights:[0,72],formats:['','','blue.center.middle','']};
     root.innerHTML = blogMarkdown.render([table]);
     const md = blogMarkdown.source(blogMarkdown.fromDocument(root));
     root.innerHTML = blogMarkdown.render(blogMarkdown.blocks(md),true);
-    return [root.querySelector('th').style.width,root.querySelector('tbody tr').style.height,root.querySelector('td').textContent];
-  })()`),['120px','72px','A']);
+    return [root.querySelector('th').style.width,root.querySelector('tbody tr').style.height,root.querySelector('td').textContent,...Object.values(root.querySelector('td').dataset)];
+  })()`),['120px','72px','A','blue','center','middle']);
   await evaluate(`(() => {
     const editor = document.querySelector('#note-editor .document-editor');
     editor.innerHTML = '<p><img class="article-image" src="/assets/local-metrics.jpg"></p><p>后文</p>';
@@ -293,6 +293,9 @@ async function verify(socket, invalidImage) {
     editor.querySelector('td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
   })()`);
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#note-editor [data-axis]'), b=>b.textContent)"),['A','1','2']);
+  await evaluate("document.querySelector('#note-editor .document-editor').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:innerWidth}))");
+  assert.equal(await evaluate("document.querySelector('#note-editor .table-tools').hidden"),true);
+  await evaluate("document.querySelector('#note-editor td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))");
   await click('#note-editor [data-table-all]');
   await wait('only table contents selected', "getSelection().toString().trim().split(/\\s+/).join('')==='列值'");
   await key('Escape','Escape',27);
