@@ -224,6 +224,12 @@ async function verify(socket, invalidImage) {
   await wait('search reports no matches', "!!document.querySelector('#reset-search')");
   await click('#reset-search');
   await wait('clear restores search focus', "document.activeElement.id === 'query' && document.querySelector('#query').value === ''");
+  await send('Input.insertText', {text: 'markdwn'});
+  await wait('typo matches title', "document.querySelector('#results strong mark')?.textContent === 'Markdown'");
+  await click('[data-filter="2"]');
+  await wait('notes only', "document.querySelector('#results small')?.textContent.includes('笔记')");
+  await click('[data-filter="0"]');
+  await evaluate("document.querySelector('#query').value = ''");
   const post = await evaluate("fetch('/content.js').then(r => r.text()).then(source => { const match = source.match(/给 Markdown 预览做一次来回检查/); return match?.[0]; })");
   assert.ok(post, 'seed article available');
   await send('Input.insertText', {text: post});

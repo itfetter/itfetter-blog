@@ -38,6 +38,7 @@ STATIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/lighthouse.js": ("lighthouse.js", "text/javascript; charset=utf-8"),
+    "/search.js": ("search.js", "text/javascript; charset=utf-8"),
     "/markdown.js": ("markdown.js", "text/javascript; charset=utf-8"),
     "/assets/release-checklist.jpg": ("assets/release-checklist.jpg", "image/jpeg"),
     "/assets/coast-spring.jpg": ("assets/coast-spring.jpg", "image/jpeg"),

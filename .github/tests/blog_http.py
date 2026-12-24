@@ -56,7 +56,7 @@ def verify(base, server):
     else:
         raise AssertionError("Preview did not start")
 
-    for path in ("/styles.css", "/markdown.js", "/content.js", "/admin"):
+    for path in ("/styles.css", "/markdown.js", "/search.js", "/content.js", "/admin"):
         request(path)
     request("/admin/content", expected=401)
     request("/admin/content", {"collection":"settings","item":{"season":"spring"}}, expected=401)
