@@ -97,7 +97,10 @@
     const {posts,notes,projects,topics} = window.blogContent;
     const types = ['全部','文章','笔记','项目'];
     const record = (type,item,href,category,summary,body) => ({
-      type,href,date:item.date || '',fields:[field(item.title,8),field(types[type]+' · '+category,5),field(summary,3),field(body,1)]
+      type,href,date:item.date || '',fields:[field(item.title,8),field(types[type]+' · '+category,5),field(summary,3),field((body || '')
+        .replace(/!\[[^\]\n]*\]\([^\n)]*\)/g,' ')
+        .replace(/\[([^\]\n]+)\]\([^\n)]*\)/g,'$1')
+        .replace(/^#{1,6}\s+|^\x60{3}[^\n]*|\*\*/gm,''),1)]
     });
     const records = [
       ...posts.map(p=>record(1,p,postLink(p),topics[p.topic],p.summary,p.body)),
@@ -133,7 +136,7 @@
       searchCount.textContent=value ? `找到 ${options.length} 条结果` : '最近'+types[type||1];
       results.innerHTML=options.map(({item,hits},i)=>{
         const f=item.fields;
-        const desc=hits[2] || (!hits[3] && f[2].text) ? 2 : 3;
+        const desc=f[2].text && (hits[0] || hits[2] || !hits[3]) ? 2 : 3;
         const snippet=value && f[desc].text ? `<p>${excerpt(f[desc],hits[desc],92)}</p>` : '';
         return `<div role="option" aria-selected="false" id="search-result-${i}" data-result="${i}"><strong>${excerpt(f[0],hits[0])}</strong><small>${excerpt(f[1],hits[1])}${item.date?' · '+escape(item.date.replaceAll('-','.')):''}</small>${snippet}</div>`;
       }).join('');
