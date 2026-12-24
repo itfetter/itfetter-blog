@@ -291,6 +291,14 @@
     }
   }
 
+  function toggleCodeWrap(button) {
+    const pre = button.closest('.code-panel').querySelector('pre');
+    const enabled = pre.classList.toggle('code-wrapped');
+    button.setAttribute('aria-pressed', String(enabled));
+    button.querySelector('span').textContent = enabled ? '取消自动换行' : '自动换行';
+    pre.scrollLeft = 0;
+  }
+
   function codePanel(text, language) {
     const lang = identifyCode(text, language);
     let html = '', offset = 0;
@@ -298,10 +306,15 @@
       html += escape(text.slice(offset,start)) + '<span class="syntax-' + kind + '">' + escape(text.slice(start,start + length)) + '</span>';
       offset = start + length;
     });
-    const numbers = text.split('\n').map((_,i) => i + 1).join('\n');
+    // 行号跟随每个原始行的开头，折行和容器宽度变化不改变代码文本。
+    const numbered = (html + escape(text.slice(offset))).split('\n').map((line,i) =>
+      '<span class="code-index" aria-hidden="true" data-number="' + (i+1) + '"></span>' + line
+    ).join('\n');
     return '<div class="code-panel"><div class="code-bar"><span class="subtle mono">' + escape(language || lang || '代码') +
-      '</span><button type="button" data-copy>复制</button></div><pre tabindex="0" data-language="' + escape(language || lang) +
-      '" data-lines="' + numbers + '"><code>' + html + escape(text.slice(offset)) + '</code></pre></div>';
+      '</span><button type="button" data-read-wrap aria-pressed="false">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 17h4"/></svg>' +
+      '<span>自动换行</span></button><button type="button" data-copy>复制</button></div><pre tabindex="0" data-language="' + escape(language || lang) +
+      '" data-lines=""><code>' + numbered + '</code></pre></div>';
   }
 
   // 用浏览器的高亮层保留 contenteditable 的光标、撤销栈和原始文本。
@@ -408,5 +421,5 @@
     image.hidden = true;
   }, true);
 
-  window.blogMarkdown = {suggestedCover, watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
+  window.blogMarkdown = {suggestedCover, toggleCodeWrap, watchCode, escape, blocks, source, render, fromDocument, clipboardBlocks, coverImage, inkColors, highlightColors, schemeColor};
 })();
