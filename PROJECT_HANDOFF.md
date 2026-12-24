@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 文章正文标题
+
+此前正文一级与二级在阅读视图均为 h2，编辑器两级同字号。现保留原始 data-heading-level 供样式和目录共用。文章编辑、预览与发布页一级和二级桌面 28/22px、手机 24/20px，文章大标题不变。隔离 Chrome 1280 和 375 手机模拟对同文三个视图截图并比对字号、字重、行高、上下间距和字距，复查长标题换行与分级目录。未用真机。待 CI 验证及上线。
+
 ### 文章目录层级
 
 阅读页把正文一级和二级都渲染为 h2。目录改读原始 Markdown 标题级别，按实际父级缩进、分级编号，保留顺序锚点与高亮。核对线上 Proxifier 文章原始标题；本地用同类标题和长正文在 Chrome 1280、1100 桌面与 375 手机模拟复查缩进、折行、手机展开、2.1 跳转 /3 和当前项，未用真机。[PR #94](https://github.com/itfetter/itfetter-blog/pull/94) 合入 ee22c0c，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51557450797)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51557450763)通过。生产镜像 sha256:dd768ecb44bce33799d73a76a6d74cc93e8caf53ffe634f8805571b159093efa 健康，index.html 和 styles.css 摘要与主线一致。线上原文 5d89c6eb3edc 在 1280 和 375 模拟宽度实看目录及跳转，2.1 开启HTTP支持定位 /3 并高亮。

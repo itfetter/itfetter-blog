@@ -791,6 +791,7 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("document.querySelector('.article-image-original').getAttribute('href')"), savedImage);
   assert.equal(await evaluate("document.querySelector('.article-image-original').target"), '_blank');
   assert.equal(await evaluate("document.querySelector('.article-image-original').dataset.align"), 'center');
+  assert.equal(await evaluate("parseFloat(getComputedStyle(document.querySelector('#section-1')).fontSize) > parseFloat(getComputedStyle(document.querySelector('#section-2')).fontSize)"),true);
   for (const toc of ['nav.toc','.toc-inline']) {
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('" + toc + " .toc-index'), n=>n.textContent).slice(0,4)"),['1.','1.1','1.2','2.']);
     assert.ok(await evaluate("document.querySelectorAll('" + toc + " li a')[2].hash.endsWith('/3')"));

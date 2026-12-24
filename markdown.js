@@ -404,7 +404,7 @@
       }
       if (/^h[1-6]$/.test(type)) {
         const tag = `h${article ? Math.max(2,Number(type[1])) : type[1]}`;
-        const attrs = article ? ` id="section-${++headingIndex}" tabindex="-1"` : '';
+        const attrs = article ? ` id="section-${++headingIndex}" tabindex="-1" data-heading-level="${type[1]}"` : '';
         return `<${tag}${attrs}>${inline(text)}</${tag}>`;
       }
       if (type === 'code') {
