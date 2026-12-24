@@ -7,7 +7,9 @@
 后台 #categories 分组管理，文章保留 topics 键，笔记类别从现有 kind 去重读取，首次管理时保存 noteKinds 顺序。修改笔记分类名会改变分类筛选链接，单条笔记链接不变。删除非空分类必须指定迁入分类，SQLite 同一事务更新引用和草稿，保留最后一个分类。前台笔记仅展示有已发布内容的类别。
 选中图片按 Enter 在后文前插入空段。末尾表格下方点按或在单元格 Ctrl/Cmd+Enter 续写，Tab 原行为保留。
 
-本地 Chrome 隔离数据，1280×900 与 375×900 触屏模拟均操作并目视核对文章和笔记分类、新建、编辑、排序按钮、迁移确认、列表筛选、快捷创建、图片和表格后输入。桌面实拖并查看前台两页顺序。未使用真机。待云端验证和部署。
+本地 Chrome 隔离数据，1280×900 与 375×900 触屏模拟均操作并目视核对文章和笔记分类、新建、编辑、排序按钮、迁移确认、列表筛选、快捷创建、图片和表格后输入。桌面实拖并查看前台两页顺序。未使用真机。另用隔离 SQLite 核对迁移后修订草稿、笔记定时和条目 ID 保留。
+
+[PR #76](https://github.com/itfetter/itfetter-blog/pull/76) 合入 b641929，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51506362221)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51506362304)通过。已部署 sha256:c811e35d1c44d7ed9d3ec2c342ca8508ac1542dd6fcfe6f634167bb8960fadc0，生产容器健康，admin.js、studio.html、content_store.py、styles.css、index.html 文件摘要与主线一致。未在生产执行分类写入测试。
 
 [正文间距](.harness/tasks/code-language.md) 已完成本地桌面和手机模拟验证。文章与笔记编辑、预览、阅读统一排版，保留飞书富文本段内换行。已部署 d769ed3，生产容器健康，styles.css 和 markdown.js 的 SHA-256 与主线一致。
 
