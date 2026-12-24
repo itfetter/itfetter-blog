@@ -6,6 +6,8 @@
 
 本地隔离 Chrome 1280×900 和 375×900 触屏模拟均操作并查看文章和笔记编辑、预览、本地发布截图。模拟飞书 HTML 粘贴、加粗、Enter 分段、Shift+Enter 换行，核对 Markdown 和前台文章、展开笔记。修正后行高分别为 30.6、28.8px，未见正文溢出。未使用飞书客户端或真机。
 
+[PR #74](https://github.com/itfetter/itfetter-blog/pull/74) 合入 d769ed3，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51497318253)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51497318169)通过。已部署 sha256:2baa64cbd8520e0b18f793612fc2aa86b7e431d8e07aa72058f4ce0524aacb06，容器健康，两个变更资源摘要与主线一致。生产未写测试内容。
+
 ## 2026-12-23 全选提示
 
 `cd20257` 已上线。首次选中代码块提示再按可选全文，选区改变或 4.5 秒后隐藏。文章和笔记共用浏览器 localStorage 键 itfetter-hide-select-all-hint。隔离 Chrome 1280 桌面和 375 手机模拟均验证提示、第二次全选及关闭提醒后继续使用快捷键。[检查](https://github.com/itfetter/itfetter-blog/actions/runs/51304297677)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51304297624)通过。生产镜像 `sha256:aa7f62eda276e2fa81f907bd6916ba19e855db5167eff153a58a98fa5ddeb7a2` 健康，脚本和样式哈希一致。

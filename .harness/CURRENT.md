@@ -2,7 +2,7 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| [文章和笔记排版](tasks/code-language.md) | 本地双端已验 | 待 PR 验证、合并和部署 |
+| [文章和笔记排版](tasks/code-language.md) | 已上线 | d769ed3 双端本地验收、CI、生产健康和文件摘要已核对 |
 | [全选提示](tasks/code-language.md)与[正文居中](tasks/ui-polish.md) | 已上线 | 桌面及手机模拟验证全选提示、关闭提醒及阅读布局，生产容器文件已核对 |
 
 [验证入口](VERIFY.md) · [项目交接](../PROJECT_HANDOFF.md) · [整理前的当前任务记录](https://github.com/itfetter/itfetter-blog/blob/fb660f1f9759897fb9f2cb17d8a943773884dfdf/.harness/CURRENT.md)
