@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[正文间距](.harness/tasks/code-language.md) 已完成本地桌面和手机模拟验证。文章与笔记编辑、预览、阅读统一排版，保留飞书富文本段内换行。待 CI 和上线。
+[正文间距](.harness/tasks/code-language.md) 已完成本地桌面和手机模拟验证。文章与笔记编辑、预览、阅读统一排版，保留飞书富文本段内换行。已部署 d769ed3，生产容器健康，styles.css 和 markdown.js 的 SHA-256 与主线一致。
 
 `cd20257` 已上线[代码块全选提示](.harness/tasks/code-language.md)和[文章正文居中](.harness/tasks/ui-polish.md)。关闭提醒按浏览器记忆，文章和笔记共用。桌面和手机模拟已验证，生产健康及文件已核对。
 
