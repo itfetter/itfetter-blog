@@ -1223,3 +1223,35 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .row-meta{grid-column:2;flex-direction:row;align-items:center;text-align:left;max-width:none}
   .row small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 }
+
+/* Category management */
+.category-tabs,.category-list li,.category-list li div,.category-dialog footer{display:flex;align-items:center}
+.category-tabs{gap:6px;background:var(--subtle);padding:4px;border-radius:10px;width:fit-content;margin:18px 0}
+.category-tabs button,.category-list button{background:transparent;border:0;border-radius:7px;color:var(--muted);min-height:40px;min-width:40px;padding:0 10px;font-weight:600;cursor:pointer}
+.category-tabs button{padding:0 18px}
+.category-tabs button[aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #1328501a;color:var(--accent)}
+.category-list{padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.category-list li{gap:14px;padding:13px 18px}
+.category-list li+li{border-top:1px solid var(--line)}
+.category-list li.drop,.category-list button:enabled:hover,.category-tabs button:hover{background:var(--selected);color:var(--accent)}
+.category-grip{font-size:23px;cursor:grab;color:var(--muted)}
+.category-list strong{overflow-wrap:anywhere;flex:1}
+.category-list small{color:var(--muted);margin-right:6%}
+.category-list button:disabled{opacity:.32;cursor:default}
+.category-list button[data-action=rename]{color:var(--accent)}
+.category-list button[data-action=delete],.category-dialog [role=alert]{color:var(--danger-ink)}
+.category-dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:15px;width:min(420px,92vw);margin:auto;padding:22px;overflow-wrap:anywhere}
+.category-dialog::backdrop{background:#101b325c}
+.category-dialog form{display:grid;gap:16px;min-width:0}
+.category-dialog h2{font-size:20px;margin:0}
+.category-dialog footer{justify-content:flex-end;gap:10px}
+.category-dialog .admin-field,.category-dialog select,.admin-filters .admin-field{min-width:0;max-width:100%}
+.admin-filters .admin-field{width:165px}
+@media(max-width:650px){
+ .category-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:12px 14px 6px}
+ .category-list small{white-space:nowrap;margin:0}
+ .category-list li div{grid-column:1/-1;justify-content:space-between}
+ .category-grip{display:none}
+ .category-list button{min-height:44px;min-width:46px}
+ .admin-filters .admin-field{width:100%}
+}

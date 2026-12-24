@@ -22,7 +22,7 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const requestedView = location.hash.slice(1);
-  let view = Object.hasOwn(labels,requestedView) || requestedView === 'settings' ? requestedView : 'overview';
+  let view = Object.hasOwn(labels,requestedView) || ['settings','categories'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
   let editorEvents;
@@ -107,6 +107,7 @@
       if (button.dataset.view === view) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
+    if (view === 'categories') return categories();
     if (view === 'settings') {
       settingsForm();
     } else if (view === 'overview') {
@@ -139,6 +140,96 @@
     return `<div class="writing-queues">${queue('继续写作', drafts, '保存的草稿会出现在这里。')}${queue('定时发布', plans, '暂无待发布内容。')}</div>`;
   }
 
+  const categoryOptions = group => group === 'posts' ? Object.entries(data.topics) : data.noteKinds.map(k => [k,k]);
+  const categoryField = group => group === 'posts' ? 'topic' : 'kind';
+  function inCategory(item, field, key) {
+    return item[field] === key || item.draft?.[field] === key;
+  }
+
+  function categoryDialog(group, action, done, key, name, count) {
+    const removing = action === 'delete';
+    const dialog = document.createElement('dialog');
+    dialog.className = 'category-dialog';
+    dialog.setAttribute('aria-labelledby','category-title');
+    const title = {add:'新建',rename:'重命名',delete:'删除'}[action] + labels[group] + '分类';
+    dialog.innerHTML = `<form><h2 id="category-title">${title}</h2>
+      ${removing ? `<p>确定删除「${escape(name)}」？</p>${count ?
+        select('target',`将 ${count} 条内容（含草稿）移至`,[['','请选择分类'],...categoryOptions(group).filter(([k])=>k!==key)]) : ''}` :
+        input('name','分类名称',name,40)}
+      <span role="alert"></span><footer><button type="button" class="secondary">取消</button>
+      <button class="primary">${removing ? count ? '迁移并删除' : '确认删除' : '保存'}</button></footer></form>`;
+    document.body.append(dialog);
+    const form = dialog.querySelector('form');
+    if (form.elements.target) form.elements.target.required = true;
+    form.querySelector('.secondary').onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const submit = form.querySelector('.primary');
+      if (submit.disabled) return;
+      submit.disabled = true;
+      const values = Object.fromEntries(new FormData(form));
+      try {
+        data = await api({collection:'categories',group,action,key,...values});
+        dialog.close();
+        delete listFilters[group];
+        done(categoryOptions(group).find(([,label])=>label===values.name?.trim())?.[0]);
+      } catch (error) {
+        form.querySelector('[role=alert]').textContent = error.message;
+        submit.disabled = false;
+      }
+    };
+    dialog.showModal();
+    form.elements.name?.select();
+  }
+
+  function categories(group = 'posts') {
+    const options = categoryOptions(group);
+    const field = categoryField(group);
+    const counts = options.map(([key])=>data[group].filter(item=>inCategory(item,field,key)).length);
+    page.innerHTML = `<div class="admin-page-head"><h2>分类管理</h2><button class="primary" id="add-category">＋ 新建分类</button></div>
+      <div class="category-tabs">${['posts','notes'].map(g=>`<button data-group="${g}" aria-pressed="${g===group}">${labels[g]}分类</button>`).join('')}</div>
+      <ol class="category-list">${options.map(([,name],i)=>`<li data-index="${i}">
+      <span class="category-grip" draggable="true" title="拖动排序">⠿</span>
+      <strong>${escape(name)}</strong><small>${counts[i]} ${group==='posts'?'篇':'条'}</small>
+      <div><button data-move="-1" aria-label="上移" ${i?'':'disabled'}>↑</button><button data-move="1" aria-label="下移" ${i===options.length-1?'disabled':''}>↓</button>
+      <button data-action="rename">编辑</button><button data-action="delete" ${options.length===1?'disabled':''}>删除</button></div></li>`).join('')}</ol>`;
+    const refresh = () => categories(group);
+    page.querySelector('#add-category').onclick = () => categoryDialog(group,'add',refresh);
+    page.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>categories(b.dataset.group));
+    const list = page.querySelector('.category-list');
+    let source;
+    async function move(from,to) {
+      if (from===to || list.inert) return;
+      const order = options.map(([key])=>key);
+      order.splice(to,0,...order.splice(from,1));
+      list.inert = true;
+      try {
+        data = await api({collection:'categories',group,action:'order',order});
+        if (list.isConnected) refresh();
+      } catch (error) { notify(error.message,true); }
+      finally { list.inert = false; }
+    }
+    for (const row of list.children) {
+      const i = Number(row.dataset.index);
+      row.ondragstart = e => { source=i; e.dataTransfer.setData('text/plain',options[i][1]); };
+      row.ondragend = () => { source=undefined; };
+      row.ondragover = e => { if (source!==undefined) { e.preventDefault(); row.classList.add('drop'); } };
+      row.ondragleave = () => row.classList.remove('drop');
+      row.ondrop = e => {
+        e.preventDefault();
+        row.classList.remove('drop');
+        if (source!==undefined) move(source,i);
+      };
+      row.onclick = e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.move) move(i,i+Number(b.dataset.move));
+        else categoryDialog(group,b.dataset.action,refresh,...options[i],counts[i]);
+      };
+    }
+  }
+
   function contentList() {
     const label = labels[view];
     const statuses = [['','全部'],['published','已发布'],['draft','草稿']];
@@ -146,9 +237,12 @@
     if (view === 'posts') statuses.push(['revision','有草稿']);
     page.innerHTML = `<div class="admin-page-head"><div><h2>${label}</h2><p>管理已发布内容和草稿。</p></div><button type="button" class="primary" id="new-item">新建${label}</button></div>
       <div class="admin-list"><div class="admin-filters"><label class="admin-query"><span>搜索${label}</span><input type="search" id="item-query" placeholder="输入标题关键词"></label>
+      ${view==='projects'?'':select('categoryFilter','分类',[['','全部分类'],...categoryOptions(view)],listFilters[view]?.category)}
       <fieldset id="item-status"><legend>发布状态</legend><div>${statuses.map(([value,name]) => `<label><input type="radio" name="item-status" value="${value}"${value === (listFilters[view]?.status || '') ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset><p class="admin-action-status" id="list-result" role="status"></p><p class="subtle" id="item-count" role="status"></p></div><div id="item-rows"></div></div>`;
     const query = page.querySelector('#item-query');
     const state = page.querySelector('#item-status');
+    const category = page.querySelector('[name=categoryFilter]');
+    category?.addEventListener('change',refresh);
     const rows = page.querySelector('#item-rows');
     const result = page.querySelector('#list-result');
     if (listFilters[view]) {
@@ -160,11 +254,11 @@
     }
     function refresh() {
       const filter = state.querySelector(':checked').value;
-      listFilters[view] = {query:query.value,status:filter};
+      listFilters[view] = {query:query.value,status:filter,category:category?.value};
       const keyword = query.value.trim().toLowerCase();
-      const visible = data[view].filter(item => (!filter || (item.scheduledAt ? 'scheduled' : item.status) === filter || (filter === 'revision' && item.draft)) && [item.title,item.draft?.title].some(title => title?.toLowerCase().includes(keyword)));
+      const visible = data[view].filter(item => (!category?.value || inCategory(item,categoryField(view),category.value)) && (!filter || (item.scheduledAt ? 'scheduled' : item.status) === filter || (filter === 'revision' && item.draft)) && [item.title,item.draft?.title].some(title => title?.toLowerCase().includes(keyword)));
       page.querySelector('#item-count').textContent = `共 ${visible.length} 条`;
-      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><button type="button" class="admin-item-title" data-edit="${item.id}">${escape(item.title)}</button><small>${escape(item.scheduledAt ? item.scheduledAt.replace('T',' ') + ' 北京时间' : item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.scheduledAt ? '待发布' : item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
+      rows.innerHTML = visible.length ? `<ul>${[...visible].sort((a,b) => (b.date || '').localeCompare(a.date || '')).map(item => `<li><div><button type="button" class="admin-item-title" data-edit="${item.id}">${escape(item.title)}</button><small>${escape(item.scheduledAt ? item.scheduledAt.replace('T',' ') + ' 北京时间' : item.date || item.kind || '')}${item.topic ? ` · ${escape(data.topics[item.topic])}` : ''}</small>${view === 'posts' ? articleMetrics(item.id) : ''}</div><div class="admin-states"><span class="admin-state ${item.status}">${item.scheduledAt ? '待发布' : item.status === 'published' ? '已发布' : '草稿'}</span>${item.draft ? '<span class="admin-state">有草稿</span>' : ''}</div><div class="admin-row-actions"><button type="button" data-edit="${item.id}" aria-label="编辑 ${escape(item.title)}">编辑</button>${view === 'posts' && item.status === 'published' ? `<a href="/#post/${item.id}" target="_blank" rel="noopener">查看</a>` : ''}<button type="button" data-delete="${item.id}" aria-label="删除 ${escape(item.title)}">删除</button></div></li>`).join('')}</ul>` : `<div class="admin-empty"><p>${query.value || filter || category?.value ? '没有符合条件的内容。' : `还没有${label}。`}</p>${query.value || filter || category?.value ? '<button type="button" class="secondary" id="reset-items">清除筛选</button>' : ''}</div>`;
     }
     query.addEventListener('input',refresh);
     state.addEventListener('change',refresh);
@@ -174,6 +268,7 @@
       if (!button || busy) return;
       if (button.id === 'reset-items') {
         query.value = '';
+        if (category) category.value = '';
         state.querySelector('input[value=""]').checked = true;
         query.focus();
         refresh();
@@ -405,7 +500,9 @@
     let published = entry.status === 'published';
     const status = select('status','发布状态', [['draft','草稿'],['published','已发布']], item.status || 'draft');
     const date = '<div class="admin-field">首次发布日期<span class="subtle" data-publication-date></span></div>';
-    const kind = input('kind',collection === 'notes' ? '笔记类别' : '项目进度',item.kind,40,'text',true,collection === 'notes' ? '例如：开发记录、AI 体验' : '例如：持续更新中、已归档');
+    const kind = input('kind','项目进度',item.kind,40,'text',true,'例如：持续更新中、已归档');
+    const field = categoryField(collection);
+    const picker = !hasPublishActions ? '' : select(field,labels[collection]+'分类',[...categoryOptions(collection),['','＋ 新建分类']],item[field] || categoryOptions(collection)[0][0]);
     const isProject = collection === 'projects';
     let scheduledAt = entry.scheduledAt || null;
     const scheduleSettings = `<div class="schedule-settings" data-schedule-settings${entry.status === 'published' ? ' hidden' : ''}>
@@ -428,7 +525,7 @@
       <div class="schedule-actions"><button type="button" class="secondary" data-schedule-cancel hidden>取消定时发布</button></div>
     </div>`;
     const linkedPosts = [...(item.posts ?? (item.post ? [item.post] : []))];
-    const fields = isPost ? `${select('topic','文章分类',Object.entries(data.topics),item.topic || Object.keys(data.topics)[0])}${date}` : isNote ? `${kind}${date}<div class="admin-field">发布状态<span class="subtle" data-note-status></span></div>` : `${kind}${status}`;
+    const fields = isPost ? `${picker}${date}` : isNote ? `${picker}${date}<div class="admin-field">发布状态<span class="subtle" data-note-status></span></div>` : `${kind}${status}`;
     const noteFields = isNote ? `<div class="document-header">${input('title','笔记标题',item.title,150,'text',true,'输入笔记标题')}
       ${textarea('text','笔记摘要',item.text,350,true,'一句话概括这条笔记的要点')}
       <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${scheduleSettings}</details></div>
@@ -470,6 +567,24 @@
       </section><details class="admin-card project-extra"><summary>独立项目详情</summary><p>项目没有公开关联文章时显示。</p>${textarea('detail','项目详情（Markdown）',item.detail,8000,false,'使用 Markdown 补充项目背景、亮点或说明（选填）')}</details>` : ''}
       ${saveBar(actions,initial)}</form>`;
     const form = page.querySelector('#content-form');
+    if (hasPublishActions) {
+      const control = form.elements[field];
+      let previous = control.value;
+      control.addEventListener('input', event => {
+        if (!control.value) event.stopPropagation();
+      });
+      control.onchange = event => {
+        if (control.value) { previous = control.value; return; }
+        event.stopPropagation();
+        control.value = previous;
+        categoryDialog(collection,'add',key => {
+          control.add(new Option(collection==='posts'?data.topics[key]:key,key),control.options.length-1);
+          control.value = previous = key;
+          control.dispatchEvent(new Event('input',{bubbles:true}));
+          control.dispatchEvent(new Event('change',{bubbles:true}));
+        });
+      };
+    }
     const feedback = form.querySelector('[data-save-status]');
     const withdraw = page.querySelector('#withdraw-post');
     const publishButton = form.querySelector('button[value=published]');
@@ -1712,6 +1827,23 @@
       selection.addRange(range);
     }
 
+    function writeBelow(block) {
+      selectImage(null);
+      applyEdit(() => {
+        const p = document.createElement('p');
+        p.append(document.createElement('br'));
+        block.after(p);
+        placeCursor(p);
+        p.scrollIntoView({block:'nearest'});
+      });
+    }
+
+    root.addEventListener('click', event => {
+      const last = documentEditor?.lastElementChild;
+      if (event.target === documentEditor && last?.matches('.table-scroll,table') &&
+          event.clientY >= last.getBoundingClientRect().bottom) writeBelow(last);
+    });
+
     function placeCursor(node, atStart = true, preventScroll = false) {
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -2693,7 +2825,12 @@
           imageToolbar.querySelector('[data-image-action=delete]').click();
           return;
         }
-        if (event.key === 'Enter' || event.key === 'ArrowDown') {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          writeBelow(blockAt(selectedImage) || selectedImage);
+          return;
+        }
+        if (event.key === 'ArrowDown') {
           event.preventDefault();
           imageToolbar.querySelector('[data-image-action=below]').click();
           return;
@@ -2720,6 +2857,14 @@
           choice.focus();
         }
         return;
+      }
+      if (key === 'enter' && (event.ctrlKey || event.metaKey) && documentEditor.contains(event.target)) {
+        const cell = cellAt(window.getSelection()?.anchorNode);
+        if (cell) {
+          event.preventDefault();
+          writeBelow(cell.closest('.table-scroll') || cell.closest('table'));
+          return;
+        }
       }
       if (key === 'tab' && !event.altKey && !event.ctrlKey && !event.metaKey && documentEditor.contains(event.target)) {
         const cell = cellAt(window.getSelection()?.anchorNode);

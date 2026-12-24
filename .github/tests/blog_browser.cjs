@@ -270,6 +270,23 @@ async function verify(socket, invalidImage) {
   await click('[data-compose=notes]');
   await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
   await hasWidth('quick note');
+  await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
+    editor.innerHTML = '<p><img class="article-image" src="/assets/local-metrics.jpg"></p><p>后文</p>';
+    editor.focus();
+    editor.querySelector('img').click();
+  })()`);
+  await key('Enter','Enter',13);
+  await send('Input.insertText',{text:'续写'});
+  assert.equal(await evaluate("document.querySelector('#note-editor .document-editor p:nth-child(2)').textContent"),'续写');
+  await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
+    editor.innerHTML = blogMarkdown.render([{type:'table',rows:[['列'],['值']],alignment:['---']}]);
+    editor.dispatchEvent(new MouseEvent('click',{bubbles:true,clientY:Math.ceil(editor.lastElementChild.getBoundingClientRect().bottom)+4}));
+  })()`);
+  await send('Input.insertText',{text:'表后'});
+  assert.equal(await evaluate("document.querySelector('#note-editor .table-scroll + p').textContent"),'表后');
+  await evaluate("(() => {const e=document.querySelector('#note-editor .document-editor');e.innerHTML='<p><br></p>';e.dispatchEvent(new Event('input',{bubbles:true}))})()");
   const fence = String.fromCharCode(96).repeat(3);
   const sampleCode = fence + '\n{"count": 42}\n' + fence + '\n\n末尾段落';
   const sourceMode = '#note-editor [data-mode=source]';
@@ -610,7 +627,7 @@ async function verify(socket, invalidImage) {
   await evaluate("document.querySelector('#content-form [name=text]').focus()");
   await send('Input.insertText', {text: 'Note upload summary'});
   await evaluate("document.querySelector('#content-form .publication-settings').open = true; document.querySelector('#content-form [name=kind]').focus()");
-  await send('Input.insertText', {text: '测试记录'});
+  await evaluate("document.querySelector('#content-form [name=kind]').selectedIndex = 0");
   const noteImageBase64 = (await readFile(path.resolve('assets/local-metrics.jpg'))).toString('base64');
   await evaluate(`(() => {
     const bytes = Uint8Array.from(atob(${JSON.stringify(noteImageBase64)}), ch => ch.charCodeAt(0));

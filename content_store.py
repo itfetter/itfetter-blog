@@ -83,12 +83,60 @@ def validate_banners(banners):
     return result
 
 
+def change_category(data, change):
+    group = change.get("group")
+    if group not in ("posts", "notes"):
+        raise ValueError("请选择文章或笔记。")
+    posts = group == "posts"
+    field = "topic" if posts else "kind"
+    categories = data["topics"] if posts else {name: name for name in data["noteKinds"]}
+    key, action = change.get("key"), change.get("action")
+    if action in ("add", "rename"):
+        name = text_fields(change, {"name": 40})["name"]
+        if any(label.casefold() == name.casefold() and (action == "add" or k != key)
+               for k, label in categories.items()):
+            raise ValueError("分类名称已存在。")
+    if action == "add":
+        categories["c" + secrets.token_hex(6) if posts else name] = name
+    elif action == "order":
+        order = change.get("order")
+        if not isinstance(order, list) or not all(isinstance(k, str) for k in order) or sorted(order) != sorted(categories):
+            raise ValueError("分类已变化，请刷新后再排序。")
+        categories = {k: categories[k] for k in order}
+    elif action in ("rename", "delete") and isinstance(key, str) and key in categories:
+        if action == "delete":
+            if len(categories) == 1:
+                raise ValueError("至少保留一个分类。")
+            del categories[key]
+            target = change.get("target")
+        elif posts:
+            categories[key] = name
+            return
+        else:
+            target = name
+            categories = {name if k == key else k: None for k in categories}
+        for item in data[group]:
+            for version in (item, item.get("draft", {})):
+                if version.get(field) == key:
+                    if not isinstance(target, str) or target not in categories:
+                        raise ValueError("请选择内容迁入的分类。")
+                    version[field] = target
+    else:
+        raise ValueError("分类操作无效，请刷新重试。")
+    if posts:
+        data["topics"] = categories
+    else:
+        data["noteKinds"] = list(categories)
+
+
 def update_content(data, change):
     if not isinstance(change, dict):
         raise ValueError("提交内容格式有误。")
     collection = change.get("collection")
     item_id = change.get("id")
     values = change.get("item")
+    if collection == "categories":
+        return change_category(data, change)
     if collection == "settings":
         if not isinstance(values, dict):
             raise ValueError("站点设置格式有误。")
@@ -181,6 +229,8 @@ def update_content(data, change):
             fields["sample"] = False
         elif collection == "notes":
             fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000}, ("detail",))
+            if fields["kind"] not in data["noteKinds"]:
+                raise ValueError("请选择笔记分类。")
         else:
             fields = text_fields(values, {**common, "kind": 40, "text": 350, "detail": 8000, "post": 100, "url": 300}, ("detail", "post", "url"))
             validate_url(fields["url"])
@@ -328,6 +378,11 @@ def read_content(db, public=False):
             item.pop("draft", None)
             item.pop("firstPublishedDate", None)
         data[collection].append(item)
+    kinds = list(dict.fromkeys(note["kind"] for note in data["notes"]))
+    if public:
+        data["noteKinds"] = [k for k in data.get("noteKinds", kinds) if k in kinds]
+    else:
+        data.setdefault("noteKinds", kinds or ["默认分类"])
     if public:
         published_ids = {item["id"] for item in data["posts"]}
         for project in data["projects"]:
@@ -369,6 +424,9 @@ def save_change(db, change):
             if collection == "posts":
                 for table in ("comments", "stats", "reactions"):
                     db.execute(f"DELETE FROM {table} WHERE post_id=?", (entry_id,))
+    if change.get("collection") == "categories":
+        for key in ("topics", "noteKinds"):
+            put_metadata(db, key, data[key])
     if data["settings"] != prior_settings:
         put_metadata(db, "settings", data["settings"])
     return data
