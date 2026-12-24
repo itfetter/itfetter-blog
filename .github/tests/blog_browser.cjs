@@ -290,6 +290,14 @@ async function verify(socket, invalidImage) {
   await evaluate(`(() => {
     const editor = document.querySelector('#note-editor .document-editor');
     editor.innerHTML = blogMarkdown.render([{type:'table',rows:[['列'],['值']],alignment:['---']}]);
+    editor.querySelector('td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
+  })()`);
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#note-editor [data-axis]'), b=>b.textContent)"),['A','1','2']);
+  await click('#note-editor [data-table-all]');
+  await wait('only table contents selected', "getSelection().toString().trim().split(/\\s+/).join('')==='列值'");
+  await key('Escape','Escape',27);
+  await evaluate(`(() => {
+    const editor = document.querySelector('#note-editor .document-editor');
     editor.dispatchEvent(new MouseEvent('click',{bubbles:true,clientY:Math.ceil(editor.lastElementChild.getBoundingClientRect().bottom)+4}));
   })()`);
   await send('Input.insertText',{text:'表后'});

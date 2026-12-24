@@ -1495,7 +1495,7 @@
       selectionToolbar.hidden = false;
       const {width,height} = selectionToolbar.getBoundingClientRect();
       const right = document.documentElement.clientWidth - width - 8;
-      const above = rangeBounds.top - height - 8;
+      const above = rangeBounds.top - height - (tableTarget?.hasAttribute('data-table-all') ? 44 : 8);
       const below = rangeBounds.bottom + 8;
       selectionToolbar.style.left = `${Math.max(8,Math.min(rangeBounds.left,right))}px`;
       selectionToolbar.style.top = `${Math.max(topEdge,Math.min(above >= topEdge ? above : below,window.innerHeight - height - 8))}px`;
@@ -1706,6 +1706,7 @@
             selectImage(null);
           }
         }
+        if (tableTarget?.hasAttribute('data-table-all') && (selection.isCollapsed || selection.anchorNode !== activeTable)) closeTableMenu();
         trackSelection();
         positionSelectionToolbar();
       } else {
@@ -1739,7 +1740,8 @@
 
     function closeTableMenu() {
       tableMenu.hidden = true;
-      tableTarget?.setAttribute('aria-expanded','false');
+      if (tableTarget?.hasAttribute('data-table-all')) tableTarget.setAttribute('aria-pressed','false');
+      else tableTarget?.setAttribute('aria-expanded','false');
       tableTarget = null;
       tableTools.querySelector('.table-guide').hidden = true;
     }
@@ -1754,6 +1756,7 @@
       if (event.button !== 0 || !event.isPrimary) return;
       event.preventDefault();
       const handle = event.currentTarget;
+      closeTableMenu();
       const block = activeTable;
       const table = block.querySelector('table');
       const column = handle.dataset.resize === 'column';
@@ -1797,6 +1800,14 @@
       handle.onpointercancel = handle.onlostpointercapture = finish;
     }
 
+    function columnName(index) {
+      let name = '';
+      for (let n = index + 1; n > 0; n = Math.floor((n-1)/26)) {
+        name = String.fromCharCode(65+(n-1)%26) + name;
+      }
+      return name;
+    }
+
     function positionTableTools(block, rebuild = false) {
       if (!tableTools || !tableMenu) return;
       const changed = block !== activeTable;
@@ -1807,22 +1818,28 @@
       const table = activeTable.querySelector('table');
       const columns = [...table.rows[0].cells];
       const rows = [...table.rows];
-      if (changed || rebuild || tableTools.querySelectorAll('button').length !== rows.length + columns.length) {
+      if (changed || rebuild || tableTools.querySelectorAll('[data-axis]').length !== rows.length + columns.length) {
         for (const [axis,items,label] of [['column',columns,'列'],['row',rows,'行']]) {
           tableTools.querySelector(`[data-rail=${axis}]`).innerHTML = items.map((_,index) =>
-            `<button type="button" data-axis="${axis}" data-index="${index}" aria-controls="table-axis-menu" aria-expanded="false" aria-label="第 ${index + 1} ${label}操作" title="第 ${index + 1} ${label}操作"></button><span aria-hidden="true" data-resize="${axis}" data-index="${index}"></span>`).join('');
+            `<button type="button" data-axis="${axis}" data-index="${index}" aria-controls="table-axis-menu" aria-expanded="false" aria-label="第 ${index + 1} ${label}操作" title="第 ${index + 1} ${label}操作">${axis === 'column' ? columnName(index) : index+1}</button><span aria-hidden="true" data-resize="${axis}" data-index="${index}"></span>`).join('');
         }
         for (const handle of tableTools.querySelectorAll('[data-resize]')) handle.onpointerdown = startTableResize;
       }
       const origin = tableTools.getBoundingClientRect();
       const bounds = activeTable.getBoundingClientRect();
-      for (const button of tableTools.querySelectorAll('button')) {
+      const corner = tableTools.querySelector('[data-table-all]');
+      corner.style.left = (bounds.left - origin.left - 32)+'px';
+      corner.style.top = (bounds.top - origin.top - 32)+'px';
+      for (const button of tableTools.querySelectorAll('[data-axis]')) {
         const column = button.dataset.axis === 'column';
         const rect = (column ? columns : rows)[button.dataset.index].getBoundingClientRect();
-        const x = column ? (rect.left + rect.right) / 2 : bounds.left - 9;
-        button.hidden = column && (x < bounds.left || x >= bounds.right);
-        button.style.left = `${x - origin.left}px`;
-        button.style.top = `${(column ? bounds.top - 10 : (rect.top + rect.bottom) / 2) - origin.top}px`;
+        const left = Math.max(rect.left,bounds.left);
+        const width = Math.min(rect.right,bounds.right) - left;
+        button.hidden = column && width < 18;
+        button.style.left = (column ? left - origin.left : bounds.left - origin.left - 32)+'px';
+        button.style.top = (column ? bounds.top - origin.top - 32 : rect.top - origin.top)+'px';
+        if (column) button.style.width = Math.max(0,width)+'px';
+        else button.style.height = rect.height+'px';
         const handle = button.nextElementSibling;
         handle.hidden = column && (rect.right < bounds.left || rect.right > bounds.right+1);
         handle.style.left = (column ? rect.right : bounds.left) - origin.left + 'px';
@@ -1832,6 +1849,7 @@
       }
       if (tableTarget) {
         if (tableTarget.hidden) closeTableMenu();
+        else if (tableTarget === corner) tableGuide(corner);
         else positionTableMenu();
       }
     }
@@ -1847,7 +1865,13 @@
       }
       const top = anchor.bottom + rect.height <= bottomEdge ? anchor.bottom : anchor.top - rect.height;
       tableMenu.style.top = `${Math.max(topEdge,top)}px`;
-      tableMenu.style.left = `${Math.max(8,Math.min(anchor.left,document.documentElement.clientWidth - rect.width - 8))}px`;
+      const maxLeft = document.documentElement.clientWidth - rect.width - 8;
+      let left = anchor.left;
+      if (tableTarget.dataset.axis === 'column' && top >= anchor.bottom) {
+        left = anchor.right + 4 <= maxLeft ? anchor.right + 4 : anchor.left - rect.width - 4;
+        if (left < 8) left = anchor.right + 4;
+      }
+      tableMenu.style.left = `${Math.max(8,Math.min(left,maxLeft))}px`;
       tableGuide(tableTarget);
     }
 
@@ -1858,7 +1882,7 @@
       const table = activeTable.querySelector('table');
       const column = button.dataset.axis === 'column';
       const index = Number(button.dataset.index);
-      const target = (column ? table.rows[0].cells[index] : table.rows[index]).getBoundingClientRect();
+      const target = (button.hasAttribute('data-table-all') ? table : column ? table.rows[0].cells[index] : table.rows[index]).getBoundingClientRect();
       const bounds = activeTable.getBoundingClientRect();
       const origin = tableTools.getBoundingClientRect();
       const left = column ? Math.max(target.left,bounds.left) : bounds.left;
@@ -1866,7 +1890,7 @@
       guide.style.left = `${left - origin.left}px`;
       guide.style.top = `${top - origin.top}px`;
       guide.style.width = `${(column ? Math.min(target.right,bounds.right) : bounds.right) - left}px`;
-      guide.style.height = `${(column ? bounds.bottom : target.bottom) - top}px`;
+      guide.style.height = `${(column ? bounds.top + activeTable.clientHeight : target.bottom) - top}px`;
     }
 
     function syncExportState() {
@@ -2014,7 +2038,7 @@
             }).join('')}
           </div></div></div></details>
           <div class="document-editor reading" contenteditable="true" role="textbox" aria-label="${label}" aria-multiline="true" spellcheck="false">${renderMarkdown(parseMarkdown(markdown)) || '<p><br></p>'}</div>
-          <div class="table-tools" hidden><div class="table-guide" hidden></div><div data-rail="column" role="group" aria-label="表格列操作"></div><div data-rail="row" role="group" aria-label="表格行操作"></div></div>
+          <div class="table-tools" hidden><div class="table-guide" hidden></div><button type="button" data-table-all aria-pressed="false" title="选中整个表格" aria-label="选中整个表格"></button><div data-rail="column" role="group" aria-label="表格列操作"></div><div data-rail="row" role="group" aria-label="表格行操作"></div></div>
           <div id="table-axis-menu" class="table-axis-menu" role="group" aria-label="表格行列操作" hidden><button type="button" data-axis-action="before"></button><button type="button" data-axis-action="after"></button><button type="button" data-axis-action="delete"></button></div>
           </div><p class="subtle editor-hint">指向正文块可打开左侧菜单，空白块也可以按 /。</p>`;
         documentEditor = canvas.querySelector('.document-editor');
@@ -2364,6 +2388,16 @@
       } else if ('export' in button.dataset) {
         download(`${root.closest('form').dataset.itemId || id || 'itfetter-draft'}.md`,markdown,'text/markdown;charset=utf-8');
         showStatus(editorStatus,'已发起下载。','success');
+      } else if (button.hasAttribute('data-table-all')) {
+        closeTableMenu();
+        menu.open = false;
+        const range = document.createRange();
+        range.selectNode(activeTable.querySelector('table'));
+        documentEditor.focus({preventScroll:true});
+        selectRange(range);
+        tableTarget = button;
+        button.setAttribute('aria-pressed','true');
+        tableGuide(button);
       } else if (button.dataset.axis) {
         if (tableTarget === button) {
           closeTableMenu();
@@ -2373,6 +2407,7 @@
         menu.open = false;
         selectionToolbar.hidden = true;
         showColorPalette(false);
+        if (!getSelection().isCollapsed) getSelection().removeAllRanges();
         tableTarget = button;
         const row = button.dataset.axis === 'row';
         const table = activeTable.querySelector('table');
@@ -2771,7 +2806,7 @@
     });
 
     canvas.addEventListener('pointermove', event => {
-      if (!menu || menu.open || event.pointerType === 'touch') return;
+      if (!menu || menu.open || tableTarget || event.pointerType === 'touch') return;
       const block = blockAt(event.target);
       if (block && block !== menuBlock) positionMenu(block);
     });
@@ -2792,7 +2827,7 @@
         hoverOpened = false;
         menu.open = false;
       }
-      if (!documentEditor || !menu || menu.open || !documentEditor.parentElement.contains(event.target)) return;
+      if (!documentEditor || !menu || menu.open || tableTarget || !documentEditor.parentElement.contains(event.target)) return;
       if (!documentEditor.parentElement.contains(event.relatedTarget)) {
         positionMenu(document.activeElement === documentEditor ? blockAt(activeRange?.startContainer) : null);
       }
@@ -2807,7 +2842,10 @@
       }
     });
     document.addEventListener('pointerdown',event => {
-      if (tableTarget && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) closeTableMenu();
+      if (tableTarget && !tableTools.contains(event.target) && !tableMenu.contains(event.target)) {
+        if (tableTarget.hasAttribute('data-table-all') && activeTable.contains(event.target)) getSelection().removeAllRanges();
+        closeTableMenu();
+      }
       // Touch selection can change between pointerdown and click.
       previewCandidate = event.target === selectedImage ? selectedImage : null;
       if (!imageViewer && selectedImage && !selectedImage.contains(event.target) && !imageToolbar?.contains(event.target)) selectImage(null);
@@ -2956,8 +2994,10 @@
         }
       } else if (event.key === 'Escape' && tableTarget) {
         event.preventDefault();
-        tableTarget.focus();
+        const selected = tableTarget;
         closeTableMenu();
+        if (selected.hasAttribute('data-table-all')) placeCursor(activeTable.querySelector('th'));
+        else selected.focus();
       } else if (event.key === 'Escape' && !tablePicker.hidden) {
         event.preventDefault();
         tablePicker.hidden = true;
