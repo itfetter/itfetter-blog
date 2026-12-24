@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[正文间距](.harness/tasks/code-language.md) 已完成本地桌面和手机模拟验证。文章与笔记编辑、预览、阅读统一排版，保留飞书富文本段内换行。待 CI 和上线。
+
 `cd20257` 已上线[代码块全选提示](.harness/tasks/code-language.md)和[文章正文居中](.harness/tasks/ui-polish.md)。关闭提醒按浏览器记忆，文章和笔记共用。桌面和手机模拟已验证，生产健康及文件已核对。
 
 `f4376d1` 已上线[文章和笔记代码块分步全选](.harness/tasks/code-language.md)。代码块内 Ctrl+A 先选本块，再按选正文。隔离 Chrome 桌面和手机模拟验证复制与替换，生产健康及脚本已核对。

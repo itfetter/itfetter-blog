@@ -603,6 +603,7 @@ async function verify(socket, invalidImage) {
   await click('#note-editor .block-menu [data-type=p]');
   await send('Input.insertText',{text:'正文'});
   await wait('typing after code conversion uses body text', "Array.from(document.querySelectorAll('#note-editor p')).some(p=>p.textContent==='sample正文' && !p.querySelector('code'))");
+  assert.equal(await evaluate(`blogMarkdown.clipboardBlocks('<p>段首<br>续行</p>', '段首\\n续行')[0].text`), '段首\n续行');
   const noteTitle = 'Cloud note paste image test';
   await evaluate("document.querySelector('#content-form [name=title]').focus()");
   await send('Input.insertText', {text: noteTitle});

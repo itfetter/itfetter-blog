@@ -230,7 +230,7 @@
       }
       const rich = fromDocument(template.content);
       if (rich.length > 1 || (rich.length === 1 && rich[0].type !== 'p')) return rich;
-      if (rich.length && !plainText.includes('\n')) return rich;
+      if (rich.length && (!plainText.includes('\n') || rich[0].text.includes('\n'))) return rich;
     }
     return blocks(plainText.replace(/(^|\n)(\d+\.)[ \t]*\n[ \t]*(?=\S)/g,'$1$2 ')).flatMap(block =>
       block.type === 'p' ? block.text.split('\n').filter(line => line.trim()).map(text => ({type:'p',text})) : [block]);
