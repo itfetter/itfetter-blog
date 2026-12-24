@@ -376,6 +376,8 @@ body:has(.note-reader[open]){overflow:hidden}
 .article-image-original:focus-visible{outline-offset:3px}
 .reading a[href]:not(.article-image-original)[rel="noopener noreferrer"]{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .reading p{line-height:1.9;margin-bottom:1.15em;overflow-wrap:anywhere}
+:is(.document-editor,.editor-preview,#article-body,.note-detail,.note-reader .reading)>p,
+.document-editor>div:not([data-block-type]){font-size:inherit;color:inherit;line-height:1.8;margin-block:0 8px}
 .reading h2{font-size:1.4rem;margin:1.65em 0 .65em;letter-spacing:-.025em}
 .article-grid .reading :is(h2,h3,h4,h5,h6){scroll-margin-top:var(--article-anchor-top)}
 .toc{font-size:.875rem;line-height:1.5;color:var(--muted)}
