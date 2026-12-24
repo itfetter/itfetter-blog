@@ -6,7 +6,7 @@
 
 文章和笔记的文档编辑模式共用链接浮窗。悬停或点按已有链接可打开、复制、编辑和取消链接。段内选择普通文字可用链条图标或 Ctrl/Cmd+K。沿用 Markdown 的 HTTP(S) 链接格式，显示文字不支持方括号。Esc 取消，修改走现有撤销和保存流程。
 
-隔离 Chrome 桌面 1280、375 触屏模拟检查文章与笔记的富文本和 Markdown 粘贴、编辑、网址校验、斜体保留、复制反馈、取消链接、Esc、打开本地目标、工具栏或快捷键添加、预览及隔离发布，截图复核浮窗和表单。使用模拟剪贴板输入，未用真机或登录第三方文档。待 CI 验证及上线。
+隔离 Chrome 桌面 1280、375 触屏模拟检查文章与笔记的富文本和 Markdown 粘贴、编辑、网址校验、斜体保留、复制反馈、取消链接、Esc、打开本地目标、工具栏或快捷键添加、预览及隔离发布，截图复核浮窗和表单。使用模拟剪贴板输入，未用真机或登录第三方文档。[PR #100](https://github.com/itfetter/itfetter-blog/pull/100) 合入 39168cb，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51622517844)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51622518080)通过。拉取镜像时长时间没有输出，检查分层下载大小仍在增长，最终通过独立连接确认生产镜像 sha256:341a77ecee3ae98c90458026febeb88be00eede76aa18552b56972933ab83773 健康，admin.js 和 styles.css 摘要与主线一致。
 
 ### 文章和笔记六级标题
 
