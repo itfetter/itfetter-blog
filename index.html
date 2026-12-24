@@ -404,9 +404,21 @@
       const linkSection = section => series ? seriesLink(post,series.project,section) : `${postLink(post)}/${section}`;
       const next = series && series.items[series.index + 1];
       const seriesNav = series ? `<div class="related series-next">${next ? `<span class="subtle">下一篇 · 第 ${series.index + 2} / ${series.items.length} 篇</span><br><a href="${seriesLink(next,series.project)}">${escapeHtml(next.title)} →</a>` : `<a href="${projectLink(series.project)}">已到最后一篇，返回项目 →</a>`}</div>` : '';
-      const parsed = readingContent(markdownBlocks(post.body),true);
-      const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) =>
-        `<li><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${i + 1}.</span><span>${escapeHtml(heading.textContent)}</span></a></li>`).join('');
+      const blocks = markdownBlocks(post.body);
+      const parsed = readingContent(blocks,true);
+      // Reading view renders both # and ## as h2 to reserve h1 for the article title.
+      const headings = blocks.filter(block => /^h[1-6]$/.test(block.type));
+      const parents = [];
+      let roots = 0;
+      const links = [...parsed.content.querySelectorAll('[id^=section-]')].map((heading,i) => {
+        const level = Number(headings[i].type[1]);
+        while (parents.length && parents.at(-1).level >= level) parents.pop();
+        const parent = parents.at(-1);
+        const number = parent ? `${parent.number}.${++parent.children}` : String(++roots);
+        const depth = parents.length;
+        parents.push({level,number,children:0});
+        return `<li class="${depth ? "toc-child" : "toc-root"}" style="--depth:${depth}"><a href="${linkSection(i + 1)}"><span class="toc-index" aria-hidden="true">${depth ? number : number + '.'}</span><span>${escapeHtml(heading.textContent)}</span></a></li>`;
+      }).join('');
       const discussion = `<a class="toc-comments" href="${linkSection('comments')}"><span>讨论与评论</span><span class="comment-count" data-comment-count>${commentLabel(post)}</span></a>`;
       const toc = `${links ? `<ol>${links}</ol>` : ''}${discussion}`;
       return `<div class="article-grid"><article class="reading"><header class="story-header">${series ? `<div class="meta series-position"><a class="quiet" href="${projectLink(series.project)}">${escapeHtml(series.project.title)}</a><span>第 ${series.index + 1} / ${series.items.length} 篇</span></div>` : ''}${metadata(post)}<h1>${escapeHtml(post.title)}</h1><p class="lede">${escapeHtml(post.summary)}</p>${post.sample ? '<p class="meta">原型样稿</p>' : ''}

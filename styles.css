@@ -385,7 +385,10 @@ body:has(.note-reader[open]){overflow:hidden}
 .toc strong{display:block;color:var(--ink);margin:0 8px 8px;font-size:.8125rem}
 .toc ol{list-style:none;margin:0;padding:0}
 .toc a{display:block;padding:6px 8px;border-radius:6px;overflow-wrap:anywhere}
-.toc li a{display:grid;grid-template-columns:1.25em minmax(0,1fr);gap:4px}
+.toc li{margin-inline-start:min(calc(var(--depth)*16px),25%)}
+.toc li a{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:7px}
+.toc .toc-root{font-weight:600;color:var(--ink)}
+.toc li a span:last-child{text-wrap:pretty}
 .toc-index{font-variant-numeric:tabular-nums}
 .toc a:focus-visible{outline-offset:-2px}
 .toc a:hover{background:var(--hover)}

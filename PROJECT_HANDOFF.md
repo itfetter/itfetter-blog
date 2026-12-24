@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 文章目录层级
+
+阅读页把正文一级和二级都渲染为 h2。目录改读原始 Markdown 标题级别，按实际父级缩进、分级编号，保留顺序锚点与高亮。核对线上 Proxifier 文章原始标题；本地用同类标题和长正文在 Chrome 1280、1100 桌面与 375 手机模拟复查缩进、折行、手机展开、2.1 跳转 /3 和当前项，未用真机。待 CI 验证及上线。
+
 ### 表头拖动
 
 文章和笔记原先把调宽、调高的拖动区覆盖在正文分隔线上。现仅在字母栏竖线调列宽、行号栏横线调行高，边线两侧均可拖动。触屏拖完保留行列标，方便连续调整。隔离 Chrome 1280 桌面和 375 触屏模拟检查实际拖动、正文边界、跨格选择、预览发布和重开。复查截图，桌面蓝线仅位于行列标，手机可连续调整，未用真机。[PR #92](https://github.com/itfetter/itfetter-blog/pull/92) 合入 209b4c1，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51542271696)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51542271757)通过。生产镜像 sha256:2f35a00646b8398e0ce8db1be5abbf878cc22269ace7441899f7d48460d398c2 健康，admin.js 和 styles.css 摘要与主线一致。

@@ -782,7 +782,7 @@ async function verify(socket, invalidImage) {
     const response = await fetch('/admin/content', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({collection:'posts',id,item:{...item,status:'published'}})
+      body:JSON.stringify({collection:'posts',id,item:{...item,status:'published',body:'# 开始\\n\\n## 说明\\n\\n## 操作\\n\\n# 结束\\n\\n'+item.body}})
     });
     return response.ok;
   })()`), true);
@@ -791,6 +791,10 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("document.querySelector('.article-image-original').getAttribute('href')"), savedImage);
   assert.equal(await evaluate("document.querySelector('.article-image-original').target"), '_blank');
   assert.equal(await evaluate("document.querySelector('.article-image-original').dataset.align"), 'center');
+  for (const toc of ['nav.toc','.toc-inline']) {
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('" + toc + " .toc-index'), n=>n.textContent).slice(0,4)"),['1.','1.1','1.2','2.']);
+    assert.ok(await evaluate("document.querySelectorAll('" + toc + " li a')[2].hash.endsWith('/3')"));
+  }
   await hasWidth('published image preview');
   console.log('Upload recovery and note draft, publish confirmation, and withdrawal passed');
 }
