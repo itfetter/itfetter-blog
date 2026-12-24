@@ -4,7 +4,7 @@
 
 ### 单元格格式
 
-文章和笔记可点单元格、行号、列标或左上角，再选底色、水平和垂直对齐。表后 table-format 注释按行保存，区分文字高亮和整格底色。桌面移到表格右侧空白隐藏悬停行列标，主动选中行列或全表时保留操作。Chrome 1280 桌面与 375 触屏模拟用隔离数据检查配色、清除、对齐、尺寸、Markdown 切换、预览、发布与重开，未用真机。待 CI 验证及上线。
+文章和笔记可点单元格、行号、列标或左上角，再选底色、水平和垂直对齐。表后 table-format 注释按行保存，区分文字高亮和整格底色。桌面移到表格右侧空白隐藏悬停行列标，主动选中行列或全表时保留操作。Chrome 1280 桌面与 375 触屏模拟用隔离数据检查配色、清除、对齐、尺寸、Markdown 切换、预览、发布与重开，未用真机。复查首块表格上方预留工具栏位置，避免遮住插图按钮。[PR #88](https://github.com/itfetter/itfetter-blog/pull/88) 合入 db14bbf，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51535816754)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51535816737)通过。生产镜像 sha256:4c4fe122cb5939a38fee79223176f3cb046726dfc7b09366ac553b3cae5097f7 健康，admin.js、markdown.js、styles.css 摘要与主线一致。
 
 ### 表格行列选择
 
