@@ -298,6 +298,15 @@ async function verify(socket, invalidImage) {
     const tools = document.querySelector('#note-editor .table-tools');
     editor.querySelector('td').dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}));
     const visible = !tools.hidden;
+    for (const axis of ['column','row']) {
+      const label = tools.querySelector('[data-axis=' + axis + ']').getBoundingClientRect();
+      const handle = tools.querySelector('[data-resize=' + axis + ']').getBoundingClientRect();
+      const column = axis === 'column';
+      if (column ? handle.top !== label.top || handle.bottom !== label.bottom
+                 : handle.left !== label.left || handle.right !== label.right) {
+        throw Error('Table resize handle outside ' + axis + ' rail');
+      }
+    }
     editor.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:innerWidth}));
     return visible && tools.hidden;
   })()`),true);

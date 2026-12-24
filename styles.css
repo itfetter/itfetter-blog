@@ -998,9 +998,9 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .table-scroll table[data-sized]{table-layout:fixed}
 .table-scroll table[data-sized] :is(th,td){min-width:0}
 .table-scroll table[data-sized] code{overflow-wrap:anywhere}
-.table-tools [data-resize]{position:absolute;pointer-events:auto;touch-action:none;user-select:none}
-.table-tools [data-resize=column]{width:10px;transform:translateX(-50%);cursor:col-resize}
-.table-tools [data-resize=row]{height:10px;transform:translateY(-50%);cursor:row-resize}
+.table-tools [data-resize]{position:absolute;z-index:1;pointer-events:auto;touch-action:none;user-select:none}
+.table-tools [data-resize=column]{width:10px;height:32px;transform:translateX(-50%);cursor:col-resize}
+.table-tools [data-resize=row]{height:10px;width:32px;transform:translateY(-50%);cursor:row-resize}
 .table-tools [data-resize]::after{content:"";position:absolute;inset:0 4px;border-radius:2px}
 .table-tools [data-resize=row]::after{inset:4px 0}
 .table-tools [data-resize]:is(:hover,.dragging)::after{background:var(--accent)}
