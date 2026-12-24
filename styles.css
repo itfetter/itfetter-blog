@@ -395,8 +395,9 @@ body:has(.note-reader[open]){overflow:hidden}
 .toc-comments .comment-count{color:inherit}
 .article-grid .toc-inline{display:none}
 .related{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}
-pre[data-lines]{position:relative;padding-inline-start:4.6em;tab-size:4;white-space:pre;overflow-wrap:normal;font-family:Consolas,"Liberation Mono",Menlo,monospace}
-pre[data-lines]::before{content:attr(data-lines);position:absolute;inset-inline-start:0;width:3.4em;padding-inline-end:.8em;box-sizing:border-box;text-align:end;color:var(--muted);border-inline-end:1px solid var(--line);pointer-events:none;user-select:none;white-space:pre}
+pre[data-lines],.document-workspace pre.code-measure{padding-inline-start:4.15em;tab-size:4;font:400 .875rem/1.375rem "SFMono-Regular",Consolas,"Liberation Mono",Menlo,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",monospace}
+pre[data-lines]{position:relative;white-space:pre;overflow-wrap:normal}
+pre[data-lines]::before{content:attr(data-lines);position:absolute;inset-inline-start:0;width:2.65em;box-sizing:border-box;text-align:end;color:color-mix(in srgb,var(--muted) 84%,var(--subtle));pointer-events:none;user-select:none;white-space:pre}
 pre[data-lines] code{font:inherit}
 .document-editor pre[data-caption]{padding-top:52px}
 .editor-code-bar{position:absolute;z-index:1;display:flex;align-items:center;gap:3px;container-type:inline-size}
@@ -406,7 +407,7 @@ pre[data-lines] code{font:inherit}
 .editor-code-bar button:active{background:var(--line)}
 .editor-code-bar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .document-workspace pre.code-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}
-.document-workspace pre.code-measure{position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;tab-size:4;padding-inline-start:4.6em;font-family:Consolas,"Liberation Mono",Menlo,monospace;border:1px solid transparent}
+.document-workspace pre.code-measure{position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;border:1px solid transparent}
 @container (max-width:420px){
   .editor-code-bar button{padding-inline:6px}
   .editor-code-bar .wrap-prefix{display:none}
@@ -441,12 +442,14 @@ pre ::highlight(syntax-comment),pre::highlight(syntax-comment){color:var(--muted
 .code-bar button:hover{background:var(--hover)}
 pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .table-scroll{overflow:auto;margin:10px 0 18px}
-.table-scroll table{width:100%;border-collapse:collapse;font-size:.9rem}
+.table-scroll table{width:100%;border-collapse:collapse;font:400 .875rem/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 .table-scroll caption{text-align:left;margin-bottom:6px;color:var(--muted)}
-.table-scroll th,.table-scroll td{min-width:92px;text-align:left;border-bottom:1px solid var(--line);padding:9px 10px;overflow-wrap:anywhere}
+.table-scroll th,.table-scroll td{min-width:100px;text-align:left;vertical-align:top;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding:9px 10px;overflow-wrap:anywhere}
 .table-scroll [data-align=center]{text-align:center}
 .table-scroll [data-align=right]{text-align:right}
-.table-scroll thead{background:var(--subtle)}
+.table-scroll th{font-weight:600}
+.table-scroll tr:has(th:nth-child(3)) th{min-width:9.25rem}
+:is(.reading,.editor-preview) .table-scroll :is(td,th) code{background:none;padding:0;font:400 .875rem/1.3125rem Consolas,"Liberation Mono",Menlo,"PingFang SC","Microsoft YaHei",monospace;overflow-wrap:break-word}
 .reading :is(h3,h4,h5,h6){margin:18px 0 8px}
 :is(.reading,.editor-preview) blockquote{margin:16px 0;padding:7px 13px;border-left:2px solid var(--strong-line);color:var(--muted)}
 .markdown-callout{margin:16px 0;padding:12px 16px;border:1px solid var(--line);border-radius:6px;background:var(--selected);line-height:1.8;overflow-wrap:anywhere}
@@ -904,7 +907,7 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .document-editor blockquote{border-left:2px solid var(--strong-line);padding:3px 12px;color:var(--muted)}
 .document-editor :not(pre)>code{border-radius:4px;background:var(--subtle);padding:2px 4px;font-size:.875em}
 .document-editor .table-scroll{margin-top:26px;border:1px solid var(--line);border-radius:8px}
-.document-editor .table-scroll :is(th,td){border-inline-end:1px solid var(--line)}
+.document-editor .table-scroll :is(th,td){border-inline-end:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 .document-editor .table-scroll :is(th,td):last-child{border-inline-end:0}
 .document-editor .table-scroll tr:last-child td{border-bottom:0}
 .editor-source textarea{font-family:var(--mono);background:var(--subtle)}
@@ -1097,8 +1100,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .editor-upload-head{align-items:flex-start}
   .editor-upload-actions .secondary,.editor-upload-dismiss,.editor-modes button,.image-toolbar button{min-height:44px}
   .document-workspace{padding-left:44px}
-  .document-workspace pre:is([data-lines],.code-measure){padding-inline:3.1em 8px;font-size:.8125rem}
-  .document-workspace pre[data-lines]::before{width:2.45em;padding-inline-end:.45em}
+  pre[data-lines],.document-workspace pre.code-measure{padding-inline:3.1em 10px;font-size:.8125rem}
+  pre[data-lines]::before{width:2.15em}
   .block-menu{left:4px;width:38px}
   .document-editor.reading{padding:14px 12px 24px 2px}
   .admin-metric{padding:14px 34px 14px 16px}

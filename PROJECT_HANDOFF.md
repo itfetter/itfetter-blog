@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 代码块与表格排版
+
+styles.css 统一代码和换行测量字体，保留英文等宽并优先使用中文系统无衬线字体，行高 22px。表格 14px/21px，文件名去底色，顶对齐，编辑时保留浅色网格。三列以上最小列宽 9.25rem，改善手机说明列过窄的问题。Chrome 1280×900 和 375×900 触屏模拟逐一检查文章、笔记的编辑、预览和隔离发布。核对自动换行行号，手机表格横滑可到最后一列，页面未横向溢出。未用真机。待 CI 和部署。
+
 ### 代码块下方续写
 
 末尾代码块此前未纳入编辑器空白点击判断。文章与笔记共用 writeBelow，点按末尾 pre 下方的编辑区新建普通段落。Chrome 1280×900、375×900 触屏模拟均实测并目视核对文章和笔记，输入后切到 Markdown，确认代码未变且正文在结束标记后，未见遮挡。回归见 blog_browser.cjs。未用真机。[PR #78](https://github.com/itfetter/itfetter-blog/pull/78) 合入 a96583f，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/51521524699)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51521524552)通过。部署 sha256:acea361e6a13da7352db2d4e33b32d3e64bc6d9b298971742b7c97ea0e698180 后容器健康，admin.js 摘要匹配。
