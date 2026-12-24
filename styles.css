@@ -911,7 +911,7 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .document-editor li::marker{color:var(--muted)}
 .document-editor blockquote{border-left:2px solid var(--strong-line);padding:3px 12px;color:var(--muted)}
 .document-editor :not(pre)>code{border-radius:4px;background:var(--subtle);padding:2px 4px;font-size:.875em}
-.document-editor .table-scroll{margin-top:26px;border:1px solid var(--line);border-radius:8px}
+.document-editor .table-scroll{margin:38px 0 18px 32px;border:1px solid var(--line);border-radius:4px}
 .document-editor .table-scroll :is(th,td){border-inline-end:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 .document-editor .table-scroll :is(th,td):last-child{border-inline-end:0}
 .document-editor .table-scroll tr:last-child td{border-bottom:0}
@@ -963,9 +963,15 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .table-size-grid button{aspect-ratio:1;min-height:0;padding:0;border:1px solid var(--line);background:var(--subtle)}
 .table-size-grid button.picked,.table-size-grid button:hover{border-color:var(--accent);background:var(--selected)}
 .table-tools{position:absolute;inset:0;z-index:1;pointer-events:none}
-.table-tools button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;pointer-events:auto}
+.table-tools button{position:absolute;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--line);background:var(--subtle);color:var(--muted);font:500 .78rem/1 var(--mono);pointer-events:auto;cursor:pointer;user-select:none}
+.table-tools [data-axis=column]{border-bottom:0;border-left:0}
+.table-tools [data-axis=row]{border-top:0;border-right:0}
+.table-tools [data-table-all]{border-radius:5px 0 0}
+.table-tools [data-table-all]::before{content:"";width:13px;height:13px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.table-tools button:is(:hover,:focus-visible){background:var(--selected);color:var(--accent)}
+.table-tools button:is([aria-expanded=true],[aria-pressed=true]){background:var(--accent);color:var(--on-accent)}
 .table-tools button[hidden],.table-tools [data-resize][hidden]{display:none}
-.document-editor .table-scroll:has(table[data-sized]){width:fit-content;max-width:100%}
+.document-editor .table-scroll:has(table[data-sized]){width:fit-content;max-width:calc(100% - 32px)}
 .table-scroll table[data-sized]{table-layout:fixed}
 .table-scroll table[data-sized] :is(th,td){min-width:0}
 .table-scroll table[data-sized] code{overflow-wrap:anywhere}
@@ -975,9 +981,6 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .table-tools [data-resize]::after{content:"";position:absolute;inset:0 4px;border-radius:2px}
 .table-tools [data-resize=row]::after{inset:4px 0}
 .table-tools [data-resize]:is(:hover,.dragging)::after{background:var(--accent)}
-.table-tools button::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--muted)}
-.table-tools button:is(:hover,:focus-visible,[aria-expanded=true]){background:var(--selected)}
-.table-tools button:is(:hover,:focus-visible,[aria-expanded=true])::before{background:var(--accent)}
 .table-guide{position:absolute;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .table-axis-menu{position:fixed;z-index:4;min-width:130px;padding:4px;background:var(--surface);border:1px solid var(--strong-line);border-radius:8px;box-shadow:0 4px 12px #0002}
 .table-axis-menu:not([hidden]){display:grid;gap:2px}
