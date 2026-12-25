@@ -32,16 +32,40 @@
     const text = (value || '').replace(/<!--table-(?:size|format):.*?-->/g,'').replace(/\s+/g,' ').trim();
     return {text,lower:text.toLowerCase(),weight};
   }
+  // Each position consumes one original character, so highlights stay in Chinese.
+  function mixedPinyin(f,term) {
+    f.pinyin ??= f.lower.split('').map(syllable);
+    let starts = new Map();
+    for (let i=0;i<f.lower.length;i++) {
+      starts.set(0,i);
+      const next = new Map();
+      const char = f.lower[i], sound = f.pinyin[i];
+      for (const [offset,start] of starts) {
+        for (const part of sound===char ? [char] : [char,sound,sound[0]]) {
+          if (!term.startsWith(part,offset)) continue;
+          const end = offset+part.length;
+          if (end===term.length) return [start,i+1,.68];
+          next.set(end,start);
+        }
+      }
+      starts=next;
+    }
+  }
+
   function matchField(f,term) {
     const at = f.lower.indexOf(term);
     if (at>=0) return [at,at+term.length,1];
     if (f.weight<4) return;
+    if (/^[a-z\u4e00-\u9fff]{2,}$/.test(term) && /[a-z]/.test(term)) {
+      const mixed = mixedPinyin(f,term);
+      if (mixed) return mixed;
+    }
     if (/^[a-z]{4,32}$/.test(term)) {
       f.words ??= [...f.lower.matchAll(/[a-z]{3,}/g)];
       const word = f.words.find(([s])=>oneEdit(term,s));
       if (word) return [word.index,word.index+word[0].length,.62];
     }
-    if (/^[a-z]{3,}$/.test(term) || /^[\u4e00-\u9fff]{3,}$/.test(term)) {
+    if (/^[\u4e00-\u9fff]{3,}$/.test(term)) {
       f.pinyin ??= f.lower.split('').map(syllable);
       const needle = term.split('').map(syllable).join('');
       const start = f.pinyin.join('').indexOf(needle);

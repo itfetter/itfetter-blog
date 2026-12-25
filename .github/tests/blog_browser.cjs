@@ -224,6 +224,11 @@ async function verify(socket, invalidImage) {
   await wait('search reports no matches', "!!document.querySelector('#reset-search')");
   await click('#reset-search');
   await wait('clear restores search focus', "document.activeElement.id === 'query' && document.querySelector('#query').value === ''");
+  for (const term of ['yl', 'yu览', 'yulan']) {
+    await send('Input.insertText', {text: term});
+    await wait('pinyin highlights original words', "[...document.querySelectorAll('#results strong mark')].some(m=>m.textContent==='预览')");
+    await evaluate("document.querySelector('#query').value = ''");
+  }
   await send('Input.insertText', {text: 'markdwn'});
   await wait('typo matches title', "document.querySelector('#results strong mark')?.textContent === 'Markdown'");
   await click('[data-filter="2"]');
