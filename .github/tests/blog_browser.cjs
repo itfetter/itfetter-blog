@@ -421,6 +421,13 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('.site-settings [name=motion]').value='off';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
   await wait('motion off in the preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'none'");
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await click('[data-preview-play]');
+  await wait('play preview without editing site motion', "document.querySelector('.site-settings [name=motion]').value==='off' && document.querySelector('.settings-preview .hero-motion').getAnimations({subtree:true}).length>0");
+  await click('[data-preview-play]');
+  await wait('stop preview', "document.querySelector('[data-preview-play]').dataset.playing==='false'");
+  await click('[data-preview-play]');
+  await send('Emulation.setEmulatedMedia',{features:[]});
   await click('.site-settings [type=submit]');
   await wait('motion setting persisted', "fetch('/admin/content').then(r=>r.json()).then(data=>data.settings.motion==='off')");
   await evaluate("document.querySelector('.site-settings [name=motion]').value='on';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");

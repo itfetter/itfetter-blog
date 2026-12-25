@@ -703,6 +703,11 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-save{position:sticky;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;margin:12px 0;border-top:1px solid var(--line);background:var(--surface);box-shadow:0 -4px 12px rgba(22,25,31,.03)}
 .settings-preview{display:grid;align-items:center;min-height:clamp(176px,20vw,248px);--sky:#e5f4ff;position:relative;isolation:isolate;background:var(--sky);border-radius:10px;overflow:hidden}
 .settings-preview::before{content:"";position:absolute;inset:0;background:var(--coast) right var(--scene,top)/100% 200% no-repeat;mask-image:linear-gradient(90deg,transparent 22%,#0001 46%,#000 75%);z-index:-1}
+.preview-actions{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.preview-actions button{display:inline-flex;align-items:center;gap:8px;min-height:42px}
+.preview-actions button::before{content:"";border:6px solid transparent;border-left:9px solid currentColor;border-right:0}
+.preview-actions button[data-playing=true]::before{width:9px;height:12px;border:0;border-inline:3px solid currentColor}
+.settings-preview.manual-play>.hero-motion{display:block}
 .site-settings .lighthouse-hint{font-size:.84rem;color:var(--muted);margin:0;line-height:1.6}
 .site-settings .lighthouse-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 .site-settings .lighthouse-fields select{width:100%;min-width:0}
