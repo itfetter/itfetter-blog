@@ -4,7 +4,7 @@
 
 ### 拼音首字母
 
-原先只拼接全拼，kbsj 无结果。search.js 在标题和分类按原字匹配全拼、首字母与中文混输，至少两字符，直接匹配优先，沿用现有读音及按需加载。Chrome 1280 桌面、375 手机触屏模拟均检查 kbsj、KBSJ、卡巴sj、kabasj启动盘、qdp、dl 和全拼，目视确认原文高亮，未用真机。待首字母搜索上线。
+原先只拼接全拼，kbsj 无结果。search.js 在标题和分类按原字匹配全拼、首字母与中文混输，至少两字符，直接匹配优先，沿用现有读音及按需加载。Chrome 1280 桌面、375 手机触屏模拟均检查 kbsj、KBSJ、卡巴sj、kabasj启动盘、qdp、dl 和全拼，目视确认原文高亮，未用真机。[PR #106](https://github.com/itfetter/itfetter-blog/pull/106) 合入 2eb5966，[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51716713476)及[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51716713482)通过。生产镜像 sha256:c9bc42afffb1214386a584263366485c1a8007d318a3f214ece0bcba8481d511 健康，search.js 摘要吻合。线上同视口复验上述输入及历史、清空，kbsj 仅命中《卡巴斯基启动盘制作》且高亮前四字。
 
 ### 站内搜索
 
