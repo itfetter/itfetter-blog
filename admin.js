@@ -1061,6 +1061,12 @@
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>
         <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
+        <div class="admin-fields lighthouse-fields">
+          ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
+          ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
+          ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
+        </div>
+        <div class="preview-actions"><button type="button" class="secondary" data-preview-play></button><p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p></div>
         <div class="banner-tools">
           <button type="button" class="secondary" data-banner-upload>上传图片</button>
           <input type="file" accept="${imageFormats}" hidden data-banner-file>
@@ -1071,13 +1077,7 @@
           ${input('bannerTitle','横幅标题','',70,'text',false)}
           ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],'off')}
         </div>
-        ${textarea('bannerDescription','横幅简介','',350,false)}
-        <div class="admin-fields lighthouse-fields">
-          ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
-          ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
-          ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
-        </div>
-        <p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p></section>
+        ${textarea('bannerDescription','横幅简介','',350,false)}</section>
       <section class="admin-card"><h3>博客信息</h3>
         <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
@@ -1114,7 +1114,14 @@
     const status = form.querySelector('[data-banner-status]');
     const homePreview = form.querySelector('.settings-preview');
     const section = form.querySelector('.banner-preview');
-    function previewIntro() {
+    const play = form.querySelector('[data-preview-play]');
+    let playback = null;
+    play.onclick = () => {
+      playback = play.dataset.playing !== 'true';
+      previewIntro();
+    };
+    function previewIntro(event) {
+      if (event?.target === fields.motion) playback = null;
       const home = active === 'home';
       const current = banners[active];
       const options = {title:fields.title.value,description:fields.description.value,author:fields.author.value,
@@ -1134,7 +1141,17 @@
       const description = preview.querySelector(home ? '[data-preview=description]' : 'p');
       description.textContent = copy.description;
       description.hidden = !copy.description;
+      if (home) {
+        homePreview.classList.toggle('manual-play', playback === true);
+        if (playback !== null) options.motion = playback ? 'on' : 'off';
+      }
       paintBanner(preview, options, active, true);
+      if (home) {
+        const playing = homePreview.dataset.motion === 'on' &&
+          getComputedStyle(homePreview.querySelector('.hero-motion')).display !== 'none';
+        play.textContent = playing ? '暂停动效' : '播放动效';
+        play.dataset.playing = String(playing);
+      }
       reset.hidden = !current.image;
       upload.textContent = current.image ? '更换图片' : '上传图片';
     }
@@ -1151,7 +1168,8 @@
       section.hidden = home;
       section.dataset.section = id;
       form.querySelector('.lighthouse-fields').hidden = !home;
-      form.querySelector('.lighthouse-hint').hidden = !home;
+      form.querySelector('.preview-actions').hidden = !home;
+      playback = null;
       status.textContent = '';
       previewIntro();
     }
