@@ -1362,3 +1362,32 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
  .category-list button{min-height:44px;min-width:46px}
  .admin-filters .admin-field{width:100%}
 }
+
+.log-panel{border:1px solid var(--line);padding:18px;border-radius:12px}
+.log-tools,.log-grid{display:grid;align-items:center;gap:12px}
+.log-tools{grid-template-columns:1.6fr repeat(3,1fr);align-items:end}
+.log-tools label{font-size:.85rem;font-weight:600;min-width:0}
+.log-tools :is(input,select){display:block;width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;margin-top:6px;min-height:42px;font-weight:400}
+.log-tools>div{display:flex;justify-content:flex-end;gap:8px}
+.log-panel p,.log-grid,.log-panel dl{font-size:.85rem;overflow-wrap:anywhere}
+.log-grid{grid-template-columns:1.5fr .6fr 3fr .8fr 1.1fr 14px;padding:12px;list-style:none}
+.log-head,.log-panel details[open],.log-grid:hover{background:var(--hover);border-radius:7px}
+.log-panel summary{cursor:pointer}
+.log-panel summary:after{content:'›';font-size:20px}
+.log-panel details[open] summary:after{transform:rotate(90deg)}
+.log-panel details{border-bottom:1px solid var(--line)}
+.log-panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;padding:12px;margin:0}
+.log-panel dd{margin:0;white-space:pre-wrap}
+.log-panel p{margin:16px 0 10px}
+.log-panel dt,.log-panel p,.log-head,.log-panel time{color:var(--muted)}
+.log-grid small{font-size:inherit}
+.log-grid b{color:var(--accent)}
+.log-grid [data-level="错误"]{color:light-dark(#bd2626,#ff8989)}
+.log-grid [data-level="警告"]{color:light-dark(#975100,#ffc55a)}
+@media(max-width:1080px){.log-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.log-panel{padding:12px}.log-tools{gap:10px}.log-tools label:is(:first-child,:nth-child(5)),.log-tools>div{grid-column:1/-1}
+.log-tools label:nth-child(4){grid-column:1/-1}
+.log-head{display:none}.log-grid{grid-template-columns:1fr auto auto;gap:6px;padding:12px 0}
+.log-grid time{grid-column:span 2}.log-grid span:first-of-type{grid-column:1/-1}.log-panel dl{padding:6px;gap:6px}
+}

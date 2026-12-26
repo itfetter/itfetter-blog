@@ -22,7 +22,7 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const requestedView = location.hash.slice(1);
-  let view = Object.hasOwn(labels,requestedView) || ['settings','categories'].includes(requestedView) ? requestedView : 'overview';
+  let view = Object.hasOwn(labels,requestedView) || ['settings','categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
   let editorEvents;
@@ -101,12 +101,76 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function systemLogs() {
+    page.innerHTML = `<div class="admin-page-head"><div><h2>系统日志</h2><p>最近 1,000 条请求 · 北京时间</p></div><button class="secondary" id="log-refresh">刷新</button></div>
+      <section class="log-panel"><form class="log-tools">
+      <label>关键词<input name="term" type="search" placeholder="接口、操作、错误信息"></label>
+      <label>级别<select name="level"><option value="">全部级别</option><option>警告与错误</option><option>错误</option><option>警告</option><option>信息</option></select></label>
+      <label>模块<select name="module"><option value="">全部模块</option></select></label>
+      <label>身份<select name="actor"><option value="">全部身份</option><option>管理员</option><option>未登录</option><option>访客</option><option>未记录</option></select></label>
+      <label>追踪编号<input name="trace" placeholder="请求编号或操作编号"></label>
+      <label>起始日期<input type="date" name="start"></label><label>结束日期<input type="date" name="end"></label>
+      <div><button class="admin-back" type="reset">重置</button><button class="primary">查询</button></div></form>
+      <p role="status"></p><div class="log-grid log-head"><span>时间</span><span>级别</span><span>请求与摘要</span><span>身份</span><span>状态 / 耗时</span></div><div class="log-list"></div><button class="secondary" hidden>加载更多</button></section>`;
+    const panel = page.querySelector('.log-panel');
+    const form=panel.querySelector('form'), fields=form.elements;
+    const status=panel.querySelector('p'),list=panel.querySelector('.log-list'),more=panel.lastElementChild;
+    const refresh = page.querySelector('#log-refresh');
+    const clock = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium'});
+    const names = {button:'点击按钮',submit:'提交表单',status:'读取状态',view:'浏览文章',like:'点赞',unlike:'取消点赞',comment:'发表评论',reply:'回复评论',save:'保存',withdraw:'撤回',schedule:'定时发布',generate:'生成封面',delete:'删除'};
+    let rows, limit;
+    function show(append=false) {
+      if (!rows) return;
+      limit = append ? limit+50 : 50;
+      const f=Object.fromEntries(new FormData(form));
+      if(f.end && f.start>f.end){status.textContent='起始日期不能晚于结束日期';list.replaceChildren();more.hidden=true;return}
+      const matches=rows.filter(r=>(!f.level || f.level.includes(r.level)) &&
+        (!f.module || r.module===f.module) && (!f.actor || r.actor===f.actor) &&
+        (!f.trace.trim() || [r.id,r.clickId].includes(f.trace.trim())) &&
+        r.when.slice(0,10)>=f.start && (!f.end || r.when.slice(0,10)<=f.end) &&
+        r.search.includes(f.term.trim().toLowerCase()));
+      status.textContent = rows.length ? `匹配 ${matches.length} 条 · 异常 ${matches.filter(r=>r.failed).length} 条 · 耗时 ≥ 1 秒 ${matches.filter(r=>r.ms>=1000).length} 条` : '暂无日志';
+      more.hidden=matches.length<=limit;
+      list.innerHTML=matches.slice(0,limit).map(r=>{
+        const info = [['请求编号',r.id],['摘要',r.label],['模块',r.module],['调用位置',r.frames?.join('\n')],['操作编号',r.clickId],['页面',r.page],['上一页',r.previous],['内容',r.collection],['内容编号',r.contentId],['操作',r.action],['目标状态',r.targetStatus],['异常',r.clientError || r.exception],['出错位置',r.location || (r.script && r.script+' · '+(r.line || ''))],['关联接口',r.endpoint],['请求头',r.headers],['响应类型',r.responseType],['响应字节',r.responseBytes],['返回摘要',r.error || r.result],['浏览器',r.browser],['设备',r.device]];
+        return `<details><summary class="log-grid"><time>${escape(r.when)}</time><b data-level="${r.level}">${r.level}</b><span><code>${escape(r.method+' '+r.path)}</code><br>${escape(r.label)}</span><span>${escape(r.actor)}</span><small>${r.status} · ${r.ms} ms</small></summary><dl>${info.filter(([,v])=>v!=null && JSON.stringify(v)!=='{}').map(([k,v])=>'<dt>'+k+'</dt><dd>'+escape(typeof v==='object'?JSON.stringify(v,null,2):String(v))+'</dd>').join('')}</dl>
+          ${r.clickId?'<button class="admin-back" data-related="'+escape(r.clickId)+'">查看同次操作</button>':''}</details>`;
+      }).join('') || (rows.length?'没有匹配的记录，请调整条件。':'');
+    }
+    form.onsubmit=e=>{e.preventDefault();show()};
+    form.onreset=()=>queueMicrotask(()=>show());
+    list.onclick=e=>{if(e.target.dataset.related){form.reset();fields.trace.value=e.target.dataset.related;form.scrollIntoView({block:'center'})}};
+    more.onclick=()=>show(true);
+    refresh.onclick=async()=>{
+      refresh.disabled=true;
+      status.textContent='正在读取日志…';
+      try {
+        const data=await api(undefined,'/admin/logs?format=json');
+        rows=data.map(r=>{
+          const level=r.clientError || r.status>=500 || !r.status ? '错误' : r.status>=400 || r.exception || r.ms>=1000 ? '警告' : '信息';
+          const module=({'/api/client-error':'前端异常','/api/post-stats':'文章互动','/api/comments':'评论','/admin/cover':'封面','/admin/media':'上传','/media/*':'图片','/admin/content':'内容管理'})[r.path] || '后台登录';
+          const actor=r.actor || '未记录';
+          const label=[module,names[r.action] || r.action,r.error || r.clientError || r.exception].filter(Boolean).join(' · ');
+          const when=clock.format(new Date(r.time));
+          return {...r,level,module,actor,label,when,failed:level!=='信息',search:(JSON.stringify(r)+label+when).toLowerCase()};
+        });
+        const selected=fields.module.value;
+        fields.module.length=1;
+        for(const name of new Set(rows.map(r=>r.module))) fields.module.add(new Option(name,name,false,name===selected));
+        show();
+      } catch(error) {status.textContent=error.message}
+      finally {refresh.disabled=false}
+    };
+    refresh.click();
+  }
+
   function render() {
     editorEvents?.abort();
     document.querySelectorAll('[data-view]').forEach(button => {
       if (button.dataset.view === view) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
+    if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
     if (view === 'settings') {
       settingsForm();
@@ -1056,7 +1120,7 @@
     const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
     const banners = structuredClone(settings.banners || {});
     let active = 'home';
-    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div><a class="secondary" href="/admin/logs" target="_blank" rel="noopener">请求日志 ↗</a></div>
+    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div></div>
       <form class="admin-editor site-settings"><section class="admin-card"><h3>页面横幅</h3>
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>

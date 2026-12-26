@@ -1,4 +1,15 @@
 (() => {
+  function route() {
+    const section = location.hash.slice(1).split('/')[0];
+    if(location.pathname==='/admin') return 'admin/'+(['settings','posts','notes','projects','categories','logs'].includes(section)?section:'overview');
+    return ['archive','post','notes','projects','about','note','project'].includes(section)?section:'home';
+  }
+  let current=route(), previous;
+  function trackRoute() {
+    const next=route();
+    if(next!==current){previous=current;current=next}
+  }
+  window.addEventListener('hashchange',trackRoute);
   let click, remaining = 4;
   document.addEventListener('click', event => {
     const target = event.target.closest('button,a,input');
@@ -11,9 +22,9 @@
   function report(kind, info={}, context=recent()) {
     if (!remaining || !navigator.sendBeacon) return;
     remaining--;
-    const page = location.pathname === '/admin' ? 'admin' : location.hash.slice(1).split('/')[0] || 'home';
+    trackRoute();
     const action = context?.action || 'load';
-    const data = {kind,clickId:context?.id,action,page:['admin','home','post','notes','projects','archive','about'].includes(page) ? page : undefined,...info};
+    const data = {kind,clickId:context?.id,action,page:current,previous,...info};
     navigator.sendBeacon('/api/client-error',new Blob([JSON.stringify(data)],{type:'application/json'}));
   }
   window.addEventListener('error',event=>{
@@ -27,9 +38,12 @@
     const endpoint = String(args[0]).replace(/^\./,'').split('?')[0];
     if (!['/api/post-stats','/api/comments','/admin/content','/admin/media','/admin/cover'].includes(endpoint)) return fetchRequest(...args);
     const context = recent();
-    if (context) {
+    trackRoute();
+    {
       const headers = new Headers(args[1]?.headers);
-      headers.set('X-Click-ID',context.id);
+      if(context) headers.set('X-Click-ID',context.id);
+      headers.set('X-Blog-Page',current);
+      if(previous) headers.set('X-Blog-Previous',previous);
       args[1] = {...args[1],headers};
     }
     try {return await fetchRequest(...args)}

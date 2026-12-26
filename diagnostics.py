@@ -1,4 +1,5 @@
 """Bounded, administrator-only request diagnostics. Never store raw URLs or payloads."""
+import os
 import json
 import logging
 import re
@@ -7,7 +8,6 @@ import sys
 import traceback
 from collections import deque
 from datetime import datetime, timezone
-from html import escape
 from logging.handlers import RotatingFileHandler
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
@@ -29,12 +29,13 @@ ERRORS = ("请重新登录后台。","文章不存在或尚未发布。","这篇
 
 
 def recent():
-    rows = deque(maxlen=200)
-    try:
-        with PATH.open(encoding="utf8", errors="replace") as stream:
-            rows.extend(stream)
-    except FileNotFoundError:
-        pass
+    rows = deque(maxlen=1000)
+    for path in (PATH.with_suffix(".log.2"), PATH.with_suffix(".log.1"), PATH):
+        try:
+            with path.open(encoding="utf8", errors="replace") as stream:
+                rows.extend(stream)
+        except FileNotFoundError:
+            continue
     records = []
     for line in reversed(rows):
         try:
@@ -44,23 +45,8 @@ def recent():
     return records
 
 
-def log_page():
-    cards = []
-    for row in recent():
-        failed = row["status"] >= 400 or "clientError" in row or "exception" in row
-        summary = " · ".join(str(row[k]) for k in ("status","method","path","action","clientError") if k in row)
-        when = row["time"][:19].replace("T"," ")
-        details = json.dumps(row, ensure_ascii=False, indent=2)
-        style = "failed" if failed else "normal"
-        cards.append(f'<details class="{style}"><summary><b>{escape(summary)}</b><br>'
-                     f'<small>{when} UTC · {row["ms"]} ms · {row["id"]}</small></summary>'
-                     f'<pre>{escape(details)}</pre></details>')
-    return ("""<!doctype html><html lang="zh"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>请求日志</title>
-<style>html{color-scheme:light dark}.failed b{color:light-dark(#b32420,#ff998f)}#errors:checked~.normal{display:none}label{cursor:pointer}body{max-width:960px;margin:auto;padding:16px;font:15px/1.7 system-ui;color-scheme:light dark;color:CanvasText;background:Canvas;overflow-wrap:anywhere}
-summary{padding:14px 4px;cursor:pointer}details{border-bottom:1px solid #8885}pre{white-space:pre-wrap;background:#8881;padding:12px}a{color:LinkText}</style>
-<a href="/admin#settings">返回设置</a><h1>请求日志</h1><p>当前文件最近 200 条 · 点击查看详情</p><input id="errors" type="checkbox"><label for="errors">只看异常</label>"""
-            + ("".join(cards) or "暂无日志") + "</html>").encode()
+PAGES = ("home","archive","post","notes","projects","about","note","project","admin",
+         "admin/overview","admin/posts","admin/notes","admin/projects","admin/settings","admin/categories","admin/logs")
 
 
 class Diagnostics:
@@ -78,8 +64,9 @@ class Diagnostics:
         self.trace["clientError"] = data["kind"]
         if data.get("action") in ("like","submit","search","button","link","input","load"):
             self.trace["action"] = data["action"]
-        if data.get("page") in ("home","archive","post","notes","projects","about","admin"):
-            self.trace["page"] = data["page"]
+        for key in ("page","previous"):
+            if data.get(key) in PAGES:
+                self.trace[key] = data[key]
         if data.get("file") in ("index.html","editor.js","markdown.js","search.js","cover.js","lighthouse.js"):
             self.trace["script"] = data["file"]
         if type(data.get("line")) is int and 0 < data["line"] < 100000:
@@ -111,6 +98,15 @@ class Diagnostics:
                               path=url.path if url.path in ROUTES else "/media/*",
                               headers={"Content-Type":kind if kind in ("application/json","application/x-www-form-urlencoded","image/png","image/jpeg","image/webp","image/gif","text/plain") else ("other" if kind else None),
                                        "Content-Length":int(length) if re.fullmatch("[0-9]{1,10}",length) else None})
+            ua = self.headers.get("User-Agent","")
+            self.trace["browser"] = next((name for name in ("Edg","Chrome","Firefox","Safari") if name+"/" in ua), "其他")
+            self.trace["device"] = "移动端" if "Mobile" in ua else "桌面或其他"
+            if url.path.startswith("/api/") and url.path != "/api/client-error":
+                self.trace["actor"] = "访客"
+            for key in ("page","previous"):
+                value = self.headers.get("X-Blog-"+key)
+                if value in PAGES:
+                    self.trace[key] = value
             self.link_click(self.headers.get("X-Click-ID"))
             if url.path in ("/api/comments","/api/post-stats"):
                 self.identify(parse_qs(url.query).get("post",[""])[0])
@@ -131,7 +127,11 @@ class Diagnostics:
                 writer.info(json.dumps(self.trace,ensure_ascii=False))
 
     def failure(self, exc):
-        frame = traceback.extract_tb(exc.__traceback__)[-1]
+        frames = traceback.extract_tb(exc.__traceback__)
+        if not frames:
+            return
+        self.trace["frames"] = [f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in frames[-6:]]
+        frame = frames[-1]
         self.trace.update(exception=type(exc).__name__, location=f"{frame.name}:{frame.lineno}")
 
     def link_click(self, value):
