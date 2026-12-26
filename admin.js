@@ -1056,7 +1056,7 @@
     const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
     const banners = structuredClone(settings.banners || {});
     let active = 'home';
-    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div></div>
+    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div><a class="secondary" href="/admin/logs" target="_blank" rel="noopener">请求日志 ↗</a></div>
       <form class="admin-editor site-settings"><section class="admin-card"><h3>页面横幅</h3>
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>

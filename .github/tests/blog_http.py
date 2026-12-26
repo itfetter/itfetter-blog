@@ -65,6 +65,11 @@ def verify(base, server):
     form = "application/x-www-form-urlencoded"
     request("/admin/login", {"username": "admin", "password": "wrong"}, client=admin, content_type=form, expected=401)
     request("/admin/login", {"username": "admin", "password": PASSWORD}, client=admin, content_type=form)
+    request("/admin/logs", expected=401)
+    request("/api/client-error", {"kind":"TypeError","action":"button","message":"private-test","clickId":"1234567890abcdef"}, expected=204)
+    logs = request("/admin/logs", client=admin).decode()
+    assert "1234567890abcdef" in logs and "TypeError" in logs and "button" in logs and "401" in logs
+    assert not any(secret in logs for secret in (PASSWORD, next(iter(jar)).value, "isolated-cover-test-key", "private-test"))
     assert abs(next(iter(jar)).expires - time.time() - 7 * 86400) < 5
     contents = json.loads(request("/admin/content", client=admin))
     for group, field in (("posts", "topic"), ("notes", "kind")):

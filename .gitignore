@@ -8,3 +8,4 @@ __pycache__/
 /deploy/.env
 /deploy/data/
 /deploy/secrets/
+/requests.log*

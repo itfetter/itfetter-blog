@@ -28,6 +28,7 @@
 | 计划发布时间 | `admin.js` 的 `openEditor()`、`styles.css` 的 `.schedule-picker` | 选择时间后底部显示「定时发布」，清除则恢复「立即发布」。择时本身不提交，点框外保留选择，Esc 返回触发按钮 |
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
+| 请求日志 | diagnostics.js、diagnostics.py、server.py、admin.js | 站点设置 → 请求日志，按异常筛选、核对 X-Request-ID 与 clickId |
 | 页面横幅 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | 五页预览与统一保存、图片公开权限、默认图和首页季节昼夜动效、后台预览仅跟随场景动效开关，前台尊重减少动态效果 |
 | 站点设置 | `admin.js` 的 `settingsForm()`、`content_store.py` 的 `public_script()`、`index.html` 的 `settings` | 首页、页脚和关于页同步，置顶关联，静态导出排除草稿 |
 | 浅色和深色 | `:root`、`[data-theme]`、`updateThemeButton()`、`itfetter-theme` | 系统默认主题、手动切换、刷新恢复、对比度 |

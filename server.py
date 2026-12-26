@@ -1,4 +1,5 @@
 import argparse
+from diagnostics import Diagnostics, log_page
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -38,6 +39,7 @@ STATIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/lighthouse.js": ("lighthouse.js", "text/javascript; charset=utf-8"),
+    "/diagnostics.js": ("diagnostics.js", "text/javascript; charset=utf-8"),
     "/search.js": ("search.js", "text/javascript; charset=utf-8"),
     "/markdown.js": ("markdown.js", "text/javascript; charset=utf-8"),
     "/assets/release-checklist.jpg": ("assets/release-checklist.jpg", "image/jpeg"),
@@ -226,7 +228,7 @@ def deepseek_design(key, article):
     return {k: design[k] for k in ("theme", "palette", "label", "layout")}
 
 
-class BlogHandler(BaseHTTPRequestHandler):
+class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
     def session_token(self):
         return self.cookie_value(SESSION_COOKIE)
 
@@ -240,6 +242,8 @@ class BlogHandler(BaseHTTPRequestHandler):
         return entry.value if entry else None
 
     def send_content(self, status, content, content_type, *, private=False, cookie=None):
+        if self.trace:
+            self.trace.update(responseType=content_type.split(";")[0], responseBytes=len(content))
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
@@ -313,14 +317,22 @@ class BlogHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def send_json(self, status, data, *, cookie=None):
+        self.summarize(status, data)
         self.send_content(status, json.dumps(data, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", private=True, cookie=cookie)
 
     def do_GET(self):
+        self.dispatch(self.get_request)
+
+    def get_request(self):
         url = urlsplit(self.path)
         path = url.path
         if path in STATIC_FILES:
             filename, content_type = STATIC_FILES[path]
             self.send_content(HTTPStatus.OK, (ROOT / filename).read_bytes(), content_type)
+        elif path == "/admin/logs":
+            if not session_valid(self.session_token()):
+                return self.send_json(401, {"error":"请重新登录后台。"})
+            self.send_content(200, log_page(), "text/html; charset=utf-8", private=True)
         elif path == "/content.js":
             with database() as db:
                 content = public_script(read_content(db, public=True))
@@ -349,6 +361,11 @@ class BlogHandler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
+        self.dispatch(self.post_request)
+
+    def post_request(self):
+        if urlsplit(self.path).path == "/api/client-error":
+            return self.client_error()
         path = urlsplit(self.path).path
         if path == "/admin/cover":
             return self.cover_api()
@@ -444,6 +461,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             action = json.loads(self.rfile.read(int(length)))
             if action not in ("view", "like", "unlike"):
                 raise ValueError("未知的统计操作。")
+            self.trace["action"] = action
             visitor = self.cookie_value(VISITOR_COOKIE)
             cookie = None
             if not visitor or len(visitor) != 32 or any(char not in "0123456789abcdef" for char in visitor):
@@ -468,6 +486,7 @@ class BlogHandler(BaseHTTPRequestHandler):
                 if self.headers.get_content_type() != "application/json" or not length.isdecimal() or not 0 < int(length) <= 26000:
                     raise ValueError("评论格式有误或内容过长。")
                 payload = json.loads(self.rfile.read(int(length)))
+                self.trace["action"] = "reply" if isinstance(payload,dict) and payload.get("parent") else "comment"
             submit = self.command == "POST"
             with database(write=submit) as db:
                 comments = store_comments(db, post_id, payload if submit else None, submit)
@@ -488,6 +507,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "请检查请求格式和长度。"})
         try:
             data = json.loads(self.rfile.read(int(length)))
+            self.operation(data)
             action = data["action"]
             if action in ("save", "remove", "status"):
                 key = data["key"] if action == "save" else ""
@@ -533,6 +553,7 @@ class BlogHandler(BaseHTTPRequestHandler):
             return
         try:
             change = json.loads(self.rfile.read(int(length)))
+            self.operation(change)
             with database(write=True) as db:
                 data = save_change(db, change)
         except (ValueError, UnicodeError) as error:

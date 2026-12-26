@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 请求日志
+
+GET /admin/logs 仅管理员查看当前文件最近 200 条。数据目录 requests.log 每 1 MiB 轮换，保留两份旧文件。按响应 X-Request-ID 查 id，clickId 关联最近 5 秒点击，仅作线索。POST /api/client-error 接收前端枚举和行号，每页最多发送 4 次，客户端信息不可信。只记录受限字段和返回摘要，不存原始请求体、凭据和评论。静态导出需带 diagnostics.js，错误上报依赖服务端。隔离 Chrome 375 和 1280 宽度模拟点击后脚本报错及点赞 404，目视入口和详情，核对筛选、编号关联和无横向溢出。未用真机。待日志部署。
+
 ### 横幅单开关
 
 替代下方旧版独立播放方案。移除播放按钮和临时状态，后台各页预览跟随各自场景动效，前台继续尊重减少动态效果。隔离 Chrome 1280×850 和 375×850 触屏模拟切换两种系统偏好和首页动效，目视冬夜开关截图，检查文章横幅播放、前台偏好及无横向溢出，未用真机。[PR #110](https://github.com/itfetter/itfetter-blog/pull/110) 合入 3b68a41，[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51890144205)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51890144214)通过。生产镜像 sha256:77ba1187e3504f78f06feea19e2deab1751769d45545ccea9276ca1b00830308 健康，admin.js 和 styles.css 摘要一致，公开首页两个视口均在 reduce 下隐藏动效、正常偏好下显示。后台使用隔离数据验证，未登录生产后台。

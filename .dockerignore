@@ -1,5 +1,7 @@
 *
 !Dockerfile
+!diagnostics.py
+!diagnostics.js
 !server.py
 !content_store.py
 !content.js
