@@ -1066,7 +1066,7 @@
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
           ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
         </div>
-        <div class="preview-actions"><button type="button" class="secondary" data-preview-play></button><p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p></div>
+        <p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
         <div class="banner-tools">
           <button type="button" class="secondary" data-banner-upload>上传图片</button>
           <input type="file" accept="${imageFormats}" hidden data-banner-file>
@@ -1114,14 +1114,7 @@
     const status = form.querySelector('[data-banner-status]');
     const homePreview = form.querySelector('.settings-preview');
     const section = form.querySelector('.banner-preview');
-    const play = form.querySelector('[data-preview-play]');
-    let playback = null;
-    play.onclick = () => {
-      playback = play.dataset.playing !== 'true';
-      previewIntro();
-    };
-    function previewIntro(event) {
-      if (event?.target === fields.motion) playback = null;
+    function previewIntro() {
       const home = active === 'home';
       const current = banners[active];
       const options = {title:fields.title.value,description:fields.description.value,author:fields.author.value,
@@ -1141,17 +1134,7 @@
       const description = preview.querySelector(home ? '[data-preview=description]' : 'p');
       description.textContent = copy.description;
       description.hidden = !copy.description;
-      if (home) {
-        homePreview.classList.toggle('manual-play', playback === true);
-        if (playback !== null) options.motion = playback ? 'on' : 'off';
-      }
       paintBanner(preview, options, active, true);
-      if (home) {
-        const playing = homePreview.dataset.motion === 'on' &&
-          getComputedStyle(homePreview.querySelector('.hero-motion')).display !== 'none';
-        play.textContent = playing ? '暂停动效' : '播放动效';
-        play.dataset.playing = String(playing);
-      }
       reset.hidden = !current.image;
       upload.textContent = current.image ? '更换图片' : '上传图片';
     }
@@ -1168,8 +1151,7 @@
       section.hidden = home;
       section.dataset.section = id;
       form.querySelector('.lighthouse-fields').hidden = !home;
-      form.querySelector('.preview-actions').hidden = !home;
-      playback = null;
+      form.querySelector('.lighthouse-hint').hidden = !home;
       status.textContent = '';
       previewIntro();
     }
