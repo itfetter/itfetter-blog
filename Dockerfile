@@ -7,6 +7,8 @@ COPY diagnostics.py diagnostics.js server.py content_store.py content.js index.h
 COPY assets/ ./assets/
 RUN mkdir /data && chown 10001:10001 /data
 ENV BLOG_DATA_DIR=/data BLOG_PORT=8081
+ARG BLOG_REVISION=unknown
+ENV BLOG_REVISION=$BLOG_REVISION
 USER 10001:10001
 ENTRYPOINT ["python", "-B", "-u", "server.py"]
 CMD ["--production"]

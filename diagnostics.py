@@ -1,6 +1,7 @@
 """Bounded, administrator-only request diagnostics. Never store raw URLs or payloads."""
 import os
 import json
+from ipaddress import ip_address
 import logging
 import re
 import secrets
@@ -49,7 +50,34 @@ PAGES = ("home","archive","post","notes","projects","about","note","project","ad
          "admin/overview","admin/posts","admin/notes","admin/projects","admin/settings","admin/categories","admin/logs")
 
 
+def request_origin(ua, marker):
+    if marker == "verification":
+        return "自动验收（自报）"
+    if re.search(r"bot|crawler|spider", ua, re.I):
+        return "爬虫（推断）"
+    if re.search(r"Headless|PowerShell|curl/|wget/|python-|Postman|Playwright", ua, re.I):
+        return "自动化工具（推断）"
+    return "浏览器（推断）" if "Mozilla/" in ua else "未知"
+
+
 class Diagnostics:
+    trust_local_proxy = False
+
+    def record_client(self, ua):
+        peer = ip_address(self.client_address[0])
+        source = self.headers.get("X-Real-IP")
+        address = peer
+        if self.trust_local_proxy and peer.is_loopback and source:
+            try:
+                address = ip_address(source.strip())
+            except ValueError:
+                pass
+        agent = re.sub(r"(?i)\b(?:bearer|token|password|cookie|authorization|api[_-]?key)[\s:=]+.*", "[已隐藏]", ua)
+        self.trace.update(ip=str(address), ipSource="本机反向代理" if address != peer else "直连",
+                          userAgent=" ".join(agent.split())[:512],
+                          source=request_origin(ua, self.headers.get("X-Blog-Source")),
+                          version=os.environ.get("BLOG_REVISION", "本地开发"))
+
     def client_error(self):
         size = self.headers.get("Content-Length","")
         if self.headers.get_content_type() != "application/json" or not re.fullmatch("[0-9]{1,3}",size):
@@ -99,6 +127,7 @@ class Diagnostics:
                               headers={"Content-Type":kind if kind in ("application/json","application/x-www-form-urlencoded","image/png","image/jpeg","image/webp","image/gif","text/plain") else ("other" if kind else None),
                                        "Content-Length":int(length) if re.fullmatch("[0-9]{1,10}",length) else None})
             ua = self.headers.get("User-Agent","")
+            self.record_client(ua)
             self.trace["browser"] = next((name for name in ("Edg","Chrome","Firefox","Safari") if name+"/" in ua), "其他")
             self.trace["device"] = "移动端" if "Mobile" in ua else "桌面或其他"
             if url.path.startswith("/api/") and url.path != "/api/client-error":
