@@ -68,7 +68,20 @@ def verify(base, server):
     request("/admin/logs", expected=401)
     request("/api/client-error", {"kind":"TypeError","action":"button","message":"private-test","clickId":"1234567890abcdef"}, expected=204)
     request("/admin/logs?format=json", expected=401)
+    probe = urllib.request.Request(base + "/admin/content", headers={
+        "User-Agent": "test-agent token=secret-marker", "X-Blog-Source": "verification",
+        "X-Real-IP":"192.0.2.10", "X-Forwarded-For":"192.0.2.11", "Cookie":"itfetter_session=invalid-test"})
+    try:
+        reader.open(probe, timeout=3)
+    except urllib.error.HTTPError as error:
+        assert error.code == 401
     logs = request("/admin/logs?format=json", client=admin).decode()
+    records = json.loads(logs)
+    assert any(r.get("authReason") == "密码错误" for r in records)
+    assert any(r.get("authReason") == "未携带会话凭据" for r in records)
+    assert any(r.get("authReason") == "会话不存在或已撤销" and r["ip"] == "127.0.0.1"
+               and r["source"] == "自动验收（自报）" and r["version"] for r in records)
+    assert "secret-marker" not in logs and "invalid-test" not in logs
     assert "1234567890abcdef" in logs and "TypeError" in logs and "button" in logs and "401" in logs
     assert not any(secret in logs for secret in (PASSWORD, next(iter(jar)).value, "isolated-cover-test-key", "private-test"))
     assert abs(next(iter(jar)).expires - time.time() - 7 * 86400) < 5

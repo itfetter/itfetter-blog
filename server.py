@@ -124,14 +124,16 @@ def session_digest(token):
     return sha256((token or "").encode()).digest()
 
 
-def session_valid(token):
+def session_failure(token):
     if not token:
-        return False
+        return "未携带会话凭据"
     with database() as db:
-        return db.execute(
-            "SELECT 1 FROM admin_sessions WHERE digest=? AND expires_at>?",
-            (session_digest(token), int(time())),
-        ).fetchone() is not None
+        row = db.execute("SELECT expires_at FROM admin_sessions WHERE digest=?", (session_digest(token),)).fetchone()
+    if row is None:
+        return "会话不存在或已撤销"
+    if row[0] <= int(time()):
+        return "会话已过期"
+    return None
 
 
 def replace_session(previous, token=None, lifetime=0):
@@ -230,8 +232,11 @@ def deepseek_design(key, article):
 
 class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
     def signed_in(self):
-        valid = session_valid(self.session_token())
+        reason = session_failure(self.session_token())
+        valid = reason is None
         if self.trace:
+            if reason and (self.trace["path"] != "/admin" or self.session_token()):
+                self.trace["authReason"] = reason
             self.trace["actor"] = "管理员" if valid else "未登录"
         return valid
 
@@ -404,6 +409,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
 
         length = self.headers.get("Content-Length", "")
         if not length.isdecimal() or not 0 < int(length) <= 4096:
+            self.trace["authReason"] = "登录表单长度无效"
             self.send_error(HTTPStatus.BAD_REQUEST)
             return
         form = parse_qs(self.rfile.read(int(length)).decode("utf-8", errors="replace"))
@@ -416,6 +422,12 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
                 replace_session(self.session_token(), token, lifetime)
         self.trace["actor"] = "管理员" if token else "未登录"
         if not token:
+            if len(passwords) != 1 or len(form.get("username", [])) != 1:
+                self.trace["authReason"] = "账号或密码缺失或重复"
+            elif form["username"] != [ADMIN_USERNAME]:
+                self.trace["authReason"] = "账号不匹配"
+            else:
+                self.trace["authReason"] = "密码错误"
             self.render_admin(error=True)
             return
         self.redirect_to_admin(f"{SESSION_COOKIE}={token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age={lifetime}{COOKIE_SECURITY}")
@@ -646,6 +658,7 @@ if __name__ == "__main__":
                 parser.error("Could not read the production admin password file.")
             if len(ADMIN_PASSWORD) < 16:
                 parser.error("Production requires an initial password with at least 16 characters.")
+        BlogHandler.trust_local_proxy = True
         COOKIE_SECURITY = "; Secure"
     initialize_store()
     with ThreadingHTTPServer(("127.0.0.1", args.port), BlogHandler) as server:

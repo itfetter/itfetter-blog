@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 日志来源与版本
+
+仅生产回环代理采信经地址校验的 X-Real-IP，要求代理覆盖该头，不读 X-Forwarded-For。UA 过滤常见敏感标记并截至 512 字符。X-Blog-Source: verification 仅为自报，其他来源根据 UA 推断。认证失败原因仅管理员日志显示。客户端已丢弃 Cookie 时只能判定无凭据，已清理的会话无法区分过期与撤销。发布镜像通过 BLOG_REVISION 记录 Git 提交。隔离 Chrome 1280、375 触屏模拟检索错误密码、展开并目视核对五类字段及长 UA，无横向溢出，未用真机。待来源字段部署。
+
 ### 系统日志
 
 后台站点设置下方独立入口 /admin#logs。旧 /admin/logs 登录后跳转，GET /admin/logs?format=json 仅管理员可读，合并轮换文件最近 1000 条，分 50 条展示。北京时间、关键字、级别、模块、身份、日期范围和编号查询。展开看脱敏摘要、调用位置、页面和上一页，按 clickId 查看同次操作。浏览器和来源是客户端线索，旧记录不补填。隔离 Chrome 1280 和 375 宽触屏模拟实测菜单、组合筛选、重置、操作关联及展开，复查列表和详情截图，未用真机。[PR #114](https://github.com/itfetter/itfetter-blog/pull/114) 已合入 fec47f5，[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51941981069)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51941981184)通过。用户确认后已部署镜像 sha256:579371da3892217585782ecb487e4432cb06c94c26d83e5530e8830e87f3a964，生产容器健康，admin.js、diagnostics.py、studio.html 摘要与 fec47f5 一致。公网首页和后台登录页 200，未登录访问旧日志入口和 JSON 接口均为 401，直接访问 /requests.log 为 404。生产 recent() 按编号匹配验收请求，后台登录页与公开评论接口分别标识未登录和访客。未登录生产后台，登录后交互在隔离环境验收。
