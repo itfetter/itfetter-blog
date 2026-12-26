@@ -516,6 +516,9 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .admin-nav{display:grid;gap:4px}
 .admin-nav button,.admin-back,.admin-item-title,.admin-row-actions button{border:0;background:transparent;text-align:left;padding:7px 9px;border-radius:7px}
 .admin-nav svg{flex:none}
+.admin-nav button.has-alert{position:relative}
+.admin-nav button.has-alert::after{content:"";position:absolute;top:8px;right:5px;width:8px;height:8px;border-radius:50%;background:#e33445}
+@media(max-width:880px){.admin-nav button.has-alert::after{top:7px;right:calc(50% - 37px)}}
 .admin-nav button{display:flex;align-items:center;gap:10px;font-size:.9rem;min-height:44px;color:var(--muted);font-weight:650}
 .admin-nav button:hover,.admin-row-actions button:hover{background:var(--hover)}
 .admin-nav button[aria-current]{color:var(--accent);background:var(--selected)}

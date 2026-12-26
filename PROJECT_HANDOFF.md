@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 系统日志红点
+
+登录后、回到前台和可见时每分钟请求受登录保护的 /admin/logs?format=alert，只返回最近千条中最新警告或错误的编号。打开或刷新系统日志成功后按浏览器记住已读编号。隔离 Chrome 1280 展开与收起、375 手机模拟已逐张查看，手机红点位置调整后复查。401 警告触发、读取清除、重载保持、模拟 500 再提醒通过。未用真机。
+
 ### 日志来源与版本
 
 仅生产回环代理采信经地址校验的 X-Real-IP，要求代理覆盖该头，不读 X-Forwarded-For。UA 过滤常见敏感标记并截至 512 字符。X-Blog-Source: verification 仅为自报，其他来源根据 UA 推断。认证失败原因仅管理员日志显示。客户端已丢弃 Cookie 时只能判定无凭据，已清理的会话无法区分过期与撤销。发布镜像通过 BLOG_REVISION 记录 Git 提交。隔离 Chrome 1280、375 触屏模拟检索错误密码、展开并目视核对五类字段及长 UA，无横向溢出，未用真机。[PR #116](https://github.com/itfetter/itfetter-blog/pull/116) 合入 92c4bd2，[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51943696503)及[构建](https://github.com/itfetter/itfetter-blog/actions/runs/51943696479)通过。生产镜像 sha256:e762808099cd006ec80c35206289a010bb20d949217c15e27040470d85f4c08c 健康，脚本摘要和版本一致。公开评论接口 200 与后台内容接口 401 均按编号核对到公网来源、自动验收标记、UA 和版本，401 原因为未携带会话凭据。未登录日志接口 401。未使用生产账号试错。

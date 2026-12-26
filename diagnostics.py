@@ -29,6 +29,15 @@ ERRORS = ("请重新登录后台。","文章不存在或尚未发布。","这篇
           "每张图片最大 8 MB。","图片保存失败，请重试。","提交内容格式有误或过长。")
 
 
+def log_level(row):
+    status = row.get("status")
+    if row.get("clientError") or not status or status >= 500:
+        return "错误"
+    if status >= 400 or row.get("exception") or row.get("ms", 0) >= 1000:
+        return "警告"
+    return "信息"
+
+
 def recent():
     rows = deque(maxlen=1000)
     for path in (PATH.with_suffix(".log.2"), PATH.with_suffix(".log.1"), PATH):
@@ -40,7 +49,8 @@ def recent():
     records = []
     for line in reversed(rows):
         try:
-            records.append(json.loads(line))
+            row = json.loads(line)
+            records.append(dict(row, level=log_level(row)))
         except json.JSONDecodeError:
             continue
     return records

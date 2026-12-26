@@ -343,6 +343,9 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
         elif path == "/admin/logs":
             if not self.signed_in():
                 return self.send_json(401, {"error":"请重新登录后台。"})
+            if url.query == "format=alert":
+                latest = next((r["id"] for r in recent() if r["level"] != "信息"), None)
+                return self.send_json(200, {"latest": latest})
             if url.query == "format=json":
                 return self.send_json(200, recent())
             self.send_response(303)

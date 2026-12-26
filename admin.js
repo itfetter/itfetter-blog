@@ -101,6 +101,30 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const logButton = document.querySelector('[data-view="logs"]');
+  const seenKey = 'itfetter-last-seen-alert';
+  let seenAlert;
+  function updateAlert(latest) {
+    try { seenAlert = localStorage.getItem(seenKey); } catch {}
+    const unread = Boolean(latest && latest !== seenAlert);
+    logButton.classList.toggle('has-alert', unread);
+    logButton.setAttribute('aria-label', unread ? '系统日志，有新的警告或错误' : '系统日志');
+  }
+
+  let checkingAlerts = false;
+  async function checkAlerts() {
+    if (document.hidden || checkingAlerts) return;
+    checkingAlerts = true;
+    const previous = seenAlert;
+    try {
+      const response = await fetch('/admin/logs?format=alert');
+      if (!response.ok) return;
+      const {latest} = await response.json();
+      if (previous === seenAlert) updateAlert(latest);
+    } catch { /* 下次轮询重试，保留已有提醒。 */ }
+    finally { checkingAlerts = false; }
+  }
+
   function systemLogs() {
     page.innerHTML = `<div class="admin-page-head"><div><h2>系统日志</h2><p>最近 1,000 条请求 · 北京时间</p></div><button class="secondary" id="log-refresh">刷新</button></div>
       <section class="log-panel"><form class="log-tools">
@@ -147,17 +171,22 @@
       try {
         const data=await api(undefined,'/admin/logs?format=json');
         rows=data.map(r=>{
-          const level=r.clientError || r.status>=500 || !r.status ? '错误' : r.status>=400 || r.exception || r.ms>=1000 ? '警告' : '信息';
+          const level=r.level;
           const module=({'/api/client-error':'前端异常','/api/post-stats':'文章互动','/api/comments':'评论','/admin/cover':'封面','/admin/media':'上传','/media/*':'图片','/admin/content':'内容管理'})[r.path] || '后台登录';
           const actor=r.actor || '未记录';
           const label=[module,names[r.action] || r.action,r.authReason || r.error || r.clientError || r.exception].filter(Boolean).join(' · ');
           const when=clock.format(new Date(r.time));
           return {...r,level,module,actor,label,when,failed:level!=='信息',search:(JSON.stringify(r)+label+when).toLowerCase()};
         });
+        if (!refresh.isConnected) return;
         const selected=fields.module.value;
         fields.module.length=1;
         for(const name of new Set(rows.map(r=>r.module))) fields.module.add(new Option(name,name,false,name===selected));
         show();
+        if (document.hidden) return;
+        seenAlert = rows.find(row => row.failed)?.id || '';
+        try { localStorage.setItem(seenKey, seenAlert); } catch {}
+        updateAlert(seenAlert);
       } catch(error) {status.textContent=error.message}
       finally {refresh.disabled=false}
     };
@@ -3585,6 +3614,9 @@
   api().then(content => {
     data = content;
     render();
+    checkAlerts();
+    setInterval(checkAlerts, 60000);
+    document.addEventListener('visibilitychange', checkAlerts);
   }).catch(error => {
     page.innerHTML = '<h2>未能加载内容</h2><p><a class="secondary" href="/admin">重新加载</a></p>';
     notify(error.message,true);
