@@ -4,6 +4,10 @@
 
 ### 系统日志红点
 
+[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51944852790)和[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/51944852847)通过。生产 Compose 已由 92c4bd2 切至 98339b8，摘要 sha256:1e34ba5ee379f2a0c58d96cbb1d59fe1a27f0a3aa2359fdfb67d17d10743cc72，健康检查通过。容器四个改动文件 SHA-256 与 Git 一致。公网首页和样式 200，含红点规则，未登录提醒接口 401。验收请求 6a31d97c2c71a94f 在生产 recent() 中为最新警告（401 未携带会话凭据）。未登录生产后台目视复验，未在生产制造 500。
+
+部署入口提示：经授权使用本机 ~/.codex/connections.local.json 中的云服务器配置，通过运行容器的 Compose 标签确认实例目录。禁止将配置内容写入仓库。
+
 登录后、回到前台和可见时每分钟请求受登录保护的 /admin/logs?format=alert，只返回最近千条中最新警告或错误的编号。打开或刷新系统日志成功后按浏览器记住已读编号。隔离 Chrome 1280 展开与收起、375 手机模拟已逐张查看，手机红点位置调整后复查。401 警告触发、读取清除、重载保持、模拟 500 再提醒通过。未用真机。
 
 ### 日志来源与版本
