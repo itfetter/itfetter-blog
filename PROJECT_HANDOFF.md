@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+### 系统日志
+
+后台站点设置下方独立入口 /admin#logs。旧 /admin/logs 登录后跳转，GET /admin/logs?format=json 仅管理员可读，合并轮换文件最近 1000 条，分 50 条展示。北京时间、关键字、级别、模块、身份、日期范围和编号查询。展开看脱敏摘要、调用位置、页面和上一页，按 clickId 查看同次操作。浏览器和来源是客户端线索，旧记录不补填。隔离 Chrome 1280 和 375 宽触屏模拟实测菜单、组合筛选、重置、操作关联及展开，复查列表和详情截图，未用真机。待系统日志上线。
+
 ### 请求日志
 
 GET /admin/logs 仅管理员查看当前文件最近 200 条。数据目录 requests.log 每 1 MiB 轮换，保留两份旧文件。按响应 X-Request-ID 查 id，clickId 关联最近 5 秒点击，仅作线索。POST /api/client-error 接收前端枚举和行号，每页最多发送 4 次，客户端信息不可信。只记录受限字段和返回摘要，不存原始请求体、凭据和评论。静态导出需带 diagnostics.js，错误上报依赖服务端。隔离 Chrome 375 和 1280 宽度模拟点击后脚本报错及点赞 404，目视入口和详情，核对筛选、编号关联和无横向溢出。未用真机。[PR #112](https://github.com/itfetter/itfetter-blog/pull/112) 合入 bd9d3a4，[验证](https://github.com/itfetter/itfetter-blog/actions/runs/51922991728)和[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/51922991720)通过。用户确认后已部署镜像 sha256:a45c4e6eb4be66166ebf1b247b97789f60531e2827fdfe922f363d1263d26a91，容器健康，diagnostics.py 和 diagnostics.js 摘要与 bd9d3a4 一致。线上首页加载脚本，未登录 /admin/logs 返回 401，/requests.log 返回 404。按 X-Request-ID 核对生产日志，GET /api/comments 返回 200（f313ea6c0ed63bde），GET /admin/content 返回 401（11830cdcb843cbf3），耗时和响应长度均已记录。未登录生产后台，日志详情和模拟异常在隔离环境验证。

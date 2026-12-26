@@ -1,5 +1,5 @@
 import argparse
-from diagnostics import Diagnostics, log_page
+from diagnostics import Diagnostics, recent
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -229,6 +229,12 @@ def deepseek_design(key, article):
 
 
 class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
+    def signed_in(self):
+        valid = session_valid(self.session_token())
+        if self.trace:
+            self.trace["actor"] = "管理员" if valid else "未登录"
+        return valid
+
     def session_token(self):
         return self.cookie_value(SESSION_COOKIE)
 
@@ -330,9 +336,13 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
             filename, content_type = STATIC_FILES[path]
             self.send_content(HTTPStatus.OK, (ROOT / filename).read_bytes(), content_type)
         elif path == "/admin/logs":
-            if not session_valid(self.session_token()):
+            if not self.signed_in():
                 return self.send_json(401, {"error":"请重新登录后台。"})
-            self.send_content(200, log_page(), "text/html; charset=utf-8", private=True)
+            if url.query == "format=json":
+                return self.send_json(200, recent())
+            self.send_response(303)
+            self.send_header("Location", "/admin#logs")
+            self.end_headers()
         elif path == "/content.js":
             with database() as db:
                 content = public_script(read_content(db, public=True))
@@ -342,7 +352,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
         elif path == "/api/comments":
             self.handle_comments()
         elif path in ("/admin/content", "/admin/editor.js", "/admin/cover.js"):
-            if not session_valid(self.session_token()):
+            if not self.signed_in():
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             elif path == "/admin/content":
                 with database() as db:
@@ -352,7 +362,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
                 self.send_content(HTTPStatus.OK, (ROOT / ("cover.js" if path == "/admin/cover.js" else "admin.js")).read_bytes(), "text/javascript; charset=utf-8", private=True)
         elif path == "/admin":
             query = parse_qs(urlsplit(self.path).query)
-            self.render_admin(signed_in=session_valid(self.session_token()), password_changed=query.get("password") == ["changed"])
+            self.render_admin(signed_in=self.signed_in(), password_changed=query.get("password") == ["changed"])
         elif path == "/admin/":
             self.redirect_to_admin()
         else:
@@ -404,6 +414,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
                 token = secrets.token_urlsafe(32)
                 lifetime = (30 if form.get("remember") == ["on"] else 7) * SESSION_DAY
                 replace_session(self.session_token(), token, lifetime)
+        self.trace["actor"] = "管理员" if token else "未登录"
         if not token:
             self.render_admin(error=True)
             return
@@ -411,7 +422,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
 
     def change_password(self):
         global PASSWORD_HASH
-        if not session_valid(self.session_token()):
+        if not self.signed_in():
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         try:
@@ -429,7 +440,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
             if new == current:
                 raise ValueError("新密码需要与当前密码不同。")
             with AUTH_LOCK:
-                if not session_valid(self.session_token()):
+                if not self.signed_in():
                     self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
                     return
                 if not password_matches(current):
@@ -500,7 +511,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.OK, comments)
 
     def cover_api(self):
-        if not session_valid(self.session_token()):
+        if not self.signed_in():
             return self.send_json(401, {"error": "请重新登录后台。"})
         length = self.headers.get("Content-Length", "")
         if self.headers.get_content_type() != "application/json" or not length.isdecimal() or not 0 < int(length) <= 32000:
@@ -544,7 +555,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
         self.send_json(200, result)
 
     def save_admin_content(self):
-        if not session_valid(self.session_token()):
+        if not self.signed_in():
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         length = self.headers.get("Content-Length", "")
@@ -565,7 +576,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.OK, data)
 
     def upload_image(self):
-        if not session_valid(self.session_token()):
+        if not self.signed_in():
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "请重新登录后台。"})
             return
         length = self.headers.get("Content-Length", "")
@@ -592,7 +603,7 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
     def serve_image(self, path, *, dimensions=None):
         private = path.startswith("/admin/")
         match = MEDIA_URL.fullmatch(path.removeprefix("/admin"))
-        if not match or (private and not session_valid(self.session_token())):
+        if not match or (private and not self.signed_in()):
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         name = match[1]
