@@ -327,7 +327,7 @@
     const label = labels[view];
     const statuses = [['','全部'],['published','已发布'],['draft','草稿']];
     if (view !== 'projects') statuses.push(['scheduled','待发布']);
-    if (view === 'posts') statuses.push(['revision','有草稿']);
+    if (view === 'posts' || view === 'notes') statuses.push(['revision','有草稿']);
     page.innerHTML = `<div class="admin-page-head"><div><h2>${label}</h2><p>管理已发布内容和草稿。</p></div><button type="button" class="primary" id="new-item">新建${label}</button></div>
       <div class="admin-list"><div class="admin-filters"><label class="admin-query"><span>搜索${label}</span><input type="search" id="item-query" placeholder="输入标题关键词"></label>
       ${view==='projects'?'':select('categoryFilter','分类',[['','全部分类'],...categoryOptions(view)],listFilters[view]?.category)}
@@ -646,7 +646,9 @@
         </section>
         <details class="publication-settings"><summary>发布设置</summary><div class="admin-fields">${fields}</div>${textarea('summary','文章摘要',item.summary,350,false,'选填，用于列表与首页卡片展示')}${scheduleSettings}</details></div><section aria-labelledby="article-body-label"><p id="article-body-label">文章正文 <span class="required-mark" aria-hidden="true">*</span>（发布时必填）</p><div id="article-editor"></div></section>` : `${input('title','标题',item.title,150,'text',true,'输入项目名称')}<div class="admin-fields">${fields}</div>${details}`;
     const actions = hasPublishActions ? `${isPost ? '<a class="secondary" data-live-post target="_blank" rel="noopener" hidden>查看前台</a>' : ''}<button type="submit" class="secondary" name="status" value="draft">保存草稿</button><button type="submit" class="primary" name="status" value="published"></button>` : `<button type="submit" class="primary">保存${labels[collection]}</button>`;
-    const initial = isPost ? (entry.draft || entry.status === 'draft' ? '草稿已保存。' : '编辑后会自动保存草稿。') : '';
+    const draftHint = '保存草稿后开启自动保存';
+    let autosave = hasPublishActions && !scheduledAt && Boolean(entry.draft || entry.status === 'draft');
+    const initial = !hasPublishActions || scheduledAt ? '' : autosave ? '自动保存已开启' : draftHint;
     page.innerHTML = `<div class="admin-editor-nav"><button type="button" class="admin-back" id="return-list">← 返回${labels[collection]}列表</button><div class="admin-page-head"><h2>${itemId ? '编辑' : '新建'}${labels[collection]}</h2>${hasPublishActions ? '<button type="button" class="secondary" id="withdraw-post" hidden>撤回发布</button>' : ''}</div></div>
       <form id="content-form" class="admin-editor"><div class="admin-card ${isPost ? 'document-card' : isNote ? 'note-editor' : ''}">${isNote ? noteFields : editorFields}</div>
       ${isProject ? `<section class="admin-card project-series" aria-labelledby="project-series-title">
@@ -683,6 +685,7 @@
     const publishButton = form.querySelector('button[value=published]');
     const buttons = [...form.querySelectorAll('[type=submit],[data-schedule-cancel]'),...(withdraw ? [withdraw] : [])];
     let saveTimer;
+    let firstEditAt;
     let draftRequest;
     let manualPending = false;
     let setScheduleSelection;
@@ -712,10 +715,8 @@
         form.querySelector('.publication-settings summary').textContent = `发布设置 · ${state}`;
         const draftButton = form.querySelector('button[value=draft]');
         draftButton.textContent = scheduledAt ? '保存待发内容' : '保存草稿';
-        if (isNote) {
-          form.querySelector('[data-note-status]').textContent = state;
-          draftButton.hidden = draftButton.disabled = saved.status === 'published';
-        }
+        if (isNote) form.querySelector('[data-note-status]').textContent = state;
+        autosave = !scheduledAt && Boolean(saved.draft || saved.status === 'draft');
       }
       if (!hasPublishActions) return;
       published = saved.status === 'published';
@@ -728,15 +729,16 @@
     }
     if (isPost || isNote) updateEditor(entry);
 
-    function scheduleDraft() {
-      dirty = true;
-      clearTimeout(saveTimer);
-      if (!busy && !manualPending) showStatus(feedback,'有未保存的更改。');
-      saveTimer = setTimeout(saveDraftWhenReady,1200);
-    }
     function markChanged() {
       dirty = true;
-      if (!busy) showStatus(feedback,'有未保存的更改。');
+      clearTimeout(saveTimer);
+      if (!busy && !manualPending) {
+        showStatus(feedback,autosave ? '等待自动保存…' : hasPublishActions && !scheduledAt ? draftHint : '有未保存的更改。');
+      }
+      if (autosave) {
+        firstEditAt ??= Date.now();
+        saveTimer = setTimeout(saveDraftWhenReady,Math.min(1200,firstEditAt + 10000 - Date.now()));
+      }
     }
     const noteBodyLimit = 8000;
     const editorRoot = form.querySelector(isNote ? '#note-editor' : '#article-editor');
@@ -746,7 +748,7 @@
       label: isNote ? '笔记正文' : '文章正文',
       limit: isNote ? noteBodyLimit : 180000,
       acceptLegacyDraft: isPost,
-      onEdit: isPost ? () => scheduledAt ? markChanged() : scheduleDraft() : markChanged
+      onEdit: markChanged
     }) : null;
     const coverButton = isPost && bindCoverUpload(form,form.elements.cover,editor);
     if (isPost) {
@@ -781,12 +783,7 @@
       if (event.target.matches('[data-cover-file]')) return;
       if (editorRoot?.contains(event.target) || event.target.closest('.project-series-picker')) return;
       if (event.target.closest('.schedule-picker')) return;
-      if (isPost) {
-        if (scheduledAt) markChanged();
-        else scheduleDraft();
-      } else {
-        markChanged();
-      }
+      markChanged();
     });
 
     if (isProject) {
@@ -868,6 +865,7 @@
     }
 
     function submitContent(values, automatic = false, plan = null) {
+      firstEditAt = undefined;
       const isPublishing = hasPublishActions && values.status === 'published';
       const change = {collection,id:itemId,item:values};
       if (isNote || isPost) change.expectedSchedule = scheduledAt;
@@ -875,19 +873,23 @@
       return save(change,{
         form,status:feedback,buttons:automatic ? [] : buttons,
         pending:automatic ? '正在自动保存…' : isPublishing ? '正在发布…' : '正在保存…',
-        message:plan ? `已安排在 ${plan.replace('T',' ')}（北京时间）发布。` : isPublishing ? '已发布到博客。' : scheduledAt && values.status === 'draft' ? '待发内容已保存。' : hasPublishActions ? (automatic ? '草稿已自动保存。' : '草稿已保存。') : `${labels[collection]}已保存。`,
+        message:plan ? `已安排在 ${plan.replace('T',' ')}（北京时间）发布。` : isPublishing ? '已发布到博客。' : scheduledAt && values.status === 'draft' ? '待发内容已保存。' : hasPublishActions ? (automatic ? '草稿已自动保存。' : '草稿已保存，自动保存已开启。') : `${labels[collection]}已保存。`,
         onSaved() {
           updateEditor(itemId ? data[collection].find(item => item.id === itemId) : data[collection].at(-1));
+          if (dirty && autosave) markChanged();
         }
       });
     }
 
     function saveDraftWhenReady() {
-      if (!form.isConnected || !dirty || scheduledAt) return;
-      if (busy || manualPending || confirmation.open || coverButton.disabled) {
+      clearTimeout(saveTimer);
+      if (!form.isConnected || !dirty || !autosave) return;
+      if (busy || manualPending || confirmation.open || coverButton?.disabled) {
         saveTimer = setTimeout(saveDraftWhenReady,1200);
       } else if (!form.elements.title.value.trim()) {
         showStatus(feedback,'填写标题后会自动保存。');
+      } else if (isNote && !form.elements.text.value.trim()) {
+        showStatus(feedback,'填写笔记摘要后会自动保存。');
       } else if (form.matches(':invalid')) {
         showStatus(feedback,'填写有效的发布设置后会自动保存。');
       } else {
@@ -972,9 +974,14 @@
         submitSchedule();
         return;
       }
-      saveEditor(isNote && published ? 'published' : event.submitter?.value || 'draft');
+      saveEditor(event.submitter?.value || 'draft');
     });
     if (isPost || isNote) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && autosave && dirty) saveDraftWhenReady();
+      }, {signal:editorEvents.signal});
+      window.addEventListener('online',saveDraftWhenReady,{signal:editorEvents.signal});
+      editorEvents.signal.addEventListener('abort', () => clearTimeout(saveTimer));
       const picker = form.querySelector('.schedule-picker');
       const dateButton = picker.querySelector('[data-calendar-toggle]');
       const clearButton = picker.querySelector('[data-calendar-clear]');
@@ -3609,7 +3616,7 @@
     }
   });
   window.addEventListener('beforeunload', event => {
-    if (dirty) event.preventDefault();
+    if (dirty || (busy && document.querySelector('#content-form'))) event.preventDefault();
   });
   api().then(content => {
     data = content;

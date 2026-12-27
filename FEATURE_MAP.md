@@ -23,7 +23,7 @@
 | SQLite 存储 | `content_store.py` 的 `initialize_store()`、`read_content()` 和 `save_change()`，Compose 的 `/data` 挂载 | 迁移旧数据、重复启动、内容与图片一起备份 |
 | 高亮块与文字配色 | `markdown.js` 的高亮块和行内配色往返、`admin.js` 的选区工具栏、`styles.css` 的高亮块与色板 | 块转换、字体颜色、背景颜色、恢复默认、撤销，编辑、预览和发布一致 |
 | 文章表格和封面 | `admin.js` 的尺寸网格和行列操作，`markdown.js` 的表格读写与 `coverImage()`，`content_store.py` 的旧样稿兼容 | 网格选行列数、表格边缘圆点就地插入和删除、撤销、Tab 换格、前台对照、封面与替代文字、窄屏表格独立滚动 |
-| 文章发布与草稿 | `admin.js` 的 `contentList()`、`openEditor()`、`saveBar()` 和 `save()`，`content_store.py` 的 `update_content()`、`public_script()` | 同一操作栏反馈自动保存、草稿和发布结果，发布与撤回确认，保存后保留正文及编辑模式，草稿与已发布版本隔离 |
+| 文章、笔记发布与草稿 | `admin.js` 的 `contentList()`、`openEditor()`、`saveBar()` 和 `save()`，`content_store.py` 的 `update_content()`、`public_script()` | 首次保存草稿成功后启动自动保存，同一操作栏反馈自动保存、草稿和发布结果，发布与撤回确认，保存后保留正文及编辑模式，草稿与已发布版本隔离 |
 | 笔记发布与草稿 | `admin.js` 的 `openEditor()`、`saveEditor()` 和 `updateEditor()`，`content_store.py` 的 `update_content()` | 发布状态只读，保存草稿后前台不可见，发布与撤回需确认，定时发布显示待发布 |
 | 计划发布时间 | `admin.js` 的 `openEditor()`、`styles.css` 的 `.schedule-picker` | 选择时间后底部显示「定时发布」，清除则恢复「立即发布」。择时本身不提交，点框外保留选择，Esc 返回触发按钮 |
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |

@@ -516,6 +516,10 @@ async function verify(socket, invalidImage) {
   }
   await evaluate("document.querySelector('[name=title]').focus()");
   await send('Input.insertText', {text: title});
+  await pause(1500);
+  assert.equal(await evaluate("document.querySelector('#content-form').dataset.itemId"),'');
+  await click('#content-form [value=draft]');
+  await wait('manual draft enables autosave', "!!document.querySelector('#content-form').dataset.itemId");
   const coverBodies = [];
   const observeCover = ({data}) => {
     const {method,params} = JSON.parse(data);
@@ -771,6 +775,15 @@ async function verify(socket, invalidImage) {
   await wait('note publish confirmation reopens', "document.querySelector('#admin-confirm').open");
   await click('#admin-confirm [value=confirm]');
   await wait('published note shows read-only status', noteState('已发布'));
+  await evaluate("document.querySelector('#content-form [name=text]').focus()");
+  await send('Input.insertText',{text:'private-revision'});
+  await click('#content-form [value=draft]');
+  await wait('published note has private draft', "document.querySelector('[data-save-status]').textContent.includes('自动保存已开启')");
+  await evaluate("document.querySelector('#content-form [name=text]').focus()");
+  await send('Input.insertText',{text:'auto-revision'});
+  await wait('note revision autosaved', "document.querySelector('[data-save-status]').textContent.includes('草稿已自动保存')");
+  assert.ok(await evaluate("fetch('/admin/content').then(r=>r.json()).then(d=>d.notes.some(n=>n.draft?.text.includes('auto-revision')))"));
+  assert.equal(await evaluate("fetch('/content.js').then(r=>r.text()).then(s=>s.includes('private-revision') || s.includes('auto-revision'))"),false);
   assert.equal(await evaluate(publicNote), true);
   await hasWidth('published note actions');
   await click('#withdraw-post');

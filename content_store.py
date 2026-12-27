@@ -261,7 +261,7 @@ def update_content(data, change):
             fields["sample"] = True
         if current is None:
             items.append(fields)
-        elif collection == "posts" and current["status"] == "published" and fields["status"] == "draft":
+        elif collection in ("posts", "notes") and current["status"] == "published" and fields["status"] == "draft":
             current["draft"] = fields
             return
         else:
