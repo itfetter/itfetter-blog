@@ -109,6 +109,16 @@ async function verify(socket, invalidImage) {
   });
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', {width: 375, height: 800, deviceScaleFactor: 1, mobile: true});
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', {urls:['*lighthouse.js*']});
+  await navigate('/');
+  await wait('static fallback', "document.querySelector('.hero[data-motion=off] #welcome') && document.querySelector('.story')");
+  assert.equal(await evaluate('typeof bannerText'), 'undefined');
+  await click('.hero .primary');
+  await wait('archive after script failure', "location.hash === '#archive' && !!document.querySelector('[data-section=archive] h1')");
+  await send('Network.setBlockedURLs', {urls:[]});
+  await reload();
+  await wait('scene restored', "typeof paintBanner === 'function'");
   for (const route of ['home', 'archive', 'notes', 'projects', 'about']) {
     await navigate('/#' + route);
     await wait(route, "location.hash === '#" + route + "' && !!document.querySelector('#main h1')");

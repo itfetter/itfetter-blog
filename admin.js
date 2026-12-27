@@ -156,7 +156,7 @@
       status.textContent = rows.length ? `匹配 ${matches.length} 条 · 异常 ${matches.filter(r=>r.failed).length} 条 · 耗时 ≥ 1 秒 ${matches.filter(r=>r.ms>=1000).length} 条` : '暂无日志';
       more.hidden=matches.length<=limit;
       list.innerHTML=matches.slice(0,limit).map(r=>{
-        const info = [['请求编号',r.id],['摘要',r.label],['认证原因',r.authReason],['来源 IP',r.ip],['地址来源',r.ipSource],['请求来源',r.source],['User-Agent',r.userAgent],['部署版本',r.version],['模块',r.module],['调用位置',r.frames?.join('\n')],['操作编号',r.clickId],['页面',r.page],['上一页',r.previous],['内容',r.collection],['内容编号',r.contentId],['操作',r.action],['目标状态',r.targetStatus],['异常',r.clientError || r.exception],['出错位置',r.location || (r.script && r.script+' · '+(r.line || ''))],['关联接口',r.endpoint],['请求头',r.headers],['响应类型',r.responseType],['响应字节',r.responseBytes],['返回摘要',r.error || r.result],['浏览器',r.browser],['设备',r.device]];
+        const info = [['请求编号',r.id],['摘要',r.label],['认证原因',r.authReason],['来源 IP',r.ip],['地址来源',r.ipSource],['请求来源',r.source],['User-Agent',r.userAgent],['部署版本',r.version],['模块',r.module],['调用位置',r.frames?.join('\n')],['操作编号',r.clickId],['页面',r.page],['上一页',r.previous],['内容',r.collection],['内容编号',r.contentId],['操作',r.action],['目标状态',r.targetStatus],['异常',r.clientError || r.exception],['错误消息',r.message],['出错位置',r.location || (r.script && [r.script,r.line,r.column].filter(Boolean).join(':'))],['关联接口',r.endpoint],['请求头',r.headers],['响应类型',r.responseType],['响应字节',r.responseBytes],['返回摘要',r.error || r.result],['浏览器',r.browser],['设备',r.device]];
         return `<details><summary class="log-grid"><time>${escape(r.when)}</time><b data-level="${r.level}">${r.level}</b><span><code>${escape(r.method+' '+r.path)}</code><br>${escape(r.label)}</span><span>${escape(r.actor)}</span><small>${r.status} · ${r.ms} ms</small></summary><dl>${info.filter(([,v])=>v!=null && JSON.stringify(v)!=='{}').map(([k,v])=>'<dt>'+k+'</dt><dd>'+escape(typeof v==='object'?JSON.stringify(v,null,2):String(v))+'</dd>').join('')}</dl>
           ${r.clickId?'<button class="admin-back" data-related="'+escape(r.clickId)+'">查看同次操作</button>':''}</details>`;
       }).join('') || (rows.length?'没有匹配的记录，请调整条件。':'');
@@ -174,7 +174,7 @@
           const level=r.level;
           const module=({'/api/client-error':'前端异常','/api/post-stats':'文章互动','/api/comments':'评论','/admin/cover':'封面','/admin/media':'上传','/media/*':'图片','/admin/content':'内容管理'})[r.path] || '后台登录';
           const actor=r.actor || '未记录';
-          const label=[module,names[r.action] || r.action,r.authReason || r.error || r.clientError || r.exception].filter(Boolean).join(' · ');
+          const label=[module,names[r.action] || r.action,r.authReason || r.error || (r.clientError==='resource' ? (r.script || '资源')+' 加载失败' : r.clientError) || r.exception].filter(Boolean).join(' · ');
           const when=clock.format(new Date(r.time));
           return {...r,level,module,actor,label,when,failed:level!=='信息',search:(JSON.stringify(r)+label+when).toLowerCase()};
         });

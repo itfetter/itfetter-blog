@@ -68,6 +68,8 @@ def verify(base, server):
     request("/admin/logs", expected=401)
     request("/api/client-error", {"kind":"TypeError","action":"button","message":"private-test","clickId":"1234567890abcdef"}, expected=204)
     request("/admin/logs?format=json", expected=401)
+    request("/api/client-error", {"kind":"ReferenceError", "message":"bannerText is not defined",
+            "file":"index.html","line":317,"column":23,"frames":["index.html:317:23","private-test:1:1"]}, expected=204)
     probe = urllib.request.Request(base + "/admin/content", headers={
         "User-Agent": "test-agent token=secret-marker", "X-Blog-Source": "verification",
         "X-Real-IP":"192.0.2.10", "X-Forwarded-For":"192.0.2.11", "Cookie":"itfetter_session=invalid-test"})
@@ -77,6 +79,8 @@ def verify(base, server):
         assert error.code == 401
     logs = request("/admin/logs?format=json", client=admin).decode()
     records = json.loads(logs)
+    assert any(r.get("message") == "bannerText is not defined" and r.get("column") == 23
+               and r.get("frames") == ["index.html:317:23"] for r in records)
     assert any(r.get("authReason") == "密码错误" for r in records)
     assert any(r.get("authReason") == "未携带会话凭据" for r in records)
     assert any(r.get("authReason") == "会话不存在或已撤销" and r["ip"] == "127.0.0.1"

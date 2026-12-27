@@ -29,6 +29,14 @@ ERRORS = ("请重新登录后台。","文章不存在或尚未发布。","这篇
           "每张图片最大 8 MB。","图片保存失败，请重试。","提交内容格式有误或过长。")
 
 
+CLIENT_FILES = ("index.html","admin","content.js","editor.js","markdown.js","search.js",
+                "cover.js","lighthouse.js","diagnostics.js","styles.css")
+CLIENT_MESSAGE = re.compile(
+    r"[a-zA-Z_$][a-zA-Z0-9_$]{0,39}(?:\.[a-zA-Z0-9_$]{1,30})? is (?:not defined|not a function)"
+    r"|Cannot read properties of (?:null|undefined)|Failed to fetch|Script error\."
+)
+
+
 def log_level(row):
     status = row.get("status")
     if row.get("clientError") or not status or status >= 500:
@@ -96,7 +104,7 @@ class Diagnostics:
             data = json.loads(self.rfile.read(int(size)))
         except (ValueError, UnicodeError):
             return self.send_error(400)
-        if not isinstance(data,dict) or data.get("kind") not in ("TypeError","ReferenceError","SyntaxError","Error","rejection","network"):
+        if not isinstance(data,dict) or data.get("kind") not in ("TypeError","ReferenceError","SyntaxError","Error","rejection","network","resource","RangeError"):
             return self.send_error(400)
         self.link_click(data.get("clickId"))
         self.trace["clientError"] = data["kind"]
@@ -105,10 +113,21 @@ class Diagnostics:
         for key in ("page","previous"):
             if data.get(key) in PAGES:
                 self.trace[key] = data[key]
-        if data.get("file") in ("index.html","editor.js","markdown.js","search.js","cover.js","lighthouse.js"):
+        if data.get("file") in CLIENT_FILES:
             self.trace["script"] = data["file"]
-        if type(data.get("line")) is int and 0 < data["line"] < 100000:
-            self.trace["line"] = data["line"]
+        for key in ("line","column"):
+            if type(data.get(key)) is int and 0 < data[key] < 100000:
+                self.trace[key] = data[key]
+        message = data.get("message")
+        if isinstance(message,str) and CLIENT_MESSAGE.fullmatch(message):
+            self.trace["message"] = message
+        frames = data.get("frames")
+        if isinstance(frames,list):
+            safe = [frame for frame in frames[:5] if isinstance(frame,str)
+                    and frame.split(":")[0] in CLIENT_FILES
+                    and re.fullmatch(r"[a-z.]+:[0-9]{1,5}:[0-9]{1,5}",frame)]
+            if safe:
+                self.trace["frames"] = safe
         if isinstance(data.get("endpoint"),str) and data["endpoint"] in ROUTES:
             self.trace["endpoint"] = data["endpoint"]
         self.send_content(204,b"","text/plain")

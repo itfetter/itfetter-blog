@@ -11,6 +11,7 @@
       if (saved) document.documentElement.dataset.theme = saved;
     } catch {}
   </script>
+  <script src="./diagnostics.js"></script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="icon" type="image/svg+xml" href="./assets/itfetter-icon.svg">
 </head>
@@ -41,8 +42,7 @@
     <div class="search-help"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>
   </dialog>
   <script src="./content.js"></script>
-  <script src="./diagnostics.js"></script>
-<script src="./lighthouse.js"></script>
+  <script src="./lighthouse.js"></script>
   <script src="./markdown.js"></script>
   <script>
     const {topics, posts, notes, projects, settings} = window.blogContent;
@@ -314,7 +314,11 @@
 
     let sceneTimer;
     function bannerCopy(page) {
-      const {title,description} = bannerText(page,settings);
+      const custom = settings.banners?.[page];
+      const titles = {home:settings.title, archive:'文章归档', notes:'开发笔记', projects:'项目与实验', about:'你好，我是 ' + settings.author};
+      const {title,description} = typeof bannerText === 'function' ? bannerText(page,settings) : {
+        title:custom?.title || titles[page], description:custom?.description || (page === 'home' ? settings.description : '')
+      };
       return `<h1${page === 'home' ? ' id="welcome"' : ''}>${escapeHtml(title)}</h1>` +
         (description ? `<p class="${page === 'home' ? 'hero-description' : ''}">${escapeHtml(description)}</p>` : '');
     }
@@ -324,7 +328,14 @@
       const hero = main.querySelector('.hero, .section-scene');
       if (!hero) return;
       const now = new Date();
-      paintBanner(hero,settings,hero.dataset.section || "home",false,now);
+      const page = hero.dataset.section || 'home';
+      if (typeof paintBanner !== 'function') {
+        hero.dataset.period = 'day';
+        hero.dataset.motion = 'off';
+        hero.style.setProperty('--coast','url("./assets/coast.jpg?v=beamless")');
+        return;
+      }
+      paintBanner(hero,settings,page,false,now);
       const next = new Date(now);
       next.setHours((Math.floor(now.getHours()/6)+1)*6,0,0,0);
       sceneTimer = setTimeout(refreshLighthouse,next-now);
