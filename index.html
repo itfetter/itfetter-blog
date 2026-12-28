@@ -623,10 +623,40 @@
       }
     }
 
+    const previewMode = parent !== window && location.search === '?preview=about';
+    const aboutDefaults = {
+        email:'itfetterit@gmail.com', status:'在线折腾', signature:'关于本站',
+        identity:'个人开发者 / 折腾轻量工具与 AI 协作流', startup:'whoami now',
+        now:'[●] Codex + Gemini 协作维护博客\n[●] 四季灯塔场景动效\n[●] 整理零框架开发复盘',
+        links:[], commands:[], hidden:[],
+      tools: [
+        {label:'Codex', bg:'#2563eb', fg:'#fff', w:70},
+        {label:'Gemini', bg:'#16191f', fg:'#fff', w:74},
+        {label:'Python', bg:'#0284c7', fg:'#fff', w:74},
+        {label:'Docker', bg:'#1d4ed8', fg:'#fff', w:74},
+        {label:'GitHub', bg:'#334155', fg:'#fff', w:74},
+        {label:'HTML/JS', bg:'#475569', fg:'#fff', w:82},
+        {label:'SQLite', bg:'#52525b', fg:'#fff', w:70},
+        {label:'Proxifier', bg:'#0f766e', fg:'#fff', w:82}
+      ],
+      };
+    if (previewMode) {
+      window.aboutDefaults = aboutDefaults;
+      window.previewAbout = ({about:body,github,...profile}) => {
+        Object.assign(settings,{about:body,github,profile});
+        unmountAbout?.();
+        main.innerHTML = about();
+        unmountAbout = mountAboutBento();
+        refreshLighthouse();
+      };
+      document.addEventListener('click',e=>{if(e.target.closest('a')) e.preventDefault();},true);
+    }
     function about() {
-      const ghUrl = settings.github || 'https://github.com/itfetter';
+      const profile = settings.profile || aboutDefaults;
+
+      const ghUrl = settings.github || '';
       const ghHandle = ghUrl.replace(/^https?:\/\/github\.com\/?/i, '').replace(/\/+$/, '') || 'itfetter';
-      const issuesUrl = 'https://github.com/itfetter/itfetter-blog/issues';
+
       const aboutNote = settings.about.trim()
         ? `<div class="about-bento-note reading">${renderMarkdown(markdownBlocks(settings.about))}</div>`
         : '';
@@ -636,14 +666,14 @@
             <header class="section-scene page-intro about-bento-cell about-hero-card" data-section="about">
               <div class="about-hero-glare" aria-hidden="true"></div>
               <div class="about-hero-pills">
-                <span class="about-glass-pill"><span class="about-live-dot" aria-hidden="true"></span>在线折腾</span>
+                <span class="about-glass-pill"><span class="about-live-dot" aria-hidden="true"></span>${escapeHtml(profile.status)}</span>
                 <span class="about-glass-pill mono">3D · 移动鼠标</span>
               </div>
               <div class="about-hero-bar">
                 <div class="about-hero-id">
-                  <img class="mark" src="assets/itfetter-icon.svg" alt="" width="38" height="38">
+                  <img class="mark" src="${profile.avatar ? (previewMode?'/admin':'')+escapeHtml(profile.avatar) : 'assets/itfetter-icon.svg'}" alt="" width="38" height="38">
                   <div>
-                    <p class="about-label">关于本站</p>
+                    <p class="about-label">${escapeHtml(profile.signature)}</p>
                     ${bannerCopy('about')}
                   </div>
                 </div>
@@ -699,12 +729,7 @@
               <span class="about-term-title mono">interactive</span>
             </div>
             <div class="about-term-chips">
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="whoami">whoami</button>
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="now">now</button>
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="stack">stack</button>
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="site">site</button>
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="contact">contact</button>
-              <button class="about-cmd-chip mono" type="button" data-about-cmd="clear">clear</button>
+              ${['whoami','now','stack','site','contact',...profile.commands.map(c=>c.name),'clear'].map(name=>`<button class="about-cmd-chip mono" type="button" data-about-cmd="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}
             </div>
             <div class="about-term-body mono" aria-live="polite"></div>
             <form class="about-term-form">
@@ -734,20 +759,17 @@
             <div class="about-bento-inner about-connect-inner">
               <div class="about-widget-kicker"><span>Connect</span><span class="mono">OPEN</span></div>
               <div class="about-mag-list">
-                <a class="about-mag-row" href="${escapeHtml(ghUrl)}" target="_blank" rel="noopener">
+                ${ghUrl ? `                <a class="about-mag-row" href="${escapeHtml(ghUrl)}" target="_blank" rel="noopener">
                   <span class="about-mag-left">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.1.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.66.35-1.11.63-1.37-2.22-.26-4.55-1.14-4.55-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.7.12 2.5.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9v2.82c0 .27.18.6.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
                     GitHub
                   </span>
                   <span class="about-mag-sub mono">/${escapeHtml(ghHandle)} ↗</span>
                 </a>
-                <a class="about-mag-row" href="${escapeHtml(issuesUrl)}" target="_blank" rel="noopener">
-                  <span class="about-mag-left">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
-                    Issues 纠错
-                  </span>
-                  <span class="about-mag-sub">交流反馈 ↗</span>
-                </a>
+` : ''}
+                ${profile.email ? `<a class="about-mag-row" href="mailto:${escapeHtml(profile.email)}"><span class="about-mag-left">✉ 邮箱</span><span class="about-mag-sub">${escapeHtml(profile.email)}</span></a>` : ''}
+                ${profile.wechat ? `<div class="about-mag-row">微信 <span class="about-mag-sub">${escapeHtml(profile.wechat)}</span></div>` : ''}
+                ${profile.links.map(l=>`<a class="about-mag-row" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)} ↗</a>`).join('')}
                 <button class="about-mag-row" type="button" data-about-copy-url>
                   <span class="about-mag-left">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -756,7 +778,7 @@
                   <span class="about-mag-sub" data-about-copy-label>复制链接</span>
                 </button>
               </div>
-              <p class="about-connect-note">站内记录均来自个人实操；若旧做法已过期，欢迎提 Issue 提醒。</p>
+
             </div>
           </section>
         </div>
@@ -764,6 +786,20 @@
     }
 
     function mountAboutBento() {
+      const profile = settings.profile || aboutDefaults;
+      for (const key of profile.hidden) {
+        if (key === 'share') main.querySelectorAll('[data-about-copy-url]').forEach(el=>el.remove());
+        else {
+          const card = main.querySelector('.about-'+key+'-card');
+          if (key === 'heat' && card?.querySelector('.about-bento-note')) {
+            card.querySelector('.about-bento-inner').replaceChildren(card.querySelector('.about-bento-note'));
+          } else card?.remove();
+        }
+      }
+      for (const pair of [['tilt-stage','clock-card'],['physics-card','term-card'],['heat-card','connect-card']]) {
+        const cells = pair.map(c=>main.querySelector('.about-'+c)).filter(Boolean);
+        if (cells.length===1) cells[0].style.gridColumn='1 / -1';
+      }
       const root = main.querySelector('.about-bento-page');
       if (!root) return null;
       const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -852,16 +888,10 @@
 
       const canvas = root.querySelector('.about-physics-canvas');
       const ctx = canvas?.getContext('2d');
-      const tools = [
-        {label:'Codex', bg:'#2563eb', fg:'#fff', w:70},
-        {label:'Gemini', bg:'#16191f', fg:'#fff', w:74},
-        {label:'Python', bg:'#0284c7', fg:'#fff', w:74},
-        {label:'Docker', bg:'#1d4ed8', fg:'#fff', w:74},
-        {label:'GitHub', bg:'#334155', fg:'#fff', w:74},
-        {label:'HTML/JS', bg:'#475569', fg:'#fff', w:82},
-        {label:'SQLite', bg:'#52525b', fg:'#fff', w:70},
-        {label:'Proxifier', bg:'#0f766e', fg:'#fff', w:82}
-      ];
+      const tools = profile.tools.map(({label,bg}) => {
+        const light = [1,3,5].reduce((v,i,k)=>v+parseInt(bg.slice(i,i+2),16)*[.299,.587,.114][k],0)>150;
+        return {label,bg,fg:light?'#111':'#fff',w:Math.min(86,Math.max(60,label.length*9+18))};
+      });
       let pW = 320, pH = 208, bodies = [], dragged = null, dragOx = 0, dragOy = 0, lastX = 0, lastY = 0, raf = 0;
       function layoutBodies() {
         const cols = pW < 300 ? 2 : 3;
@@ -926,7 +956,7 @@
           ctx.fill();
           ctx.restore();
           ctx.fillStyle = b.fg;
-          ctx.fillText(b.label, b.x, b.y + 0.5);
+          ctx.fillText(b.label, b.x, b.y + 0.5,b.w-10);
         }
       }
       function resizePhysics() {
@@ -936,6 +966,8 @@
         const nextW = Math.max(220, Math.round(rect.width));
         const changed = Math.abs(nextW - pW) > 36;
         pW = nextW;
+        pH = Math.max(208,Math.ceil(tools.length/(pW<300?2:3))*44+32);
+        canvas.style.height = pH+'px';
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = pW * dpr;
         canvas.height = pH * dpr;
@@ -1009,12 +1041,14 @@
       const termForm = root.querySelector('.about-term-form');
       const termInput = root.querySelector('.about-term-input');
       const commands = {
-        help: () => '可用命令: whoami · now · stack · site · contact · clear',
-        whoami: () => `${settings.author} — 个人开发者 / 折腾轻量工具与 AI 协作流`,
-        now: () => '[●] Codex + Gemini 协作维护博客\n[●] 四季灯塔场景动效\n[●] 整理零框架开发复盘',
-        stack: () => 'HTML/CSS/JS · Python/SQLite · Docker · GitHub Actions · Codex · Gemini · Proxifier',
+        help: () => '可用命令: '+Object.keys(commands).concat('clear').join(' · '),
+        whoami: () => [settings.author,profile.identity].filter(Boolean).join(' — '),
+        now: () => profile.now,
+        stack: () => tools.map(t=>t.label).join(' · ') || '暂无工具',
         site: () => `${posts.length} 篇文章 · ${notes.length} 条笔记 · ${projects.length} 个项目 · 零构建框架`,
-        contact: () => `${settings.github ? `GitHub: ${settings.github}\n` : ''}Issues: https://github.com/itfetter/itfetter-blog/issues`
+        contact: () => [settings.github && 'GitHub: '+settings.github, profile.email && '邮箱: '+profile.email,
+          profile.wechat && '微信: '+profile.wechat,...profile.links.map(l=>l.label+': '+l.url)].filter(Boolean).join('\n') || '暂无联系方式',
+        ...Object.fromEntries(profile.commands.map(c=>[c.name,()=>c.reply]))
       };
       function printLine(text, cls) {
         const div = document.createElement('div');
@@ -1038,8 +1072,7 @@
         else printLine(`command not found: ${cmd} (try: help)`, 'is-dim');
       }
       if (termBody) {
-        runCmd('whoami');
-        runCmd('now');
+        profile.startup.split(/\s+/).forEach(runCmd);
         root.querySelectorAll('[data-about-cmd]').forEach(chip => {
           chip.addEventListener('click', () => runCmd(chip.dataset.aboutCmd));
         });

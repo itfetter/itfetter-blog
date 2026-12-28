@@ -22,7 +22,7 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const requestedView = location.hash.slice(1);
-  let view = Object.hasOwn(labels,requestedView) || ['settings','categories','logs'].includes(requestedView) ? requestedView : 'overview';
+  let view = Object.hasOwn(labels,requestedView) || ['about','settings','categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
   let editorEvents;
@@ -201,6 +201,7 @@
     });
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
+    if (view === 'about') return aboutManager();
     if (view === 'settings') {
       settingsForm();
     } else if (view === 'overview') {
@@ -1198,6 +1199,145 @@
       };
     }
     if (focus) form.querySelector('[name=title]').focus();
+  }
+
+  function aboutManager() {
+    page.innerHTML = `<div class="admin-page-head"><h2>关于页管理</h2></div>
+      <div class="profile-layout">
+        <form class="admin-editor site-settings"><p>正在加载配置…</p></form>
+        <aside class="profile-preview"><div><strong>实时预览</strong>
+          <select aria-label="预览宽度"><option value="1140">桌面</option><option value="375">手机</option></select></div>
+          <div class="profile-screen"><iframe title="关于页预览"></iframe></div>
+        </aside>
+      </div>`;
+    const frame = page.querySelector('iframe');
+    const device = page.querySelector('select');
+    const form = page.querySelector('form');
+    if (innerWidth < 800) device.value = '375';
+    frame.onload = () => {
+      if (!frame.isConnected) return;
+      const win = frame.contentWindow;
+      if (!win.previewAbout) {
+        form.textContent = '预览加载失败，请刷新重试。';
+        return;
+      }
+      function resize() {
+        const box = frame.parentElement;
+        const scale = Math.min(1,box.clientWidth / Number(device.value));
+        frame.style.width = device.value+'px';
+        frame.style.height = box.clientHeight/scale+'px';
+        frame.style.transform = `scale(${scale})`;
+      }
+      device.onchange = resize;
+      const observer = new ResizeObserver(resize);
+      observer.observe(frame.parentElement);
+      win.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+      const {about,github,profile} = data.settings;
+      const p = profile || win.aboutDefaults;
+      const groups = {tools:'工具栈', commands:'自定义命令', links:'其他链接'};
+      const modules = {clock:'时钟',physics:'工具栈',term:'终端',heat:'发布记录',connect:'联系卡',share:'分享按钮'};
+      function row(key,item={}) {
+        const fields = key==='tools' ? input('label','名称',item.label,20)+input('bg','颜色',item.bg||'#2563eb',7,'color',false)
+          : key==='links' ? input('label','名称',item.label,30)+input('url','网址',item.url,300,'url')
+          : input('name','命令',item.name,20)+textarea('reply','回复',item.reply,800);
+        return `<div class="profile-row" draggable="true">${fields}<div>
+          <button type="button" aria-label="上移" data-act="up">↑</button><button type="button" aria-label="下移" data-act="down">↓</button><button type="button" aria-label="移除" data-act="remove">×</button></div></div>`;
+      }
+      const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
+      form.innerHTML = `<section class="admin-card">
+        <h3>个人资料</h3>
+        <div class="profile-avatar"><img width="44" height="44" alt="头像"><input type="file" hidden accept="image/*"><button type="button" class="secondary" data-upload>上传头像</button><button type="button" class="admin-back" data-reset>恢复默认</button></div>
+        <div class="admin-fields">${input('signature','签名',p.signature,60,'text',false)}${input('status','当前状态',p.status,30,'text',false)}</div>
+        ${textarea('about','关于页正文（Markdown）',about,8000)}
+        <h3>显示模块</h3><div class="profile-switches">${Object.entries(modules).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${p.hidden.includes(k)?'':'checked'}> ${v}</label>`).join('')}</div></section>
+        <details class="admin-card" open><summary>工具栈</summary>${list('tools')}</details>
+        <details class="admin-card"><summary>终端</summary>
+        ${input('identity','身份 · whoami',p.identity,150,'text',false)}
+        ${textarea('now','近期动态 · now',p.now,800,false)}
+        ${input('startup','启动命令（空格分隔）',p.startup,200,'text',false)}
+        <small>stack 和 contact 自动读取工具栈与联系方式。</small>${list('commands')}</details>
+        <details class="admin-card"><summary>联系方式</summary>
+        ${input('github','GitHub',github,300,'url',false)}${input('email','公开邮箱',p.email,150,'email',false)}
+        ${input('wechat','微信',p.wechat,80,'text',false)}${list('links')}</details>
+        ${saveBar('<button type="submit" class="primary">保存关于页</button>')}`;
+      const status = form.querySelector('[data-save-status]');
+      let avatar = p.avatar || '';
+      function collect() {
+        const item = {avatar,hidden:[...form.querySelectorAll('[type=checkbox]:not(:checked)')].map(n=>n.value)};
+        for (const field of form.querySelectorAll('[name]')) {
+          if (!field.closest('[data-list]')) item[field.name] = field.value.trim();
+        }
+        for (const list of form.querySelectorAll('[data-list]')) {
+          item[list.dataset.list] = [...list.children].map(el=>Object.fromEntries([...el.querySelectorAll('[name]')].map(n=>[n.name,n.value.trim()])));
+        }
+        return item;
+      }
+      function preview() {
+        form.querySelector('img').src = avatar ? '/admin'+avatar : '/assets/itfetter-icon.svg';
+        const draft = collect();
+        if (!/^https?:\/\//i.test(draft.github)) draft.github='';
+        draft.links = draft.links.filter(l=>/^https?:\/\//i.test(l.url));
+        draft.commands = draft.commands.filter(c=>/^[a-z][a-z0-9_-]*$/.test(c.name) && !['stack','site','contact','clear','help','whoami','now'].includes(c.name));
+        win.previewAbout(draft);
+      }
+      preview();
+      let timer;
+      function changed() {
+        dirty = true;
+        status.textContent = '有未保存的更改';
+        clearTimeout(timer);
+        timer = setTimeout(()=>{if(frame.isConnected) preview();},150);
+      }
+      form.oninput = changed;
+      form.addEventListener('invalid',e=>{const panel=e.target.closest('details');if(panel) panel.open=true;},true);
+      const file = form.querySelector('[type=file]');
+      file.onchange = async ()=>{
+        if (!file.files.length) return;
+        const submit = form.querySelector('[type=submit]');
+        submit.disabled = true;
+        try { avatar = await uploadImage(file.files[0]); if(form.isConnected) changed(); }
+        catch(e){showStatus(status,e.message,'error');}
+        finally {file.value='';submit.disabled=false;}
+      };
+      form.onclick = e=>{
+        const b=e.target.closest('button');
+        if (!b || b.type==='submit') return;
+        const {act,add} = b.dataset;
+        if (b.hasAttribute('data-upload')) return file.click();
+        if (b.hasAttribute('data-reset')) avatar='';
+        if (add) {
+          const list=b.previousElementSibling;
+          if (list.children.length>=16) return showStatus(status,'最多添加 16 项。','error');
+          list.insertAdjacentHTML('beforeend',row(add));
+          list.lastElementChild.querySelector('input').focus();
+        }
+        if (act) {
+          const r=b.closest('.profile-row');
+          if (act==='remove' && !confirm('移除这一项？')) return;
+          if (act==='remove') r.remove();
+          if (act==='up') r.previousElementSibling?.before(r);
+          if (act==='down') r.nextElementSibling?.after(r);
+        }
+        changed();
+      };
+      let dragging;
+      form.ondragstart=e=>{dragging=e.target.closest('.profile-row');};
+      form.ondragend=()=>{dragging=null;};
+      form.ondragover=e=>{if(dragging)e.preventDefault();};
+      form.ondrop=e=>{
+        const r=e.target.closest('.profile-row');
+        if(!dragging || !r || r===dragging || r.parentNode!==dragging.parentNode)return;
+        e.preventDefault();
+        if(r.compareDocumentPosition(dragging)&4) r.before(dragging);
+        else r.after(dragging);
+        changed();
+      };
+      form.onsubmit=e=>{
+        e.preventDefault();
+        save({collection:'about',item:collect()},{form,status,buttons:[form.querySelector('[type=submit]')],pending:'正在保存…',message:'关于页已保存。'});
+      };
+    };
+    frame.src='/?preview=about#about';
   }
 
   function settingsForm() {
