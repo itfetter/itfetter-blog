@@ -4,6 +4,8 @@
 
 ### DeepSeek 自由设计
 
+[PR #119](https://github.com/itfetter/itfetter-blog/pull/119) 合入 223c98a，[主线检查](https://github.com/itfetter/itfetter-blog/actions/runs/52214371368)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52214371428)通过。生产部署 sha256:119df9a1c0b60f36e5c2669d926b3fd7c0bef5948b205dae2fc66e4e8e8cd02a，容器健康，公网首页、后台入口可访问，admin.js、cover.js、styles.css、server.py 摘要匹配。未在生产登录态重复付费生成，未验真机。
+
 后台「设计封面」保留 10 种模板。登录后 POST /admin/cover 的 generate 支持 provider=svg，复用 DeepSeek 密钥，返回 kind 和 svg。只接受静态图形、文字及本地渐变等白名单内容，校验失败返回 502。浏览器以图片解码，选用才上传 PNG。切换模式保留预览，退出不替换原图。已发出的请求可能计费。
 
 服务器以测试标题真实调用一次，未使用草稿，收到可解析 SVG。用同一份返回在隔离 Chrome 1200×690、375×760、320×544 手机模拟验收，查看模板、空态、自由设计、暗色短屏，优化模式按钮和状态可见性后逐张复查。桌面与 375 宽选用生成 PNG，320 宽取消保留原图。样图小字密集，随后收紧提示词要求只保留标题。隔离 HTTP 与非法 SVG 拒绝检查通过。未在生产后台写文章。

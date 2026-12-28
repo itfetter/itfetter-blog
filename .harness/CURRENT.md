@@ -2,7 +2,7 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| [DeepSeek 自由设计](../PROJECT_HANDOFF.md) | 待 CI | 真实 SVG 返回成功，已在隔离 Chrome 双端复查 |
+| [DeepSeek 自由设计](../PROJECT_HANDOFF.md) | 已上线 223c98a | [主线检查](https://github.com/itfetter/itfetter-blog/actions/runs/52214371368)通过，生产健康。真实 SVG 返回成功，已在隔离 Chrome 双端复查 |
 | [文章与笔记自动保存](../PROJECT_HANDOFF.md) | 已上线 | cf54b8a 双端模拟与 CI 通过，生产容器健康 |
 | [横幅降级与前端异常](../PROJECT_HANDOFF.md) | 已上线 | 8bbcd2c 公网双端正常与脚本失败均通过，详见交接 |
 | [日志红点](../PROJECT_HANDOFF.md) | 已上线 | 98339b8 容器健康，公网 401 已命中最新警告，详见交接 |
