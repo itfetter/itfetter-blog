@@ -2,7 +2,11 @@
 
 ## 当前进度
 
-### 封面双模式
+### 智能模板封面
+
+移除百炼入口和调用，旧 creative 请求返回 400，不删除已有图片或历史密钥。仅 DeepSeek 智能选版，增加黑胶唱片、入场票根、报刊头版。弹窗仅中间滚动，顶部关闭和底部取消固定。隔离 Chrome 1200×612、手机模拟 375×760、320×540 逐张查看，修正票根长标题挤压标签并复查。验证选用、缺密钥提示、取消、遮罩、Esc 保留原图。隔离 HTTP 通过，模拟模型返回，未发起付费请求。
+
+### 封面双模式（历史）
 
 c3f8409 [验证](https://github.com/itfetter/itfetter-blog/actions/runs/52202753682)及[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52202753704)通过。生产镜像 sha256:cbcf8470af10860c2ea0d947cea7c10a17f9c7bbba8adde6c9b061cc9fb74276 健康，admin.js、styles.css 和 server.py 摘要与 Git 一致。公网首页、后台登录、样式 200，含新版规则。未登录生产后台或使用真实生图密钥，模型权限、实际耗时、付费返回与画面质量待验证。
 

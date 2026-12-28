@@ -415,8 +415,8 @@
 
   const coverApi = data => api(data, '/admin/cover');
 
-  function bindDesignSettings(form) {
-    const provider = form.dataset.provider;
+  function bindDesignSettings() {
+    const form = page.querySelector('#design-settings');
     const key = form.elements.token;
     const remove = form.querySelector('[data-key-remove]');
     const status = form.querySelector('[role=status]');
@@ -425,7 +425,7 @@
       controls.disabled = true;
       showStatus(status, action === 'status' ? '正在读取…' : '正在保存…','pending');
       try {
-        const {configured,source,persistent} = await coverApi({action,provider,key:action === 'save' ? key.value.trim() : undefined});
+        const {configured,source,persistent} = await coverApi(action === 'save' ? {action,key:key.value.trim()} : {action});
         key.value = '';
         remove.hidden = !['encrypted','session'].includes(source);
         form.querySelector('[data-key-storage]').textContent = persistent ? '密钥在服务器加密保存，重新登录后仍可使用。' : '当前环境仅支持本次登录。';
@@ -469,29 +469,30 @@
     let design = studio.suggest(title);
     const choices = (name, caption, values) => select(name,caption,Object.entries(values),design[name]);
     dialog.setAttribute('aria-labelledby','design-title');
-    dialog.innerHTML = `<header><h3 id="design-title">设计文章封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
-      <div class="banner-tabs design-modes" role="group" aria-label="生成方式">
-        <button data-mode-key="template" aria-pressed="true">快速模板</button>
-        <button data-mode-key="creative" aria-pressed="false">AI 创意生图</button>
-      </div>
-      <div class="creative-empty" hidden><svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="6" width="26" height="21" rx="4"/><circle cx="11" cy="13" r="2"/><path d="m4 23 7-6 5 4 6-8 7 8"/></svg><strong>根据「${escape(title)}」创作</strong><span>生成后在这里预览，原封面暂不替换</span></div>
-      <canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
+    dialog.innerHTML = `<header><h3 id="design-title">智能模板封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
+      <div class="design-body"><canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
       <div class="design-options">
         ${choices('theme','插画',studio.themes)}
         ${choices('layout','版式',studio.layouts)}
         ${choices('palette','配色',studio.palettes)}
       </div>
       <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，深色版式，突出智能芯片"></label>
-      <p>点击「AI 生成」将向 DeepSeek 发送标题、摘要和补充要求，按用量计费。${scope}</p>
+      <p>点击「智能选版」将向 DeepSeek 发送标题、摘要和补充要求，按用量计费。${scope}</p>
       <div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
-      <footer><button class="secondary" data-generate>AI 生成</button><button class="primary" data-use>使用封面</button></footer>`;
+      </div><footer><button class="secondary" data-cancel>取消</button><button class="secondary" data-generate>智能选版</button><button class="primary" data-use>使用封面</button></footer>`;
     document.body.append(dialog);
     const canvas = dialog.querySelector('canvas');
     const status = dialog.querySelector('[role=status]');
     const generate = dialog.querySelector('[data-generate]');
     const use = dialog.querySelector('[data-use]');
     const close = dialog.querySelector('[data-close]');
-    close.onclick = () => dialog.close();
+    const cancel = dialog.querySelector('[data-cancel]');
+    cancel.onclick = close.onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog || close.disabled) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
     dialog.onclose = () => dialog.remove();
     dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
     const options = dialog.querySelectorAll('select');
@@ -505,71 +506,32 @@
       preview();
       showStatus(status,'预览已更新，未调用 AI。');
     };
-    const modes = dialog.querySelectorAll('[data-mode-key]');
-    const empty = dialog.querySelector('.creative-empty');
-    const hint = dialog.querySelector('input');
-    const notice = dialog.querySelector('p');
-    const templateNotice = notice.textContent;
-    const hints = {template:'',creative:''};
-    let creative = false, artwork, generated = false;
-    function refreshMode() {
-      const ready = creative ? !!artwork : generated;
-      dialog.querySelector('.design-options').hidden = creative;
-      empty.hidden = !creative || ready;
-      canvas.hidden = !empty.hidden;
-      use.disabled = !empty.hidden;
-      generate.textContent = ready ? '重新生成' : creative ? '生成图片' : 'AI 生成';
-      generate.className = use.disabled ? 'primary' : 'secondary';
-      hint.placeholder = creative ? '例如，手绘风格，两台电脑协作编程，留出天空' : '例如，深色版式，突出智能芯片';
-      notice.textContent = creative ? '点击生成将发送标题、摘要和补充要求给 阿里云百炼（北京），不发送正文。每次生成均可能计费。' : templateNotice;
-      if (!creative) preview();
-      else if (artwork) {
-        const height = artwork.width * canvas.height / canvas.width;
-        canvas.getContext('2d').drawImage(artwork,0,(artwork.height-height)/2,artwork.width,height,0,0,canvas.width,canvas.height);
-      }
-    }
-    for (const button of modes) button.onclick = () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      hints[creative ? 'creative' : 'template'] = hint.value;
-      creative = button.dataset.modeKey === 'creative';
-      hint.value = hints[button.dataset.modeKey];
-      for (const mode of modes) mode.setAttribute('aria-pressed',String(mode===button));
-      refreshMode();
-      showStatus(status,creative ? '' : '切换插画、版式和配色可免费预览。');
-    };
     preview();
     generate.onclick = async () => {
-      generate.disabled = use.disabled = hint.disabled = true;
-      for (const option of [...options,...modes]) option.disabled = true;
-      showStatus(status,creative ? '正在绘制，关闭后无法取回结果，仍可能计费。' : '正在生成封面…','pending');
+      generate.disabled = use.disabled = true;
+      for (const option of options) option.disabled = true;
+      showStatus(status,'正在生成封面…','pending');
       try {
-        const result = await coverApi({action:'generate',provider:creative ? 'creative' : 'template',title,
-          summary:form.elements.summary.value,body:creative ? '' : body,hint:hint.value.trim()});
+        const result = await coverApi({action:'generate',provider:'template',title,
+          summary:form.elements.summary.value,body,hint:dialog.querySelector('input').value.trim()});
         if (!dialog.open) return;
-        if (creative) {
-          const image = new Image();
-          image.src = 'data:image/png;base64,' + result.png;
-          await image.decode();
-          artwork = image;
-        } else {
-          design = result.design;
-          generated = true;
-        }
+        design = result.design;
+        preview();
+        generate.textContent = '重新生成';
         showStatus(status,'已生成，点击「使用封面」替换当前封面。','success');
       } catch (error) {
         showStatus(status,error.message + ' 预览保持不变。','error');
       } finally {
-        for (const option of [...options,...modes]) option.disabled = false;
-        generate.disabled = hint.disabled = false;
-        refreshMode();
+        for (const option of options) option.disabled = false;
+        generate.disabled = use.disabled = false;
       }
     };
     use.onclick = async () => {
-      for (const option of [...options,...modes]) option.disabled = true;
-      close.disabled = generate.disabled = use.disabled = true;
+      for (const option of options) option.disabled = true;
+      cancel.disabled = close.disabled = generate.disabled = use.disabled = true;
       showStatus(status,'正在保存封面…','pending');
       try {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve,creative ? 'image/jpeg' : 'image/png',0.92));
+        const blob = await new Promise(resolve => canvas.toBlob(resolve));
         const url = await uploadImage(blob);
         setCover(url, title);
         dialog.close();
@@ -577,8 +539,8 @@
       } catch (error) {
         showStatus(status,error.message,'error');
       } finally {
-        for (const option of [...options,...modes]) option.disabled = false;
-        close.disabled = generate.disabled = use.disabled = false;
+        for (const option of options) option.disabled = false;
+        cancel.disabled = close.disabled = generate.disabled = use.disabled = false;
       }
     };
     dialog.showModal();
@@ -680,7 +642,7 @@
             </div>
             <div class="post-cover-actions">
               <button type="button" class="secondary" data-cover-upload>${item.cover ? '更换封面' : '上传封面'}</button>
-              <button type="button" class="secondary" data-design>AI 生成封面</button>
+              <button type="button" class="secondary" data-design>智能模板封面</button>
               <button type="button" class="admin-back" data-cover-remove>移除</button>
               <input type="file" accept="${imageFormats}" hidden data-cover-file>
             </div>
@@ -1230,16 +1192,13 @@
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
       </div></fieldset></section>
       <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
-      ${[['template','快速模板','DeepSeek','根据文章内容选择插画、版式和配色。'],
-          ['creative','AI 创意生图','阿里云百炼（北京）','根据标题、摘要和补充要求生成一张原创图片，使用千问 Qwen-Image 2.0。']]
-          .map(([provider,caption,service,description]) => `      <form class="admin-card" data-provider="${provider}" id="${provider === 'template' ? 'design-settings' : 'image-settings'}">
-        <h3>${caption} <small data-key-state></small></h3>
-        <p>${description}<span data-key-storage>正在读取保存方式…</span></p>
-        <fieldset><label class="admin-field">${service} API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
+      <form class="admin-card" id="design-settings">
+        <h3>AI 封面设计 <small data-key-state></small></h3>
+        <p>DeepSeek 根据标题、摘要和补充要求选择插画、版式和配色。<span data-key-storage>正在读取保存方式…</span></p>
+        <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
         <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
         <span role="status" class="admin-action-status"></span></div></fieldset>
       </form>
-`).join('')}
       <details class="admin-card password-settings">
         <summary>修改登录密码</summary>
         <form id="password-settings" method="post" action="/admin/password">
@@ -1354,7 +1313,7 @@
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });
     });
-    page.querySelectorAll('form[data-provider]').forEach(bindDesignSettings);
+    bindDesignSettings();
     const passwordForm = page.querySelector('#password-settings');
     passwordForm.addEventListener('submit', async event => {
       event.preventDefault();

@@ -1,6 +1,4 @@
 import argparse
-import base64
-import re
 from diagnostics import Diagnostics, recent
 from http.client import HTTPException
 from urllib.error import HTTPError
@@ -139,8 +137,7 @@ def session_failure(token):
 
 
 def replace_session(previous, token=None, lifetime=0):
-    for provider in COVER_PROVIDERS:
-        SESSION_COVER_KEYS.pop((previous, provider), None)
+    SESSION_COVER_KEYS.pop(previous, None)
     now = int(time())
     with database(write=True) as db:
         db.execute("DELETE FROM admin_sessions WHERE digest=? OR expires_at<=?", (session_digest(previous), now))
@@ -149,7 +146,7 @@ def replace_session(previous, token=None, lifetime=0):
 MASTER_FILE = Path(os.environ["BLOG_COVER_MASTER_FILE"]) if os.environ.get("BLOG_COVER_MASTER_FILE") else None
 
 
-def encrypted_cover(action, token, provider):
+def encrypted_cover(action, token):
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -157,21 +154,20 @@ def encrypted_cover(action, token, provider):
     if len(master) != 32:
         raise OSError("Invalid cover master key")
     cipher = AESGCM(master)
-    slot = 1 if provider == "template" else 2
-    context = b"itfetter:deepseek:v1" if slot == 1 else b"itfetter:creative:v1"
+    context = b"itfetter:deepseek:v1"
     with database(write=action != "status") as db:
         if action == "save":
             nonce = secrets.token_bytes(12)
             value = nonce + cipher.encrypt(nonce, token.encode("ascii"), context)
             db.execute("CREATE TABLE IF NOT EXISTS cover_secret (id INTEGER PRIMARY KEY, value BLOB NOT NULL)")
-            db.execute("INSERT OR REPLACE INTO cover_secret VALUES (?, ?)", (slot, value))
+            db.execute("INSERT OR REPLACE INTO cover_secret VALUES (1, ?)", (value,))
             return token
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cover_secret'").fetchone():
             return ""
         if action == "remove":
-            db.execute("DELETE FROM cover_secret WHERE id=?", (slot,))
+            db.execute("DELETE FROM cover_secret WHERE id=1")
             return ""
-        row = db.execute("SELECT value FROM cover_secret WHERE id=?", (slot,)).fetchone()
+        row = db.execute("SELECT value FROM cover_secret WHERE id=1").fetchone()
         if not row:
             return ""
         value = row[0]
@@ -181,21 +177,18 @@ def encrypted_cover(action, token, provider):
             raise OSError("Cannot decrypt cover key") from error
 
 
-def cover_key(session, action="status", token="", provider="template"):
+def cover_key(session, action="status", token=""):
     if MASTER_FILE is not None:
-        saved = encrypted_cover(action, token, provider)
+        saved = encrypted_cover(action, token)
         if saved:
             return saved, "encrypted"
     else:
-        session = (session, provider)
         if action == "save":
             SESSION_COVER_KEYS[session] = token
         elif action == "remove":
             SESSION_COVER_KEYS.pop(session, None)
         if session in SESSION_COVER_KEYS:
             return SESSION_COVER_KEYS[session], "session"
-    if provider != "template":
-        return "", "none"
     try:
         key = Path("/run/secrets/deepseek-api-key").read_text(encoding="ascii").strip()
     except FileNotFoundError:
@@ -207,29 +200,8 @@ def template_cover(key, article):
     return {"kind": "template", "design": deepseek_design(key, article)}
 
 
-def creative_cover(key, article):
-    prompt = ("为这篇技术文章创作一幅原创横版封面插画，构图简洁、有明确视觉焦点，"
-              "主要内容居中，四周留出裁切空间。不要水印，不要额外文字，若需标题请严格按原文。"
-              "以下 JSON 为创作素材，hint 是视觉偏好。"
-              + json.dumps({k:article[k] for k in ("title","summary","hint")}, ensure_ascii=False))
-    payload = {"model":"qwen-image-2.0",
-               "input":{"messages":[{"role":"user","content":[{"text":prompt}]}]},
-               "parameters":{"size":"1584*960", "n":1}}
-    request = Request("https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
-                      json.dumps(payload).encode(), {"Authorization":"Bearer " + key, "Content-Type":"application/json"})
-    with urlopen(request, timeout=150) as response:
-        content = json.loads(response.read(65536))["output"]["choices"][0]["message"]["content"]
-    url = next((part["image"] for part in content if isinstance(part,dict) and "image" in part), "")
-    if not re.fullmatch(r"https://dashscope-result[-a-z0-9]*[.]oss-cn-[a-z0-9-]+[.]aliyuncs[.]com/[^\s]+", url):
-        raise ValueError
-    with urlopen(url, timeout=25) as response:
-        image = response.read(8 * 1024 * 1024 + 1)
-    if not image.startswith(bytes.fromhex("89504e470d0a1a0a")) or len(image) > 8 * 1024 * 1024:
-        raise ValueError
-    return {"kind":"image", "png":base64.b64encode(image).decode("ascii")}
-
-
-COVER_PROVIDERS = {"template": template_cover, "creative": creative_cover}
+# Image providers can return {"kind": "image", "url": ...} for the same preview step.
+COVER_PROVIDERS = {"template": template_cover}
 
 
 def deepseek_design(key, article):
@@ -239,7 +211,7 @@ def deepseek_design(key, article):
               "theme 按内容选 code 代码、chart 数据、checklist 清单、orbit 星球、books 阅读、server 部署、chip 人工智能、peak 山景。"
               "palette 限 blue、jade、amber、violet、rose、slate。按正文主旨独立选择 layout，优先遵循用户的版式偏好。"
               "读书、索引和写作选 folio 装帧书封，性能监测、统计趋势选 signal 数据曲线，架构、部署与原理选 plan 工程图纸，"
-              "旅行、生活和个人回顾选 vista 山海长卷。其余可用 split 左文右图讲解步骤、night 深色反排表现技术、poster 居中海报突出单个对象。"
+              "旅行、生活和个人回顾选 vista 山海长卷。工具评测选 record 黑胶唱片，活动与实践教程选 ticket 入场票根，资讯综述选 gazette 报刊头版。其余可用 split 左文右图讲解步骤、night 深色反排表现技术、poster 居中海报突出单个对象。"
               "label 为概括主题的 2 到 8 字中文短语。")
     payload = {"model": "deepseek-flash", "thinking": {"type": "disabled"},
                "response_format": {"type": "json_object"}, "max_tokens": 256,
@@ -251,7 +223,7 @@ def deepseek_design(key, article):
         design = json.loads(json.load(response)["choices"][0]["message"]["content"])
     if (design["theme"] not in ("code", "chart", "checklist", "orbit", "books", "server", "chip", "peak")
             or design["palette"] not in ("blue", "jade", "amber", "violet", "rose", "slate")
-            or design.get("layout", "split") not in ("split", "night", "poster", "folio", "signal", "plan", "vista")
+            or design.get("layout", "split") not in ("split", "night", "poster", "folio", "signal", "plan", "vista", "record", "ticket", "gazette")
             or not isinstance(design["label"], str) or not 1 <= len(design["label"].strip()) <= 12):
         raise ValueError
     design.setdefault("layout", "split")
@@ -563,17 +535,16 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(length)))
             self.operation(data)
             action = data["action"]
-            provider = data.get("provider", "template")
-            if provider not in COVER_PROVIDERS:
+            if data.get("provider", "template") != "template":
                 raise ValueError
             if action in ("save", "remove", "status"):
                 key = data["key"] if action == "save" else ""
                 if action == "save" and not (isinstance(key, str) and 16 <= len(key) <= 256
                                              and key.isascii() and key.isprintable() and " " not in key):
                     raise ValueError
-                active, source = cover_key(self.session_token(), action, key, provider)
+                active, source = cover_key(self.session_token(), action, key)
                 return self.send_json(200, {"configured": bool(active), "source": source, "persistent": MASTER_FILE is not None})
-            if action != "generate" or "provider" not in data:
+            if action != "generate" or data["provider"] not in COVER_PROVIDERS:
                 raise ValueError
             article = {}
             for field, limit in (("title", 500), ("summary", 2000), ("hint", 200), ("body", 2400)):
@@ -583,25 +554,21 @@ class BlogHandler(Diagnostics, BaseHTTPRequestHandler):
                 article[field] = value.strip()
             if not article["title"]:
                 raise ValueError
-            key, _ = cover_key(self.session_token(), provider=provider)
+            key, _ = cover_key(self.session_token())
         except (KeyError, TypeError, ValueError):
             return self.send_json(400, {"error": "请检查密钥或封面参数。"})
         except (OSError, sqlite3.Error, ImportError):
             return self.send_json(500, {"error": "无法读写密钥，请检查服务器主密钥与加密环境。"})
-        service = "阿里云百炼（北京）" if provider == "creative" else "DeepSeek"
         if not key:
-            return self.send_json(409, {"error": f"请先在站点设置中保存 {service} API Key。"})
+            return self.send_json(409, {"error": "请先在站点设置中保存 DeepSeek API Key。"})
         try:
-            result = COVER_PROVIDERS[provider](key, article)
+            result = COVER_PROVIDERS[data["provider"]](key, article)
         except HTTPError as error:
-            message = {400:"请调整生成要求或检查模型支持。", 401:"密钥无效，请在站点设置中更换。",
-                       402:"余额不足。", 403:"请检查服务地区和模型访问权限。",
-                       429:"请检查额度或稍后重试。"}.get(error.code, "请求失败，请稍后重试。")
-            return self.send_json(502, {"error":service + " " + message})
-        except TimeoutError:
-            return self.send_json(504, {"error":"生成超时，请先核对服务商用量再重试。"})
+            message = {401: "密钥无效，请在站点设置中更换。", 402: "DeepSeek 余额不足。",
+                       429: "请求过于频繁，请稍后重试。"}.get(error.code, "DeepSeek 请求失败，请稍后重试。")
+            return self.send_json(502, {"error": message})
         except (OSError, HTTPException, KeyError, IndexError, TypeError, ValueError):
-            return self.send_json(502, {"error": f"未取得有效的 {service} 封面，请检查服务连接。"})
+            return self.send_json(502, {"error": "未取得有效的封面方案，请重试。"})
         self.send_json(200, result)
 
     def save_admin_content(self):

@@ -537,7 +537,7 @@ async function verify(socket, invalidImage) {
     const dialog = document.querySelector('.cover-design');
     const canvas = dialog.querySelector('canvas');
     const picks = dialog.querySelectorAll('select');
-    if (Array.from(picks, s=>s.options.length).join() !== '8,7,6') return false;
+    if (Array.from(picks, s=>s.options.length).join() !== '8,10,6') return false;
     const ctx = canvas.getContext('2d');
     const signatures = new Set();
     for (const select of picks) {
@@ -563,14 +563,8 @@ async function verify(socket, invalidImage) {
   assert.equal(Array.from(coverBodies[0]).length,2400);
   assert.match(coverBodies[0],/^开头.*中间.*结尾$/s);
   await hasWidth('cover designer');
-  await click('[data-mode-key=creative]');
-  assert.equal(await evaluate("document.querySelector('[data-use]').disabled"), true);
-  await click('[data-generate]');
-  await wait('creative key guidance', "document.querySelector('.cover-design [role=status]').textContent.includes('百炼')");
-  assert.equal(coverBodies[1],'');
-  await click('[data-mode-key=template]');
-  assert.equal(await evaluate("document.querySelector('[data-use]').disabled"), false);
-  await click('.cover-design [data-close]');
+  await click('.cover-design [data-cancel]');
+  assert.equal(await evaluate("document.querySelector('[name=cover]').value"),'');
   await wait('previous designer removed', "!document.querySelector('.cover-design')");
   await evaluate("document.querySelector('#article-editor textarea').select()");
   await send('Input.insertText',{text:''});
@@ -578,7 +572,7 @@ async function verify(socket, invalidImage) {
   await click('[data-design]');
   await click('[data-generate]');
   await wait('retry without body', "document.querySelector('.cover-design [role=status]').textContent.includes('站点设置')");
-  assert.equal(coverBodies[2],'');
+  assert.equal(coverBodies[1],'');
   assert.ok(await evaluate("document.querySelector('.cover-design p').textContent.includes('正文为空')"));
   socket.removeEventListener('message',observeCover);
   await send('Network.disable');
