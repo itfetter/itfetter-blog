@@ -1630,3 +1630,14 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .profile-preview{grid-row:1;position:static}
   .profile-screen{height:40dvh}
 }
+
+.settings-head{justify-content:flex-start;gap:clamp(16px,3vw,48px);flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.settings-head nav{display:flex;gap:clamp(14px,2vw,32px)}
+.settings-head button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:14px 2px;cursor:pointer;font-weight:600}
+.settings-head button:hover,.settings-head button[aria-current]{color:var(--accent)}
+.settings-head button[aria-current]{border-color:currentColor}
+@media(max-width:720px){
+  .settings-head{display:block}
+  .settings-head nav{justify-content:space-between;gap:4px}
+  .settings-head button{font-size:clamp(12px,3.5vw,14px);padding-inline:0}
+}
