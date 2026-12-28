@@ -1551,6 +1551,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .about-term-body{flex:1;padding:11px 13px;font-size:.8rem;line-height:1.65;overflow-y:auto;max-height:168px}
 .about-term-line{margin-bottom:5px;white-space:pre-wrap;word-break:break-word}
 .about-term-line.is-ok{color:#4ade80}
+.about-term-line :is(a,button){background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere;max-width:100%;text-align:left}
+.about-term-line :is(a,button):is(:hover,:focus-visible){color:#fff}
 .about-term-line.is-dim{color:var(--about-term-muted)}
 .about-t-prompt{color:#60a5fa;font-weight:700}
 .about-term-form{

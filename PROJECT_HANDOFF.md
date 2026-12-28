@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[终端联系方式](.harness/tasks/terminal-contact.md) contact 邮箱点击复制，GitHub 新标签打开。
+
 [复制邮箱](.harness/tasks/copy-email.md) 联系卡点击复制地址，取代 mailto，终端不变。[PR #122](https://github.com/itfetter/itfetter-blog/pull/122) 合入 8bdafa6，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52247082134)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52247198998)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52247198915)通过。已上线，容器健康，index.html 摘要一致，公网双端模拟复查通过，未写系统剪贴板。
 
 [关于页管理](.harness/tasks/about-manager.md) 支持资料、模块、工具、终端和联系方式实时预览。原横幅仍在站点设置。联系卡及 contact 使用公开邮箱，移除 Issues 和提示语。[PR #121](https://github.com/itfetter/itfetter-blog/pull/121) 合入 f5de849。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52245336401)、[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/52245434993)、[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/52245434936)通过。生产容器健康，五个运行文件摘要一致。公网 1280 和 375 宽 Chrome 复查 stack、contact 与邮箱卡通过。未用真机，未写生产后台。
