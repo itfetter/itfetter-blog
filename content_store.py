@@ -135,6 +135,42 @@ def update_content(data, change):
     collection = change.get("collection")
     item_id = change.get("id")
     values = change.get("item")
+    if collection == "about":
+        if not isinstance(values, dict):
+            raise ValueError("关于页格式有误。")
+        shared = text_fields(values, {"about": 8000, "github": 300}, ("github",))
+        validate_url(shared["github"])
+        limits = {"email": 150, "wechat": 80, "avatar": 150, "identity": 150,
+                  "status": 30, "signature": 60, "now": 800, "startup": 200}
+        profile = text_fields(values, limits, limits)
+        if profile["email"] and not re.fullmatch(r"[^\s@?#&]+@[^\s@?#&]+", profile["email"]):
+            raise ValueError("请检查邮箱。")
+        if profile["avatar"] and not MEDIA_URL.fullmatch(profile["avatar"]):
+            raise ValueError("请重新上传头像。")
+        hidden = values.get("hidden")
+        if not isinstance(hidden, list) or any(k not in ("clock","physics","term","heat","connect","share") for k in hidden):
+            raise ValueError("模块设置有误。")
+        profile["hidden"] = hidden
+        names = {"whoami","now","stack","contact","help","site","clear"}
+        for key, fields in (("tools", {"label": 20, "bg": 7}), ("commands", {"name": 20, "reply": 800}), ("links", {"label": 30, "url": 300})):
+            rows = values.get(key)
+            if not isinstance(rows, list) or len(rows) > 16 or not all(isinstance(row, dict) for row in rows):
+                raise ValueError("每组最多 16 项。")
+            profile[key] = [text_fields(row, fields) for row in rows]
+            for row in profile[key]:
+                if key == "tools" and not re.fullmatch(r"#[0-9a-fA-F]{6}", row["bg"]):
+                    raise ValueError("工具颜色无效。")
+                if key == "links":
+                    validate_url(row["url"])
+                if key == "commands":
+                    name = row["name"]
+                    if not re.fullmatch(r"[a-z][a-z0-9_-]*", name) or name in names:
+                        raise ValueError("命令重复或格式错误，请用小写英文开头。")
+                    names.add(name)
+        if not set(profile["startup"].split()) <= names:
+            raise ValueError("启动命令不存在，请检查名称。")
+        data["settings"].update(shared, profile=profile)
+        return
     if collection == "categories":
         return change_category(data, change)
     if collection == "settings":
@@ -159,6 +195,8 @@ def update_content(data, change):
         if image and not MEDIA_URL.fullmatch(image) and not image.startswith("assets/"):
             validate_url(image)
         settings["featured"] = data["settings"].get("featured", "")
+        if "profile" in data["settings"]:
+            settings["profile"] = data["settings"]["profile"]
         data["settings"] = settings
         return
 
@@ -324,6 +362,10 @@ def put_metadata(db, key, value):
             match = MEDIA_URL.fullmatch(banner.get("image", ""))
             if match:
                 db.execute("INSERT INTO public_media VALUES ('settings',?,?)", ("banner-" + page, match[1]))
+        db.execute("DELETE FROM public_media WHERE collection='settings' AND entry_id='avatar'")
+        avatar = MEDIA_URL.fullmatch(value.get("profile", {}).get("avatar", ""))
+        if avatar:
+            db.execute("INSERT INTO public_media VALUES ('settings','avatar',?)", (avatar[1],))
         image = MEDIA_URL.fullmatch(value.get("cardImage", ""))
         if image and value.get("cardTitle"):
             db.execute("INSERT INTO public_media VALUES ('settings','home-card',?)", (image.group(1),))

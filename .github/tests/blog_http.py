@@ -100,6 +100,16 @@ def verify(base, server):
         new_key = list(added["topics"])[-1] if group == "posts" else added["noteKinds"][-1]
         request("/admin/content", {**category, "action": "delete", "key": new_key}, client=admin)
         assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
+    profile = {"about": contents["settings"]["about"], "github": contents["settings"].get("github", ""),
+               "email": "editor@example.org", "tools": [{"label": "Python", "bg": "#123456"}],
+               "hidden": [], "commands": [], "links": [], "startup": "stack contact"}
+    change = {"collection": "about", "item": profile}
+    request("/admin/content", change, expected=401)
+    request("/admin/content", {**change, "item": {**profile, "commands": [{"name":"stack","reply":"duplicate"}]}}, client=admin, expected=400)
+    request("/admin/content", change, client=admin)
+    request("/admin/content", {"collection":"settings","item":contents["settings"]}, client=admin)
+    saved_profile = json.loads(request("/admin/content", client=admin))["settings"]["profile"]
+    assert saved_profile["tools"] == profile["tools"] and saved_profile["email"] == profile["email"]
     for field in ("period", "season", "motion"):
         request("/admin/content", {"collection":"settings","item":{**contents["settings"],field:"invalid"}}, client=admin, expected=400)
     request("/admin/media", b"ordinary text", client=admin, expected=415)
