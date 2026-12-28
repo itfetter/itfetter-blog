@@ -1,7 +1,7 @@
 // Cover artwork uses a fixed 1320 × 800 print area, independent of the preview size.
 window.coverStudio = (() => {
   const themes = {checklist:'发布清单',code:'代码窗口',chart:'数据看板',orbit:'行星轨道',books:'阅读手记',server:'云端机房',chip:'智能芯片',peak:'山间日出'};
-  const layouts = {split:'左文右图',night:'夜色反排',poster:'居中海报',folio:'装帧书封',signal:'数据曲线',plan:'工程图纸',vista:'山海长卷'};
+  const layouts = {split:'左文右图',night:'夜色反排',poster:'居中海报',folio:'装帧书封',signal:'数据曲线',plan:'工程图纸',vista:'山海长卷',record:'黑胶唱片',ticket:'入场票根',gazette:'报刊头版'};
   const colors = {
     jade:['松石绿','#ebfaf4','#063e40','#078375','#58dac0','#ffb855'],
     blue:['海湾蓝','#eff6ff','#112957','#255fd1','#75caff','#ffb35b'],
@@ -188,7 +188,7 @@ window.coverStudio = (() => {
     }
     c.restore();
   }
-  function typeset(c,title,width,poster,family='"Microsoft YaHei", "PingFang SC", sans-serif') {
+  function typeset(c,title,width,poster,family='"Microsoft YaHei", "PingFang SC", sans-serif',startSize=poster?92:100) {
     const phrases = /(发布前清单|编程|工作流|部署|开发|检查)/g;
     const segmenter = typeof Intl.Segmenter === 'function' && new Intl.Segmenter('zh',{granularity:'word'});
     const words = segmenter
@@ -197,7 +197,7 @@ window.coverStudio = (() => {
       : title.match(/[a-zA-Z0-9]+|./gu);
     const maxLines = poster ? 2 : 4;
     let lines;
-    for (let size=poster?92:100; size>=56; size-=4) {
+    for (let size=startSize; size>=56; size-=4) {
       c.font = '800 '+size+'px '+family;
       const measure = str => c.measureText(str).width;
       const tokens = words.flatMap(word => measure(word)>width ? Array.from(word) : [word]);
@@ -260,12 +260,12 @@ window.coverStudio = (() => {
       c.font='600 34px "Microsoft YaHei",sans-serif';
       c.fillText(text,x,y,width);
     }
-    function heading(x,y,width,color,center=false,book=false) {
+    function heading(x,y,width,color,center=false,book=false,maxLines=2) {
       c.save();
       c.textAlign=center?'center':'left';
       c.textBaseline='middle';
       c.fillStyle=color;
-      const {lines,step}=typeset(c,title,width,true,book?serif:undefined);
+      const {lines,step}=typeset(c,title,width,maxLines===2,book?serif:undefined,maxLines===4?80:92);
       lines.forEach((line,i)=>c.fillText(line,x,y+(i-(lines.length-1)/2)*step,width));
       c.restore();
     }
@@ -277,7 +277,41 @@ window.coverStudio = (() => {
       c.restore();
     }
     c.save();
-    if (layout==='folio') {
+    if (layout==='record') {
+      rect(0,0,1320,800,ink);
+      circle(268,396,396,'#101320');
+      for(let r=184;r<396;r+=12) path(`M${268-r} 396a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0`,light+'36',2);
+      circle(268,396,176,paper);
+      motif(268,396,.54);
+      rect(562,0,758,800,paper);
+      rect(562,0,12,800,accent);
+      caption(label,636,104,accent,610);
+      heading(636,398,620,ink,false,false,4);
+      rect(636,676,610,3,ink);
+      caption(site,636,744,ink,610);
+    } else if (layout==='ticket') {
+      rect(0,0,1320,800,accent);
+      rect(50,60,1220,680,paper);
+      rect(940,60,330,680,light);
+      for(let y=96;y<705;y+=30) rect(938,y,4,14,ink);
+      for(const y of [60,740]) circle(940,y,30,accent);
+      caption(label,110,137,accent,740);
+      heading(110,399,770,ink,false,false,4);
+      caption(site,110,698,ink,740);
+      motif(1106,338,.51);
+      for(let x=990;x<1210;x+=10) rect(x,574,2+(x%7),72,ink);
+    } else if (layout==='gazette') {
+      rect(0,0,1320,800,paper);
+      caption(site,70,88,ink,610);
+      caption(label,1250,88,accent,540,'right');
+      rect(70,120,1180,7,ink);
+      rect(70,136,1180,2,ink);
+      heading(660,304,1180,ink,true,true);
+      rect(70,468,1180,286,light);
+      for(let i=0;i<3;i++) path(`M70 ${615+i*28} Q400 ${310+i*50} 660 610 T1250 ${590+i*30}`,accent,6);
+      circle(660,610,139,paper);
+      motif(660,610,.47);
+    } else if (layout==='folio') {
       rect(0,0,1320,800,'#faf3df');
       rect(0,0,106,800,ink);
       for(let i=0;i<1320;i+=5) rect(i,0,1,800,ink+'08');
@@ -364,7 +398,7 @@ window.coverStudio = (() => {
 
   function draw(canvas,title,site,{theme,palette,layout,label}) {
     const c = canvas.getContext('2d');
-    if (['folio','signal','plan','vista'].includes(layout)) {
+    if (['folio','signal','plan','vista','record','ticket','gazette'].includes(layout)) {
       return drawEdition(c,title,site,{theme,palette,layout,label});
     }
     const [,paper,ink,accent,light,gold] = colors[palette];
