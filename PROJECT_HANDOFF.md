@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[关于页卡片与交互](.harness/tasks/about-bento.md)已完成双端隔离复核，待 CI 和部署。
+[关于页卡片与交互](.harness/tasks/about-bento.md)已通过 [PR #120](https://github.com/itfetter/itfetter-blog/pull/120) 合入 5389400。[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/52239564678)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52239564704)通过，生产容器健康、文件摘要匹配，公网桌面和手机模拟复查通过。自定义横幅和减少动态效果使用隔离环境验证，未验真机。
 
 [每次修改独立建卡](.harness/tasks/harness-task-policy.md)已写入项目 AGENTS.md，覆盖纯文档修改、验证和上线回写。本次仅更新文档，无需部署。
 

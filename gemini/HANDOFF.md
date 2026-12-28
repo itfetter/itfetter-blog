@@ -40,7 +40,6 @@
   - 发现并优化了 `Activity Pulse` SVG 在桌面 8 列卡片右侧留白过多的问题（由 24 周扩展为 36 周并铺满卡片宽度），二轮复查桌面与手机均对称清晰、无裁切与重叠。
   - 验证用临时目录 `gemini/_tmp/` 已彻底删除，未向 C 盘写入任何文件。
 
-## 待接手与下一步
-- 本分支为新建独立分支 **`gemini-about-bento`**，未合并至 `main`、未执行生产部署。
-- 因 `.github/workflows/verify-blog.yml` 仅对 `main`、`gemini` push 和 PR 触发，建议 Codex 接手时创建 PR 至 `main` 自动跑完完整 GitHub Actions（`blog_http.py` + `blog_browser.cjs`），并在真机触屏上确认物理沙盒拖拽手感与帧率表现后合入上线。
-- 如后续希望在「联系卡片」加入真实邮箱，只需在配置或模板中替换一处链接/按钮即可。
+## 接手结果
+
+Codex 复核后修复自定义背景覆盖、减少动态效果与手机命令按钮等问题。[PR #120](https://github.com/itfetter/itfetter-blog/pull/120) 已合并，5389400 已上线并复查公网双端。详见[任务卡](../.harness/tasks/about-bento.md)。
