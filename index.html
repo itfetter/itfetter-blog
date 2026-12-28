@@ -767,7 +767,7 @@
                   <span class="about-mag-sub mono">/${escapeHtml(ghHandle)} ↗</span>
                 </a>
 ` : ''}
-                ${profile.email ? `<a class="about-mag-row" href="mailto:${escapeHtml(profile.email)}"><span class="about-mag-left">✉ 邮箱</span><span class="about-mag-sub">${escapeHtml(profile.email)}</span></a>` : ''}
+                ${profile.email ? `<button class="about-mag-row" type="button" data-copy-email title="复制邮箱地址"><span class="about-mag-left">✉ 邮箱</span><span class="about-mag-sub" data-about-copy-label aria-live="polite">${escapeHtml(profile.email)}</span></button>` : ''}
                 ${profile.wechat ? `<div class="about-mag-row">微信 <span class="about-mag-sub">${escapeHtml(profile.wechat)}</span></div>` : ''}
                 ${profile.links.map(l=>`<a class="about-mag-row" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)} ↗</a>`).join('')}
                 <button class="about-mag-row" type="button" data-about-copy-url>
@@ -828,16 +828,18 @@
         hero.addEventListener('pointerleave', () => { hero.style.transform = ''; });
       }
 
-      root.querySelectorAll('[data-about-copy-url]').forEach(btn => {
+      root.querySelectorAll('[data-about-copy-url], [data-copy-email]').forEach(btn => {
+        const email = btn.hasAttribute('data-copy-email');
         let restore;
         const label = btn.querySelector('[data-about-copy-label]') || btn;
         const prev = label.textContent;
         btn.addEventListener('click', async () => {
           clearTimeout(restore);
           try {
-            await navigator.clipboard.writeText(location.origin + '/');
+            await navigator.clipboard.writeText(email ? profile.email : location.origin + '/');
             label.textContent = '已复制';
           } catch {
+            if (email) { window.prompt('请手动复制邮箱地址', profile.email); return; }
             label.textContent = '请复制地址栏';
           }
           restore = setTimeout(() => { if (!disposed) label.textContent = prev; }, 1800);
