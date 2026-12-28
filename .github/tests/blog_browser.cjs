@@ -135,6 +135,13 @@ async function verify(socket, invalidImage) {
       })()`), true);
     }
     if (route === 'about') {
+      await evaluate("navigator.clipboard.writeText = async text => {window.copiedValue = text}; true");
+      await click('[data-copy-email]');
+      await wait('email copied', "document.querySelector('[data-copy-email]').innerText.includes('已复制')");
+      assert.equal(await evaluate('window.copiedValue'), 'itfetterit@gmail.com');
+      await click('.about-mag-row[data-about-copy-url]');
+      assert.equal(await evaluate('window.copiedValue'), url + '/');
+      await evaluate('delete navigator.clipboard.writeText');
       await click('[data-about-cmd=site]');
       assert.ok(await evaluate("document.querySelector('.about-term-body').textContent.includes(blogContent.posts.length + ' 篇文章')"));
       await evaluate("paintBanner(document.querySelector('.about-hero-card'),{banners:{about:{image:'/assets/first-release.jpg'}}},'about')");
