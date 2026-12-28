@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[终端联系方式](.harness/tasks/terminal-contact.md) contact 邮箱点击复制，GitHub 新标签打开。
+[终端联系方式](.harness/tasks/terminal-contact.md) contact 邮箱点击复制，GitHub 新标签打开。[PR #123](https://github.com/itfetter/itfetter-blog/pull/123) 合入 4c6895b，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52270285542)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52270399101)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52270399146)通过。生产健康，页面和样式摘要匹配。公网同尺寸双端复查通过，未写系统剪贴板，未用真机。
 
 [复制邮箱](.harness/tasks/copy-email.md) 联系卡点击复制地址，取代 mailto，终端不变。[PR #122](https://github.com/itfetter/itfetter-blog/pull/122) 合入 8bdafa6，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52247082134)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52247198998)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52247198915)通过。已上线，容器健康，index.html 摘要一致，公网双端模拟复查通过，未写系统剪贴板。
 
