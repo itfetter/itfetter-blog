@@ -136,8 +136,14 @@ async function verify(socket, invalidImage) {
     }
     if (route === 'about') {
       await evaluate("navigator.clipboard.writeText = async text => {window.copiedValue = text}; true");
-      await click('[data-copy-email]');
-      await wait('email copied', "document.querySelector('[data-copy-email]').innerText.includes('已复制')");
+      await evaluate("document.querySelector('.about-term-input').value='contact';document.querySelector('.about-term-form').requestSubmit()");
+      assert.equal(await evaluate("document.querySelector('.about-term-line a').href"),'https://github.com/itfetter');
+      await click('.about-term-line [data-copy-email]');
+      assert.equal(await evaluate('window.copiedValue'), 'itfetterit@gmail.com');
+      await wait('terminal email copied', "document.querySelector('.about-term-line button').textContent==='已复制'");
+      await evaluate("window.copiedValue=''");
+      await click('.about-mag-row[data-copy-email]');
+      await wait('email copied', "document.querySelector('.about-mag-row[data-copy-email]').innerText.includes('已复制')");
       assert.equal(await evaluate('window.copiedValue'), 'itfetterit@gmail.com');
       await click('.about-mag-row[data-about-copy-url]');
       assert.equal(await evaluate('window.copiedValue'), url + '/');

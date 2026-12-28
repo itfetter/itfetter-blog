@@ -2,6 +2,7 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
+| [终端联系方式](tasks/terminal-contact.md) | 待 CI | Codex 上线 |
 | [复制邮箱](tasks/copy-email.md) | 已上线 | 8bdafa6 双端复查通过 |
 | [关于页管理](tasks/about-manager.md) | 已上线 | f5de849 双端复查通过 |
 

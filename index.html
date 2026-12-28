@@ -828,7 +828,8 @@
         hero.addEventListener('pointerleave', () => { hero.style.transform = ''; });
       }
 
-      root.querySelectorAll('[data-about-copy-url], [data-copy-email]').forEach(btn => {
+      root.querySelectorAll('[data-about-copy-url], [data-copy-email]').forEach(bindCopy);
+      function bindCopy(btn) {
         const email = btn.hasAttribute('data-copy-email');
         let restore;
         const label = btn.querySelector('[data-about-copy-label]') || btn;
@@ -844,7 +845,7 @@
           }
           restore = setTimeout(() => { if (!disposed) label.textContent = prev; }, 1800);
         });
-      });
+      }
 
       const svgNS = 'http://www.w3.org/2000/svg';
       const ticks = root.querySelector('[data-about-ticks]');
@@ -1048,14 +1049,40 @@
         now: () => profile.now,
         stack: () => tools.map(t=>t.label).join(' · ') || '暂无工具',
         site: () => `${posts.length} 篇文章 · ${notes.length} 条笔记 · ${projects.length} 个项目 · 零构建框架`,
-        contact: () => [settings.github && 'GitHub: '+settings.github, profile.email && '邮箱: '+profile.email,
-          profile.wechat && '微信: '+profile.wechat,...profile.links.map(l=>l.label+': '+l.url)].filter(Boolean).join('\n') || '暂无联系方式',
+        contact: contactOutput,
         ...Object.fromEntries(profile.commands.map(c=>[c.name,()=>c.reply]))
       };
+      function contactOutput() {
+        const output = document.createDocumentFragment();
+        function add(label, value) {
+          if (output.hasChildNodes()) output.append('\n');
+          output.append(label + ': ', value);
+        }
+        if (settings.github) {
+          const link = document.createElement('a');
+          link.href = link.textContent = settings.github;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          add('GitHub', link);
+        }
+        if (profile.email) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.copyEmail = '';
+          button.title = '复制邮箱地址';
+          button.setAttribute('aria-live','polite');
+          button.textContent = profile.email;
+          bindCopy(button);
+          add('邮箱', button);
+        }
+        if (profile.wechat) add('微信', profile.wechat);
+        profile.links.forEach(l=>add(l.label,l.url));
+        return output.hasChildNodes() ? output : '暂无联系方式';
+      }
       function printLine(text, cls) {
         const div = document.createElement('div');
         div.className = 'about-term-line' + (cls ? ' ' + cls : '');
-        div.textContent = text;
+        div.append(text);
         termBody.appendChild(div);
         termBody.scrollTop = termBody.scrollHeight;
       }
