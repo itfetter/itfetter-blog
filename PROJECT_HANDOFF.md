@@ -4,6 +4,8 @@
 
 ### 封面双模式
 
+c3f8409 [验证](https://github.com/itfetter/itfetter-blog/actions/runs/52202753682)及[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52202753704)通过。生产镜像 sha256:cbcf8470af10860c2ea0d947cea7c10a17f9c7bbba8adde6c9b061cc9fb74276 健康，admin.js、styles.css 和 server.py 摘要与 Git 一致。公网首页、后台登录、样式 200，含新版规则。未登录生产后台或使用真实生图密钥，模型权限、实际耗时、付费返回与画面质量待验证。
+
 默认快速模板沿用 DeepSeek。生产容器无法连接 OpenAI，百炼北京域名可达，选择 qwen-image-2.0 同步接口。/admin/cover 的 creative 与 template 分开保存密钥，沿用已有加密存储（槽 2 与 1）和会话回退。仅发送标题、摘要和补充要求给百炼。服务器读取临时 OSS 图片后返回 PNG 数据，选用才走原媒体上传。关闭生成窗口不会取消上游计费。
 
 隔离 Chrome 1280 与 375 手机模拟逐张目视设置、双模式、空状态、图片预览并切换回原模式、选用图片和保存草稿。模拟百炼与 OSS 响应，不含真实付费生图、生产账号写入或真机测试。
