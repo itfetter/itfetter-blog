@@ -431,7 +431,7 @@ async function verify(socket, invalidImage) {
   await click('#admin-confirm [value=confirm]');
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
-  await wait('settings loaded', "!!document.querySelector('#export-site')");
+  await wait('settings loaded', "!!document.querySelector('.settings-preview')");
   await hasWidth('admin settings');
   for (const season of ['spring','summer','winter','autumn']) {
     await evaluate(`(() => {
@@ -467,6 +467,11 @@ async function verify(socket, invalidImage) {
   })()`), true, 'Keep the road on the static background while the sea animates');
   await click('.site-settings [type=submit]');
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
+  await click('[data-settings-page=about]');
+  await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
+  await click('[data-settings-page=security]');
+  await wait('export', "!!document.querySelector('#export-site')");
+  await click('[data-settings-page=design]');
   await wait('no API key', "document.querySelector('[data-key-state]').textContent === '未配置'");
   await evaluate("document.querySelector('#design-settings input').value='isolated-cover-test-key';document.querySelector('#design-settings').requestSubmit()");
   await wait('key saved and cleared', "document.querySelector('[data-key-state]').textContent === '已加密保存' && !document.querySelector('#design-settings input').value");
@@ -480,6 +485,8 @@ async function verify(socket, invalidImage) {
     if (!saved.configured || JSON.stringify(saved).includes('isolated-cover-test-key')) throw Error('key status');
     return (await request('remove')).configured === false;
   })()`);
+  await click('[data-settings-page=settings]');
+  await wait('appearance', "!!document.querySelector('.site-settings input[name=title]')");
   await evaluate(`(() => {
     const title = document.querySelector('.site-settings input[name=title]');
     title.value = 'A'.repeat(70);

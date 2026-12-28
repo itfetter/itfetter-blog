@@ -21,8 +21,9 @@
   const textarea = (name, label, value, limit, required = true, placeholder = '') => `<label class="admin-field">${fieldLabel(label,required)}<textarea name="${name}" maxlength="${limit}"${placeholder ? ` placeholder="${escape(placeholder)}"` : ''}${required ? ' required' : ''}>${escape(value || '')}</textarea></label>`;
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
+  const settingsPages = {settings:'站点外观',about:'关于页',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash.slice(1);
-  let view = Object.hasOwn(labels,requestedView) || ['about','settings','categories','logs'].includes(requestedView) ? requestedView : 'overview';
+  let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
   let editorEvents;
@@ -196,14 +197,20 @@
   function render() {
     editorEvents?.abort();
     document.querySelectorAll('[data-view]').forEach(button => {
-      if (button.dataset.view === view) button.setAttribute('aria-current','page');
+      if (button.dataset.view === (Object.hasOwn(settingsPages,view) ? 'settings' : view)) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
-    if (view === 'about') return aboutManager();
-    if (view === 'settings') {
-      settingsForm();
+    if (Object.hasOwn(settingsPages,view)) {
+      ({settings:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
+      page.insertAdjacentHTML('afterbegin',`<div class="admin-page-head settings-head"><h2>站点设置</h2>
+        <nav aria-label="站点设置">${Object.entries(settingsPages).map(([key,label])=>
+          `<button type="button" data-settings-page="${key}"${key===view?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
+      page.querySelectorAll('[data-settings-page]').forEach(button=>button.onclick=async()=>{
+        const next=button.dataset.settingsPage;
+        if (next!==view && await switchView(next)) page.querySelector('.settings-head [aria-current]')?.focus({preventScroll:true});
+      });
     } else if (view === 'overview') {
       page.innerHTML = `<div class="admin-page-head"><div><h2>写作台</h2><p>${escape(data.settings.author)} · ${escape(data.settings.title)}</p></div><div class="compose-actions"><button type="button" class="secondary" data-compose="notes">写笔记</button><button type="button" class="primary" id="quick-post" data-compose="posts">新建文章</button></div></div>
         <div class="admin-metrics">${Object.entries(labels).map(([key,label]) => `<button type="button" class="admin-metric" data-open="${key}"><strong>${data[key].filter(item => item.status === 'published').length}</strong><span>已发布${label}</span><small>${data[key].filter(item => !item.scheduledAt && (item.status === 'draft' || item.draft)).length} 条草稿</small></button>`).join('')}</div>
@@ -1202,7 +1209,7 @@
   }
 
   function aboutManager() {
-    page.innerHTML = `<div class="admin-page-head"><h2>关于页管理</h2></div>
+    page.innerHTML = `
       <div class="profile-layout">
         <form class="admin-editor site-settings"><p>正在加载配置…</p></form>
         <aside class="profile-preview"><div><strong>实时预览</strong>
@@ -1345,7 +1352,7 @@
     const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
     const banners = structuredClone(settings.banners || {});
     let active = 'home';
-    page.innerHTML = `<div class="admin-page-head"><div><h2>站点设置</h2><p>保存后所有页面的更改一起生效。</p></div></div>
+    page.innerHTML = `
       <form class="admin-editor site-settings"><section class="admin-card"><h3>页面横幅</h3>
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>
@@ -1374,26 +1381,7 @@
       <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
       </div></fieldset></section>
-      <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
-      <form class="admin-card" id="design-settings">
-        <h3>AI 封面设计 <small data-key-state></small></h3>
-        <p>DeepSeek 根据标题、摘要和补充要求选择智能模板或绘制 SVG，两种模式共用一个密钥。<span data-key-storage>正在读取保存方式…</span></p>
-        <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
-        <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
-        <span role="status" class="admin-action-status"></span></div></fieldset>
-      </form>
-      <details class="admin-card password-settings">
-        <summary>修改登录密码</summary>
-        <form id="password-settings" method="post" action="/admin/password">
-          <label class="admin-field">当前密码<input type="password" name="current" autocomplete="current-password" required></label>
-          <label class="admin-field">新密码<input type="password" name="new" autocomplete="new-password" minlength="6" maxlength="256" required aria-describedby="password-hint"></label>
-          <label class="admin-field">确认新密码<input type="password" name="confirm" autocomplete="new-password" minlength="6" maxlength="256" required></label>
-          <p id="password-hint">至少 6 位。保存后请使用新密码重新登录。</p>
-          <p class="form-error" role="alert" hidden></p>
-          <button type="submit" class="primary">保存新密码</button>
-        </form>
-      </details>
-      <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
+      ${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>`;
     const form = page.querySelector('.admin-editor');
     const fields = form.elements;
     const tabs = form.querySelectorAll('[data-banner]');
@@ -1492,11 +1480,36 @@
       }
       const fields = new FormData(form);
       for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
-      save({collection:'settings',item:{...Object.fromEntries(fields),banners}},{
+      save({collection:'settings',item:{about:settings.about,github:settings.github,...Object.fromEntries(fields),banners}},{
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
       });
     });
+  }
+
+  function designPage() {
+    page.innerHTML = `<form class="admin-card" id="design-settings">
+        <h3>AI 封面设计 <small data-key-state></small></h3>
+        <p>DeepSeek 根据标题、摘要和补充要求选择智能模板或绘制 SVG，两种模式共用一个密钥。<span data-key-storage>正在读取保存方式…</span></p>
+        <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
+        <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
+        <span role="status" class="admin-action-status"></span></div></fieldset>
+      </form>`;
     bindDesignSettings();
+  }
+
+  function securityPage() {
+    page.innerHTML = `<details class="admin-card password-settings">
+        <summary>修改登录密码</summary>
+        <form id="password-settings" method="post" action="/admin/password">
+          <label class="admin-field">当前密码<input type="password" name="current" autocomplete="current-password" required></label>
+          <label class="admin-field">新密码<input type="password" name="new" autocomplete="new-password" minlength="6" maxlength="256" required aria-describedby="password-hint"></label>
+          <label class="admin-field">确认新密码<input type="password" name="confirm" autocomplete="new-password" minlength="6" maxlength="256" required></label>
+          <p id="password-hint">至少 6 位。保存后请使用新密码重新登录。</p>
+          <p class="form-error" role="alert" hidden></p>
+          <button type="submit" class="primary">保存新密码</button>
+        </form>
+      </details>
+      <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
     const passwordForm = page.querySelector('#password-settings');
     passwordForm.addEventListener('submit', async event => {
       event.preventDefault();
