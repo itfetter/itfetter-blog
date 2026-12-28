@@ -469,17 +469,23 @@
     let design = studio.suggest(title);
     const choices = (name, caption, values) => select(name,caption,Object.entries(values),design[name]);
     dialog.setAttribute('aria-labelledby','design-title');
-    dialog.innerHTML = `<header><h3 id="design-title">智能模板封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
-      <div class="design-body"><canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
+    dialog.innerHTML = `<header><h3 id="design-title">设计封面</h3><button type="button" class="admin-back" data-close>关闭</button></header>
+      <div class="design-modes" role="group" aria-label="设计模式">
+        <button type="button" data-provider="template" aria-pressed="true">智能模板</button>
+        <button type="button" data-provider="svg" aria-pressed="false">AI 自由设计</button>
+      </div>
+      <div class="design-body">
+      <div class="design-empty" hidden><strong>用文章内容绘制 SVG</strong><span>可指定画面风格，或让 DeepSeek 自由构图</span></div>
+      <canvas width="1320" height="800" aria-label="封面效果预览"></canvas>
       <div class="design-options">
         ${choices('theme','插画',studio.themes)}
         ${choices('layout','版式',studio.layouts)}
         ${choices('palette','配色',studio.palettes)}
       </div>
       <label class="admin-field">补充要求（选填）<input maxlength="200" placeholder="例如，深色版式，突出智能芯片"></label>
-      <p>点击「智能选版」将向 DeepSeek 发送标题、摘要和补充要求，按用量计费。${scope}</p>
-      <div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
-      </div><footer><button class="secondary" data-cancel>取消</button><button class="secondary" data-generate>智能选版</button><button class="primary" data-use>使用封面</button></footer>`;
+      <p>生成时将向 DeepSeek 发送标题、摘要和补充要求，按用量计费。${scope}</p>
+      </div><div role="status" class="admin-action-status">切换插画、版式和配色可免费预览。</div>
+      <footer><button class="secondary" data-cancel>取消</button><button class="secondary" data-generate>智能选版</button><button class="primary" data-use>使用封面</button></footer>`;
     document.body.append(dialog);
     const canvas = dialog.querySelector('canvas');
     const status = dialog.querySelector('[role=status]');
@@ -495,11 +501,40 @@
     };
     dialog.onclose = () => dialog.remove();
     dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+    const modes = dialog.querySelectorAll('[data-provider]');
+    const hint = dialog.querySelector('input');
     const options = dialog.querySelectorAll('select');
+    const controls = [...options,...modes,hint];
+    const empty = dialog.querySelector('.design-empty');
+    let free = false;
+    let artwork = null;
     function preview() {
+      empty.hidden = !free || !!artwork;
+      canvas.hidden = free && !artwork;
+      use.hidden = use.disabled = canvas.hidden;
+      generate.className = canvas.hidden ? 'primary' : 'secondary';
+      dialog.querySelector('.design-options').hidden = free;
+      hint.placeholder = free ? '例如，深蓝夜空与卫星' : '例如，深色版式，突出智能芯片';
+      generate.textContent = free ? (artwork ? '重新绘制' : '生成 SVG') : '智能选版';
+      if (free) {
+        if (artwork) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(artwork,0,0);
+        }
+        return;
+      }
+
       for (const option of options) option.value = design[option.name];
       studio.draw(canvas,title,data.settings.title,design);
     }
+    for (const mode of modes) mode.onclick = () => {
+      free = mode.dataset.provider === 'svg';
+      for (const button of modes) button.setAttribute('aria-pressed',String(mode === button));
+      preview();
+      dialog.querySelector('.design-body').scrollTop = 0;
+      showStatus(status,free ? '自由绘制通常更慢，消耗更多 Token。' : '切换插画、版式和配色可免费预览。');
+    };
     for (const option of options) option.onchange = () => {
       design[option.name] = option.value;
       if (option.name === 'theme') design.label = studio.themes[design.theme];
@@ -509,25 +544,33 @@
     preview();
     generate.onclick = async () => {
       generate.disabled = use.disabled = true;
-      for (const option of options) option.disabled = true;
-      showStatus(status,'正在生成封面…','pending');
+      for (const option of controls) option.disabled = true;
+      showStatus(status,free ? 'DeepSeek 正在绘制，请稍候…' : '正在生成封面…','pending');
       try {
-        const result = await coverApi({action:'generate',provider:'template',title,
-          summary:form.elements.summary.value,body,hint:dialog.querySelector('input').value.trim()});
+        const result = await coverApi({action:'generate',provider:free ? 'svg' : 'template',title,
+          summary:form.elements.summary.value,body,hint:hint.value.trim()});
         if (!dialog.open) return;
-        design = result.design;
+        if (free) {
+          const image = new Image();
+          image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(result.svg);
+          try { await image.decode(); }
+          catch { throw new Error('封面无法显示，请重新生成。'); }
+          if (!dialog.open) return;
+          artwork = image;
+        } else design = result.design;
         preview();
-        generate.textContent = '重新生成';
+        dialog.querySelector('.design-body').scrollTop = 0;
         showStatus(status,'已生成，点击「使用封面」替换当前封面。','success');
       } catch (error) {
         showStatus(status,error.message + ' 预览保持不变。','error');
       } finally {
-        for (const option of options) option.disabled = false;
-        generate.disabled = use.disabled = false;
+        for (const option of controls) option.disabled = false;
+        generate.disabled = false;
+        use.disabled = free && !artwork;
       }
     };
     use.onclick = async () => {
-      for (const option of options) option.disabled = true;
+      for (const option of controls) option.disabled = true;
       cancel.disabled = close.disabled = generate.disabled = use.disabled = true;
       showStatus(status,'正在保存封面…','pending');
       try {
@@ -539,7 +582,7 @@
       } catch (error) {
         showStatus(status,error.message,'error');
       } finally {
-        for (const option of options) option.disabled = false;
+        for (const option of controls) option.disabled = false;
         cancel.disabled = close.disabled = generate.disabled = use.disabled = false;
       }
     };
@@ -642,7 +685,7 @@
             </div>
             <div class="post-cover-actions">
               <button type="button" class="secondary" data-cover-upload>${item.cover ? '更换封面' : '上传封面'}</button>
-              <button type="button" class="secondary" data-design>智能模板封面</button>
+              <button type="button" class="secondary" data-design>设计封面</button>
               <button type="button" class="admin-back" data-cover-remove>移除</button>
               <input type="file" accept="${imageFormats}" hidden data-cover-file>
             </div>
@@ -1194,7 +1237,7 @@
       <section class="admin-card"><h3>关于与联系方式</h3>${textarea('about','关于页正文（Markdown）',settings.about,8000)}${input('github','GitHub 链接',settings.github,300,'url',false)}</section>${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>
       <form class="admin-card" id="design-settings">
         <h3>AI 封面设计 <small data-key-state></small></h3>
-        <p>DeepSeek 根据标题、摘要和补充要求选择插画、版式和配色。<span data-key-storage>正在读取保存方式…</span></p>
+        <p>DeepSeek 根据标题、摘要和补充要求选择智能模板或绘制 SVG，两种模式共用一个密钥。<span data-key-storage>正在读取保存方式…</span></p>
         <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
         <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
         <span role="status" class="admin-action-status"></span></div></fieldset>

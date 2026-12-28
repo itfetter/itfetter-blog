@@ -169,6 +169,7 @@ def verify(base, server):
 
     token = "isolated-persistence-test-key"
     generation = {"action":"generate", "provider":"template", "title":"开发记录", "summary":"", "hint":""}
+    request("/admin/cover", {**generation, "provider":"svg"}, client=admin, expected=409)
     for body in (None, "文" * 2401):
         request("/admin/cover", {**generation, "body":body}, client=admin, expected=400)
     request("/admin/cover", {"action":"save", "provider":"creative", "key":token}, client=admin, expected=400)
@@ -208,6 +209,18 @@ def verify_cover_provider():
     design = {"theme": "server", "palette": "slate", "layout": "night", "label": "发布"}
     def response(value):
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())
+    svg = '<svg viewBox="0 0 1320 800"><text x="80" y="120">版本检查</text></svg>'
+    raw = json.dumps({"choices": [{"message": {"content": svg}}]}).encode()
+    with patch.object(server, "urlopen", return_value=BytesIO(raw)) as api:
+        result = server.svg_cover("test", article)
+        assert result["kind"] == "svg" and 'width="1320"' in result["svg"]
+        assert api.call_args.args[0].get_header("Authorization") == "Bearer test"
+    for invalid in ('<script/>', '<g onclick="x"/>', '<image href="file"/>', '<rect fill="url(https://example.org)"/>'):
+        try:
+            server.static_svg(svg.replace("</svg>", invalid + "</svg>"))
+        except ValueError:
+            continue
+        raise AssertionError("unsafe SVG accepted")
     for layout in ("folio", "signal", "plan", "vista", "record", "ticket", "gazette"):
         with patch.object(server, "urlopen", return_value=response({**design, "layout":layout})) as provider:
             assert server.deepseek_design("test", article)["layout"] == layout
