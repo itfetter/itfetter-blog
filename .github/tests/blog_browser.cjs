@@ -563,6 +563,10 @@ async function verify(socket, invalidImage) {
   assert.equal(Array.from(coverBodies[0]).length,2400);
   assert.match(coverBodies[0],/^开头.*中间.*结尾$/s);
   await hasWidth('cover designer');
+  await click('[data-provider=svg]');
+  assert.ok(await evaluate("document.querySelector('[data-use]').disabled && !document.querySelector('.design-empty').hidden"));
+  await click('[data-provider=template]');
+  assert.ok(await evaluate("!document.querySelector('[data-use]').disabled && !document.querySelector('.cover-design canvas').hidden"));
   await click('.cover-design [data-cancel]');
   assert.equal(await evaluate("document.querySelector('[name=cover]').value"),'');
   await wait('previous designer removed', "!document.querySelector('.cover-design')");

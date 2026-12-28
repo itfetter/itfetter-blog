@@ -2,6 +2,12 @@
 
 ## 当前进度
 
+### DeepSeek 自由设计
+
+后台「设计封面」保留 10 种模板。登录后 POST /admin/cover 的 generate 支持 provider=svg，复用 DeepSeek 密钥，返回 kind 和 svg。只接受静态图形、文字及本地渐变等白名单内容，校验失败返回 502。浏览器以图片解码，选用才上传 PNG。切换模式保留预览，退出不替换原图。已发出的请求可能计费。
+
+服务器以测试标题真实调用一次，未使用草稿，收到可解析 SVG。用同一份返回在隔离 Chrome 1200×690、375×760、320×544 手机模拟验收，查看模板、空态、自由设计、暗色短屏，优化模式按钮和状态可见性后逐张复查。桌面与 375 宽选用生成 PNG，320 宽取消保留原图。样图小字密集，随后收紧提示词要求只保留标题。隔离 HTTP 与非法 SVG 拒绝检查通过。未在生产后台写文章。
+
 ### 智能模板封面
 
 [PR #118](https://github.com/itfetter/itfetter-blog/pull/118) 合并至 4497ae2，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/52205227469)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/52205227468)通过。已上线 sha256:57573f48cb7722990bd65860813f06b265e7a30b36792e301d5df2f6c177c188，容器健康，公网首页和后台入口可访问。admin.js、cover.js、styles.css、server.py 与主线摘要一致。未登录生产后台或在真机上验证。
