@@ -4,6 +4,8 @@
 
 ### 智能模板封面
 
+[PR #118](https://github.com/itfetter/itfetter-blog/pull/118) 合并至 4497ae2，[主线验证](https://github.com/itfetter/itfetter-blog/actions/runs/52205227469)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/52205227468)通过。已上线 sha256:57573f48cb7722990bd65860813f06b265e7a30b36792e301d5df2f6c177c188，容器健康，公网首页和后台入口可访问。admin.js、cover.js、styles.css、server.py 与主线摘要一致。未登录生产后台或在真机上验证。
+
 移除百炼入口和调用，旧 creative 请求返回 400，不删除已有图片或历史密钥。仅 DeepSeek 智能选版，增加黑胶唱片、入场票根、报刊头版。弹窗仅中间滚动，顶部关闭和底部取消固定。隔离 Chrome 1200×612、手机模拟 375×760、320×540 逐张查看，修正票根长标题挤压标签并复查。验证选用、缺密钥提示、取消、遮罩、Esc 保留原图。隔离 HTTP 通过，模拟模型返回，未发起付费请求。
 
 ### 封面双模式（历史）
