@@ -2,6 +2,12 @@
 
 ## 当前进度
 
+[关于页卡片与交互](.harness/tasks/about-bento.md)已完成双端隔离复核，待 CI 和部署。
+
+[每次修改独立建卡](.harness/tasks/harness-task-policy.md)已写入项目 AGENTS.md，覆盖纯文档修改、验证和上线回写。本次仅更新文档，无需部署。
+
+[Harness 历史补录索引](.harness/ARCHIVE.md)按功能关联提交、验收范围和后续调整。本次只整理文档，未重新测试或部署。
+
 ### DeepSeek 自由设计
 
 [PR #119](https://github.com/itfetter/itfetter-blog/pull/119) 合入 223c98a，[主线检查](https://github.com/itfetter/itfetter-blog/actions/runs/52214371368)和[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52214371428)通过。生产部署 sha256:119df9a1c0b60f36e5c2669d926b3fd7c0bef5948b205dae2fc66e4e8e8cd02a，容器健康，公网首页、后台入口可访问，admin.js、cover.js、styles.css、server.py 摘要匹配。未在生产登录态重复付费生成，未验真机。

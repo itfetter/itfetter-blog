@@ -80,6 +80,7 @@
     let currentPost = '';
     let currentSeries = '';
     let pendingReturn;
+    let unmountAbout = null;
 
     const noteLink = note => `#notes/${encodeURIComponent(note.id)}`;
     const projectLink = project => `#projects/${encodeURIComponent(project.id)}`;
@@ -623,17 +624,487 @@
     }
 
     function about() {
-      return `<header class="section-scene page-intro" data-section="about">
-        <p class="about-label">关于本站</p>${bannerCopy('about')}
-        </header><div class="about-page about-content"><div class="about-copy"><p class="lede">我喜欢把平时遇到的小麻烦做成工具。这里记下我是怎么做的，也聊聊把 AI 用进开发之后，哪些地方真的省了时间。</p>
-        ${settings.github ? `<a class="secondary" href="${escapeHtml(settings.github)}">访问 GitHub <span aria-hidden="true">↗</span></a>` : ''}
-        </div><div class="about-grid">
-        ${settings.about.trim() ? `<section class="reading about-story" aria-labelledby="about-story"><h2 id="about-story">我在这里写什么</h2>${renderMarkdown(markdownBlocks(settings.about))}</section>` : ''}
-        <nav class="about-links" aria-labelledby="about-links"><h2 id="about-links">从这里开始</h2>
-        <a href="#archive"><span>文章归档</span><span aria-hidden="true">→</span></a>
-        <a href="#notes"><span>开发笔记</span><span aria-hidden="true">→</span></a>
-        <a href="#projects"><span>项目与实验</span><span aria-hidden="true">→</span></a>
-        </nav></div></div>`;
+      const ghUrl = settings.github || 'https://github.com/itfetter';
+      const ghHandle = ghUrl.replace(/^https?:\/\/github\.com\/?/i, '').replace(/\/+$/, '') || 'itfetter';
+      const issuesUrl = 'https://github.com/itfetter/itfetter-blog/issues';
+      const aboutNote = settings.about.trim()
+        ? `<div class="about-bento-note reading">${renderMarkdown(markdownBlocks(settings.about))}</div>`
+        : '';
+      return `<div class="about-bento-page">
+        <div class="about-bento-grid">
+          <div class="about-bento-span-8 about-tilt-stage">
+            <header class="section-scene page-intro about-bento-cell about-hero-card" data-section="about">
+              <div class="about-hero-glare" aria-hidden="true"></div>
+              <div class="about-hero-pills">
+                <span class="about-glass-pill"><span class="about-live-dot" aria-hidden="true"></span>在线折腾</span>
+                <span class="about-glass-pill mono">3D · 移动鼠标</span>
+              </div>
+              <div class="about-hero-bar">
+                <div class="about-hero-id">
+                  <img class="mark" src="assets/itfetter-icon.svg" alt="" width="38" height="38">
+                  <div>
+                    <p class="about-label">关于本站</p>
+                    ${bannerCopy('about')}
+                  </div>
+                </div>
+                <div class="about-hero-actions">
+                  ${settings.github ? `<a class="about-glass-btn is-primary" href="${escapeHtml(settings.github)}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>` : ''}
+                  <button class="about-glass-btn" type="button" data-about-copy-url>复制本站链接</button>
+                </div>
+              </div>
+            </header>
+          </div>
+
+          <section class="about-bento-cell about-bento-span-4 about-clock-card" aria-label="本地时间">
+            <div class="about-bento-inner about-clock-inner">
+              <div class="about-widget-kicker"><span>Local Time</span><span class="mono" data-about-period>DAY</span></div>
+              <div class="about-clock-center">
+                <svg class="about-analog-clock" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="56" fill="var(--bg)" stroke="var(--strong-line)" stroke-width="1.5"/>
+                  <g data-about-ticks></g>
+                  <line data-about-hour x1="60" y1="60" x2="60" y2="31" stroke="var(--ink)" stroke-width="3.6" stroke-linecap="round"/>
+                  <line data-about-min x1="60" y1="60" x2="60" y2="22" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+                  <line data-about-sec x1="60" y1="64" x2="60" y2="17" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle cx="60" cy="60" r="3.5" fill="var(--accent)"/>
+                </svg>
+                <div class="about-clock-readout">
+                  <div class="about-digital-time mono" data-about-time>--:--:--</div>
+                  <div class="about-digital-date mono" data-about-date>----.--.--</div>
+                </div>
+              </div>
+              <div class="about-daylight">
+                <div class="about-daylight-meta"><span>今日进度</span><span class="mono" data-about-pct>0%</span></div>
+                <div class="about-daylight-track"><div class="about-daylight-fill" data-about-fill></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="about-bento-cell about-bento-span-5 about-physics-card" aria-label="常用工具栈沙盒">
+            <div class="about-bento-inner about-physics-inner">
+              <div class="about-physics-head">
+                <span class="about-widget-kicker">Stack Sandbox</span>
+                <button class="about-mini-btn" type="button" data-about-shake>摇一摇</button>
+              </div>
+              <div class="about-physics-box">
+                <canvas class="about-physics-canvas" aria-label="可拖拽投掷的工具栈标签"></canvas>
+              </div>
+              <div class="about-physics-hint"><span>拖动标签扔着玩</span><span class="mono">8 tools</span></div>
+            </div>
+          </section>
+
+          <section class="about-bento-cell about-bento-span-7 about-term-card" aria-label="交互终端">
+            <div class="about-term-top">
+              <div class="about-traffic" aria-hidden="true"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i></div>
+              <span class="about-term-title mono">${escapeHtml(settings.author)}@blog ~ zsh</span>
+              <span class="about-term-title mono">interactive</span>
+            </div>
+            <div class="about-term-chips">
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="whoami">whoami</button>
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="now">now</button>
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="stack">stack</button>
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="site">site</button>
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="contact">contact</button>
+              <button class="about-cmd-chip mono" type="button" data-about-cmd="clear">clear</button>
+            </div>
+            <div class="about-term-body mono" aria-live="polite"></div>
+            <form class="about-term-form">
+              <span class="about-t-prompt mono" aria-hidden="true">$</span>
+              <input class="about-term-input mono" type="text" placeholder="输入 help 查看可用命令…" autocomplete="off" aria-label="终端命令输入">
+            </form>
+          </section>
+
+          <section class="about-bento-cell about-bento-span-8 about-heat-card" aria-label="写作活跃记录">
+            <div class="about-bento-inner about-heat-inner">
+              <div class="about-widget-kicker">
+                <span>Activity Pulse</span>
+                <span class="about-heat-readout mono" data-about-heat-note>近 36 周发布记录</span>
+              </div>
+              <div class="about-heat-scroll">
+                <svg class="about-heat-svg" viewBox="0 0 576 114" aria-label="按实际发布日期生成的活跃格子"></svg>
+              </div>
+              <div class="about-heat-footer">
+                <span class="mono">${posts.length} 篇文章 · ${notes.length} 条笔记 · ${projects.length} 个项目</span>
+                <span class="about-heat-legend" aria-hidden="true"><span>少</span><i style="background:var(--about-h0)"></i><i style="background:var(--about-h1)"></i><i style="background:var(--about-h2)"></i><i style="background:var(--about-h3)"></i><span>多</span></span>
+              </div>
+              ${aboutNote}
+            </div>
+          </section>
+
+          <section class="about-bento-cell about-bento-span-4 about-connect-card" aria-label="联系与交流">
+            <div class="about-bento-inner about-connect-inner">
+              <div class="about-widget-kicker"><span>Connect</span><span class="mono">OPEN</span></div>
+              <div class="about-mag-list">
+                <a class="about-mag-row" href="${escapeHtml(ghUrl)}" target="_blank" rel="noopener">
+                  <span class="about-mag-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.1.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.66.35-1.11.63-1.37-2.22-.26-4.55-1.14-4.55-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.7.12 2.5.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9v2.82c0 .27.18.6.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+                    GitHub
+                  </span>
+                  <span class="about-mag-sub mono">/${escapeHtml(ghHandle)} ↗</span>
+                </a>
+                <a class="about-mag-row" href="${escapeHtml(issuesUrl)}" target="_blank" rel="noopener">
+                  <span class="about-mag-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+                    Issues 纠错
+                  </span>
+                  <span class="about-mag-sub">交流反馈 ↗</span>
+                </a>
+                <button class="about-mag-row" type="button" data-about-copy-url>
+                  <span class="about-mag-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    分享本站
+                  </span>
+                  <span class="about-mag-sub" data-about-copy-label>复制链接</span>
+                </button>
+              </div>
+              <p class="about-connect-note">站内记录均来自个人实操；若旧做法已过期，欢迎提 Issue 提醒。</p>
+            </div>
+          </section>
+        </div>
+      </div>`;
+    }
+
+    function mountAboutBento() {
+      const root = main.querySelector('.about-bento-page');
+      if (!root) return null;
+      const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+      const isReduced = () => reducedQuery.matches;
+      let disposed = false;
+
+      root.querySelectorAll('.about-bento-cell').forEach(cell => {
+        cell.addEventListener('pointermove', event => {
+          const rect = cell.getBoundingClientRect();
+          cell.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+          cell.style.setProperty('--my', `${event.clientY - rect.top}px`);
+        });
+      });
+
+      const hero = root.querySelector('.about-hero-card');
+      if (hero) {
+        hero.addEventListener('pointermove', event => {
+          if (isReduced() || event.pointerType === 'touch') return;
+          const rect = hero.getBoundingClientRect();
+          const px = (event.clientX - rect.left) / rect.width;
+          const py = (event.clientY - rect.top) / rect.height;
+          hero.style.setProperty('--mx', `${px * 100}%`);
+          hero.style.setProperty('--my', `${py * 100}%`);
+          hero.style.transform = `rotateX(${((0.5 - py) * 6).toFixed(2)}deg) rotateY(${((px - 0.5) * 8).toFixed(2)}deg)`;
+        });
+        hero.addEventListener('pointerleave', () => { hero.style.transform = ''; });
+      }
+
+      root.querySelectorAll('[data-about-copy-url]').forEach(btn => {
+        let restore;
+        const label = btn.querySelector('[data-about-copy-label]') || btn;
+        const prev = label.textContent;
+        btn.addEventListener('click', async () => {
+          clearTimeout(restore);
+          try {
+            await navigator.clipboard.writeText(location.origin + '/');
+            label.textContent = '已复制';
+          } catch {
+            label.textContent = '请复制地址栏';
+          }
+          restore = setTimeout(() => { if (!disposed) label.textContent = prev; }, 1800);
+        });
+      });
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const ticks = root.querySelector('[data-about-ticks]');
+      if (ticks) {
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * Math.PI) / 6;
+          const r1 = i % 3 === 0 ? 45 : 48;
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', String(60 + Math.sin(ang) * r1));
+          line.setAttribute('y1', String(60 - Math.cos(ang) * r1));
+          line.setAttribute('x2', String(60 + Math.sin(ang) * 52));
+          line.setAttribute('y2', String(60 - Math.cos(ang) * 52));
+          line.setAttribute('stroke', i % 3 === 0 ? 'var(--ink)' : 'var(--strong-line)');
+          line.setAttribute('stroke-width', i % 3 === 0 ? '2' : '1.3');
+          line.setAttribute('stroke-linecap', 'round');
+          ticks.appendChild(line);
+        }
+      }
+      const elTime = root.querySelector('[data-about-time]');
+      const elDate = root.querySelector('[data-about-date]');
+      const elPeriod = root.querySelector('[data-about-period]');
+      const elPct = root.querySelector('[data-about-pct]');
+      const elFill = root.querySelector('[data-about-fill]');
+      const elHour = root.querySelector('[data-about-hour]');
+      const elMin = root.querySelector('[data-about-min]');
+      const elSec = root.querySelector('[data-about-sec]');
+      const pad2 = n => String(n).padStart(2, '0');
+      function updateClock() {
+        const now = new Date();
+        const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+        if (elTime) elTime.textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+        if (elDate) elDate.textContent = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
+        if (elPeriod) elPeriod.textContent = h >= 6 && h < 18 ? 'DAY' : 'NIGHT';
+        const pct = Math.round(((h * 3600 + m * 60 + s) / 86400) * 100);
+        if (elPct) elPct.textContent = `${pct}%`;
+        if (elFill) elFill.style.width = `${pct}%`;
+        if (elHour) elHour.setAttribute('transform', `rotate(${((h % 12) + m / 60) * 30} 60 60)`);
+        if (elMin) elMin.setAttribute('transform', `rotate(${(m + s / 60) * 6} 60 60)`);
+        if (elSec) elSec.setAttribute('transform', `rotate(${s * 6} 60 60)`);
+      }
+      updateClock();
+      const clockTimer = setInterval(updateClock, 1000);
+
+      const canvas = root.querySelector('.about-physics-canvas');
+      const ctx = canvas?.getContext('2d');
+      const tools = [
+        {label:'Codex', bg:'#2563eb', fg:'#fff', w:70},
+        {label:'Gemini', bg:'#16191f', fg:'#fff', w:74},
+        {label:'Python', bg:'#0284c7', fg:'#fff', w:74},
+        {label:'Docker', bg:'#1d4ed8', fg:'#fff', w:74},
+        {label:'GitHub', bg:'#334155', fg:'#fff', w:74},
+        {label:'HTML/JS', bg:'#475569', fg:'#fff', w:82},
+        {label:'SQLite', bg:'#52525b', fg:'#fff', w:70},
+        {label:'Proxifier', bg:'#0f766e', fg:'#fff', w:82}
+      ];
+      let pW = 320, pH = 208, bodies = [], dragged = null, dragOx = 0, dragOy = 0, lastX = 0, lastY = 0, raf = 0;
+      function layoutBodies() {
+        const cols = pW < 300 ? 2 : 3;
+        const cellW = (pW - 20) / cols;
+        bodies = tools.map((t, i) => ({
+          ...t, h:30,
+          x: 10 + (i % cols + 0.5) * cellW,
+          y: isReduced() ? 36 + Math.floor(i / cols) * 44 : 26 + Math.floor(i / cols) * 38,
+          vx: isReduced() ? 0 : (Math.random() - 0.5) * 2.2,
+          vy: 0
+        }));
+      }
+      function resolveOverlaps() {
+        for (let pass = 0; pass < 6; pass++) {
+          for (let i = 0; i < bodies.length; i++) {
+            for (let j = i + 1; j < bodies.length; j++) {
+              const a = bodies[i], b = bodies[j];
+              const dx = b.x - a.x, dy = b.y - a.y;
+              const minX = (a.w + b.w) / 2 + 5, minY = (a.h + b.h) / 2 + 5;
+              if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+                const ox = minX - Math.abs(dx), oy = minY - Math.abs(dy);
+                if (oy < ox) {
+                  const s = dy >= 0 ? 1 : -1;
+                  if (a !== dragged) a.y -= s * oy * 0.52;
+                  if (b !== dragged) b.y += s * oy * 0.52;
+                } else {
+                  const s = dx >= 0 ? 1 : -1;
+                  if (a !== dragged) a.x -= s * ox * 0.52;
+                  if (b !== dragged) b.x += s * ox * 0.52;
+                }
+              }
+            }
+          }
+          for (const b of bodies) {
+            const hw = b.w / 2 + 7, hh = b.h / 2 + 7;
+            b.x = Math.min(Math.max(hw, b.x), pW - hw);
+            b.y = Math.min(Math.max(hh, b.y), pH - hh);
+          }
+        }
+      }
+      function drawPhysics() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, pW, pH);
+        const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && systemTheme.matches);
+        ctx.font = '600 12px system-ui,-apple-system,"Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const b of bodies) {
+          const x = b.x - b.w / 2, y = b.y - b.h / 2, r = 15;
+          ctx.save();
+          ctx.shadowColor = dark ? 'rgba(0,0,0,.45)' : 'rgba(15,23,42,.15)';
+          ctx.shadowBlur = b === dragged ? 14 : 7;
+          ctx.shadowOffsetY = b === dragged ? 5 : 2;
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + b.w, y, x + b.w, y + b.h, r);
+          ctx.arcTo(x + b.w, y + b.h, x, y + b.h, r);
+          ctx.arcTo(x, y + b.h, x, y, r);
+          ctx.arcTo(x, y, x + b.w, y, r);
+          ctx.closePath();
+          ctx.fillStyle = b.bg;
+          ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = b.fg;
+          ctx.fillText(b.label, b.x, b.y + 0.5);
+        }
+      }
+      function resizePhysics() {
+        if (!canvas || !ctx) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (!rect.width) return;
+        const nextW = Math.max(220, Math.round(rect.width));
+        const changed = Math.abs(nextW - pW) > 36;
+        pW = nextW;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = pW * dpr;
+        canvas.height = pH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!bodies.length || changed) layoutBodies();
+        resolveOverlaps();
+        drawPhysics();
+      }
+      function tickPhysics() {
+        if (disposed) return;
+        if (!isReduced()) {
+          for (const b of bodies) {
+            if (b === dragged) continue;
+            b.vy += 0.34;
+            b.x += b.vx;
+            b.y += b.vy;
+            b.vx *= 0.992;
+            const hw = b.w / 2 + 7, hh = b.h / 2 + 7;
+            if (b.x < hw) { b.x = hw; b.vx = Math.abs(b.vx) * 0.68; }
+            if (b.x > pW - hw) { b.x = pW - hw; b.vx = -Math.abs(b.vx) * 0.68; }
+            if (b.y > pH - hh) { b.y = pH - hh; b.vy = -Math.abs(b.vy) * 0.42; b.vx *= 0.92; if (Math.abs(b.vy) < 0.6) b.vy = 0; }
+            if (b.y < hh) { b.y = hh; b.vy = Math.abs(b.vy) * 0.5; }
+          }
+          resolveOverlaps();
+        }
+        drawPhysics();
+        raf = requestAnimationFrame(tickPhysics);
+      }
+      function resetPhysics() {
+        cancelAnimationFrame(raf);
+        dragged = null;
+        layoutBodies();
+        resizePhysics();
+        if (!isReduced()) raf = requestAnimationFrame(tickPhysics);
+      }
+      if (ctx) {
+        const pt = e => { const r = canvas.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+        canvas.addEventListener('pointerdown', e => {
+          if (isReduced()) return;
+          const p = pt(e);
+          for (let i = bodies.length - 1; i >= 0; i--) {
+            const b = bodies[i];
+            if (Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2) {
+              dragged = b; dragOx = p.x - b.x; dragOy = p.y - b.y; lastX = p.x; lastY = p.y;
+              canvas.setPointerCapture(e.pointerId);
+              break;
+            }
+          }
+        });
+        canvas.addEventListener('pointermove', e => {
+          if (!dragged) return;
+          const p = pt(e);
+          dragged.vx = (p.x - lastX) * 0.85;
+          dragged.vy = (p.y - lastY) * 0.85;
+          dragged.x = Math.min(Math.max(dragged.w / 2 + 7, p.x - dragOx), pW - dragged.w / 2 - 7);
+          dragged.y = Math.min(Math.max(dragged.h / 2 + 7, p.y - dragOy), pH - dragged.h / 2 - 7);
+          lastX = p.x; lastY = p.y;
+        });
+        canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+        root.querySelector('[data-about-shake]')?.addEventListener('click', () => {
+          for (const b of bodies) {
+            b.vy = -7 - Math.random() * 4.5;
+            b.vx = (Math.random() - 0.5) * 9;
+          }
+        });
+        reducedQuery.addEventListener('change', resetPhysics);
+        resetPhysics();
+      }
+
+      const termBody = root.querySelector('.about-term-body');
+      const termForm = root.querySelector('.about-term-form');
+      const termInput = root.querySelector('.about-term-input');
+      const commands = {
+        help: () => '可用命令: whoami · now · stack · site · contact · clear',
+        whoami: () => `${settings.author} — 个人开发者 / 折腾轻量工具与 AI 协作流`,
+        now: () => '[●] Codex + Gemini 协作维护博客\n[●] 四季灯塔场景动效\n[●] 整理零框架开发复盘',
+        stack: () => 'HTML/CSS/JS · Python/SQLite · Docker · GitHub Actions · Codex · Gemini · Proxifier',
+        site: () => `${posts.length} 篇文章 · ${notes.length} 条笔记 · ${projects.length} 个项目 · 零构建框架`,
+        contact: () => `${settings.github ? `GitHub: ${settings.github}\n` : ''}Issues: https://github.com/itfetter/itfetter-blog/issues`
+      };
+      function printLine(text, cls) {
+        const div = document.createElement('div');
+        div.className = 'about-term-line' + (cls ? ' ' + cls : '');
+        div.textContent = text;
+        termBody.appendChild(div);
+        termBody.scrollTop = termBody.scrollHeight;
+      }
+      function runCmd(raw) {
+        const cmd = raw.trim().toLowerCase();
+        if (!cmd || !termBody) return;
+        if (cmd === 'clear') { termBody.textContent = ''; return; }
+        const promptLine = document.createElement('div');
+        promptLine.className = 'about-term-line';
+        const dollar = document.createElement('span');
+        dollar.className = 'about-t-prompt';
+        dollar.textContent = '$ ';
+        promptLine.append(dollar, document.createTextNode(cmd));
+        termBody.appendChild(promptLine);
+        if (Object.hasOwn(commands, cmd)) printLine(commands[cmd](), 'is-ok');
+        else printLine(`command not found: ${cmd} (try: help)`, 'is-dim');
+      }
+      if (termBody) {
+        runCmd('whoami');
+        runCmd('now');
+        root.querySelectorAll('[data-about-cmd]').forEach(chip => {
+          chip.addEventListener('click', () => runCmd(chip.dataset.aboutCmd));
+        });
+        termForm?.addEventListener('submit', event => {
+          event.preventDefault();
+          runCmd(termInput.value);
+          termInput.value = '';
+        });
+      }
+
+      const heatSvg = root.querySelector('.about-heat-svg');
+      const heatNote = root.querySelector('[data-about-heat-note]');
+      if (heatSvg) {
+        const entriesByDay = new Map();
+        for (const item of [...posts, ...notes]) {
+          if (!item.date) continue;
+          const list = entriesByDay.get(item.date) || [];
+          list.push(item.title);
+          entriesByDay.set(item.date, list);
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const totalWeeks = 36;
+        const endDow = today.getDay();
+        const start = new Date(today);
+        start.setDate(today.getDate() - (totalWeeks - 1) * 7 - endDow);
+        const size = 12, gap = 4;
+        for (let w = 0; w < totalWeeks; w++) {
+          for (let d = 0; d < 7; d++) {
+            const cur = new Date(start);
+            cur.setDate(start.getDate() + w * 7 + d);
+            if (cur > today) continue;
+            const key = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`;
+            const titles = entriesByDay.get(key) || [];
+            const lvl = titles.length >= 3 ? 3 : titles.length === 2 ? 2 : titles.length === 1 ? 1 : 0;
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('x', String(w * (size + gap)));
+            rect.setAttribute('y', String(d * (size + gap) + 2));
+            rect.setAttribute('width', String(size));
+            rect.setAttribute('height', String(size));
+            rect.setAttribute('rx', '3');
+            rect.setAttribute('class', 'about-heat-cell');
+            rect.style.fill = `var(--about-h${lvl})`;
+            rect.addEventListener('pointerenter', () => {
+              if (!heatNote) return;
+              heatNote.textContent = titles.length
+                ? `${key} · ${titles.length} 篇（${titles[0]}）`
+                : `${key} · 无发布记录`;
+            });
+            heatSvg.appendChild(rect);
+          }
+        }
+        heatSvg.addEventListener('mouseleave', () => {
+          if (heatNote) heatNote.textContent = '近 36 周发布记录';
+        });
+      }
+
+      window.addEventListener('resize', resizePhysics);
+      return () => {
+        disposed = true;
+        reducedQuery.removeEventListener('change', resetPhysics);
+        clearInterval(clockTimer);
+        if (raf) cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resizePhysics);
+      };
     }
 
     function navigateToArticle(destination, searchText) {
@@ -674,6 +1145,7 @@
       });
       document.title = `${post ? post.title : ({archive:'文章归档',notes:'开发笔记',projects:'项目与实验',about:'关于本站'})[page] || settings.title} · ${settings.author}`;
       listImages.disconnect();
+      if (unmountAbout) { unmountAbout(); unmountAbout = null; }
       if (page === 'home') {
         main.innerHTML = home();
       }
@@ -693,7 +1165,10 @@
         bindNotes();
       }
       else if (page === 'projects') main.innerHTML = projectsPage(key);
-      else if (page === 'about') main.innerHTML = about();
+      else if (page === 'about') {
+        main.innerHTML = about();
+        unmountAbout = mountAboutBento();
+      }
       else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';
       main.querySelectorAll('[data-thumbnail]').forEach(image => listImages.observe(image));
       refreshLighthouse();
