@@ -134,6 +134,13 @@ async function verify(socket, invalidImage) {
         return image.naturalWidth > 0 && banner.dataset.season === expected.season && banner.dataset.period === expected.period;
       })()`), true);
     }
+    if (route === 'about') {
+      await click('[data-about-cmd=site]');
+      assert.ok(await evaluate("document.querySelector('.about-term-body').textContent.includes(blogContent.posts.length + ' 篇文章')"));
+      await evaluate("paintBanner(document.querySelector('.about-hero-card'),{banners:{about:{image:'/assets/first-release.jpg'}}},'about')");
+      await wait('custom about banner', "!!document.querySelector('.about-hero-card.custom-banner')");
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.about-hero-card'),'::after').display"),'none');
+    }
     if (route === 'archive') {
       assert.deepEqual(await evaluate(`(async () => {
         const titles = ['留一份笔记','比较两种提示写法','浏览器书签整理','周末项目复盘'];

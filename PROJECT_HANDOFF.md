@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[关于页卡片与交互](.harness/tasks/about-bento.md)已完成双端隔离复核，待 CI 和部署。
+
 [每次修改独立建卡](.harness/tasks/harness-task-policy.md)已写入项目 AGENTS.md，覆盖纯文档修改、验证和上线回写。本次仅更新文档，无需部署。
 
 [Harness 历史补录索引](.harness/ARCHIVE.md)按功能关联提交、验收范围和后续调整。本次只整理文档，未重新测试或部署。
