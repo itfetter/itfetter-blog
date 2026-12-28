@@ -4,6 +4,7 @@
 
 | 功能 | 源码定位 | 同步检查 |
 | --- | --- | --- |
+| 文章封面生成 | admin.js openDesigner、cover.js、server.py cover_api | 站点设置分别管理 DeepSeek 模板和百炼北京创意生图密钥，测试见 blog_http.py 与 blog_browser.cjs |
 | 首页与主题入口 | `home()`、`listCovers()`、`listImages`、`topics`、`posts`、`notes`、`projects`，样式 `.hero`、`.feature`、`.home-grid` | 最近文章封面进入视口时请求缩略图，主题文章数，窄屏重排 |
 | 样稿封面与评论 | `index.html` 的 `sampleCovers`、`cover()`，`assets/`，`server.py` 的静态文件映射，`content.js` 的 `comments` | 首页置顶与正文封面、示例标签、归档计数和楼中回复 |
 | 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、迁移草稿、排序、编辑器快捷新建、前台筛选 |

@@ -2,6 +2,12 @@
 
 ## 当前进度
 
+### 封面双模式
+
+默认快速模板沿用 DeepSeek。生产容器无法连接 OpenAI，百炼北京域名可达，选择 qwen-image-2.0 同步接口。/admin/cover 的 creative 与 template 分开保存密钥，沿用已有加密存储（槽 2 与 1）和会话回退。仅发送标题、摘要和补充要求给百炼。服务器读取临时 OSS 图片后返回 PNG 数据，选用才走原媒体上传。关闭生成窗口不会取消上游计费。
+
+隔离 Chrome 1280 与 375 手机模拟逐张目视设置、双模式、空状态、图片预览并切换回原模式、选用图片和保存草稿。模拟百炼与 OSS 响应，不含真实付费生图、生产账号写入或真机测试。
+
 ### 文章与笔记自动保存
 
 cf54b8a [验证](https://github.com/itfetter/itfetter-blog/actions/runs/52121790557)及[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52121790608)通过，含已发布笔记修订隔离。生产镜像 sha256:f4abc86000a980e8698128f9d32af59ed3b566ac7fb02e36b1506aa2079e6d09 健康，admin.js 与 content_store.py 哈希同 Git。公网 /admin 与 /content.js 均 200，公开文章及笔记无 draft。未操作生产稿件。

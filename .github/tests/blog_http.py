@@ -172,6 +172,10 @@ def verify(base, server):
     for body in (None, "文" * 2401):
         request("/admin/cover", {**generation, "body":body}, client=admin, expected=400)
     state = cover("save", key=token)
+    request("/admin/cover", {**generation,"provider":"creative"}, client=admin, expected=409)
+    assert cover("save",provider="creative",key="isolated-creative-key")["configured"]
+    assert not cover("remove",provider="creative")["configured"]
+    assert cover("status") == state
     assert state["source"] == "encrypted" and token not in json.dumps(state)
     request("/admin/logout", {}, client=admin, content_type=form)
     request("/admin/cover", {"action": "status"}, client=admin, expected=401)
@@ -203,6 +207,13 @@ def verify_cover_provider():
     sys.path.insert(0, str(ROOT))
     import server
     article = {"title": "版本检查", "summary": "准备上线", "hint": "清单", "body": "## 部署\n检查服务健康状态。"}
+    png = b"\x89PNG\r\n\x1a\n"
+    url = "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/test.png?signature=private-test"
+    result = {"output":{"choices":[{"message":{"content":[{"image":url}]}}]}}
+    with patch.object(server,"urlopen",side_effect=[BytesIO(json.dumps(result).encode()),BytesIO(png)]) as send:
+        assert server.creative_cover("test",article)["png"] == base64.b64encode(png).decode()
+        assert article["body"] not in json.loads(send.call_args_list[0].args[0].data)["input"]["messages"][0]["content"][0]["text"]
+        assert send.call_args.args[0] == url
     design = {"theme": "server", "palette": "slate", "layout": "night", "label": "发布"}
     def response(value):
         return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(value)}}]}).encode())
