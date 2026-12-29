@@ -1459,26 +1459,17 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 }
 .section-scene.about-hero-card::after{
   display:block;inset:0;width:100%;height:100%;z-index:0;opacity:1;filter:none;mask-image:none;
-  background:url("assets/sections.webp") 72% 100%/118% 410% no-repeat
+  background:var(--cottage) 62% top/cover no-repeat
 }
-.about-hero-card[data-season=spring]{--sky-top:#79c4ef;--horizon:#ffe1ea;--dusk:#514262;--house:saturate(1.12)}
-.about-hero-card[data-season=summer]{--sky-top:#399def;--horizon:#cbf5ff;--dusk:#164666;--house:saturate(1.18)}
-.about-hero-card[data-season=autumn]{--sky-top:#86b3d9;--horizon:#ffce93;--dusk:#6a3b39;--house:sepia(.28) saturate(1.32)}
-.about-hero-card[data-season=winter]{--sky-top:#8bbbea;--horizon:#f2f8ff;--dusk:#254271;--house:saturate(.72) brightness(1.09)}
-.section-scene.about-hero-card[data-period=day]:not(.custom-banner){
-  background:radial-gradient(circle at var(--orb,33% 25%),#fffdeb 0 14px,#fff6d698 16px,transparent 68px),
-    linear-gradient(var(--sky-top),var(--horizon) 68%,#bdd4d9)
-}
-.section-scene.about-hero-card[data-period=day]:not(.custom-banner)::before{
-  background:linear-gradient(transparent 42%,#16274440)
-}
-.section-scene.about-hero-card[data-period=day]::after{filter:var(--house)}
-.section-scene.about-hero-card[data-period=night]:not(.custom-banner){
-  background:radial-gradient(circle at var(--orb,33% 25%),#f4f8ff 0 11px,#c6dbff3d 12px,transparent 44px),
-    radial-gradient(circle at 22% 39%,#fff 1px,transparent 1.5px),
-    radial-gradient(circle at 42% 12%,#fff 1px,transparent 1.5px),
-    linear-gradient(#0b1836,var(--dusk) 72%)
-}
+.about-hero-card[data-season=spring][data-period=day]{--cottage:url("./assets/cottage-spring-day.jpg")}
+.about-hero-card[data-season=spring][data-period=night]{--cottage:url("./assets/cottage-spring-night.jpg")}
+.about-hero-card[data-season=summer][data-period=day]{--cottage:url("./assets/cottage-summer-day.jpg")}
+.about-hero-card[data-season=summer][data-period=night]{--cottage:url("./assets/cottage-summer-night.jpg")}
+.about-hero-card[data-season=autumn][data-period=day]{--cottage:url("./assets/cottage-autumn-day.jpg")}
+.about-hero-card[data-season=autumn][data-period=night]{--cottage:url("./assets/cottage-autumn-night.jpg")}
+.about-hero-card[data-season=winter][data-period=day]{--cottage:url("./assets/cottage-winter-day.jpg")}
+.about-hero-card[data-season=winter][data-period=night]{--cottage:url("./assets/cottage-winter-night.jpg")}
+.section-scene.about-hero-card:not(.custom-banner)::before{background:linear-gradient(transparent 45%,#07102655)}
 .section-scene.about-hero-card.custom-banner::after{display:none}
 .section-scene.about-hero-card.custom-banner::before{display:block}
 /* 背景在 0 层，季节动画在遮罩上方、文字和按钮下方。 */
@@ -1609,8 +1600,9 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 @media(max-width:820px){
   .about-bento-page{padding:14px 0 20px}
   .about-bento-span-8,.about-bento-span-7,.about-bento-span-5,.about-bento-span-4{grid-column:span 12}
-  .section-scene.about-hero-card{min-height:242px;padding:14px;--orb:39% 14%}
-  .section-scene.about-hero-card::after{background-size:auto 410%;background-position:60% 100%}
+  .section-scene.about-hero-card{min-height:300px;padding:14px}
+  .about-hero-card .about-hero-pills{justify-content:flex-end}
+  .section-scene.about-hero-card::after{background-position:min(0px, max(40%, -165px)) top}
   .about-hero-bar{padding:12px}
   .about-analog-clock{width:92px;height:92px}
   .about-digital-time{font-size:1.35rem}
