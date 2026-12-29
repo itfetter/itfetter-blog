@@ -645,12 +645,16 @@
       };
     if (previewMode) {
       window.aboutDefaults = aboutDefaults;
-      window.previewAbout = ({about:body,github,banner,...profile}) => {
+      window.previewAboutScene = ({season,period}) => {
+        Object.assign(settings,{season,period});
+        refreshLighthouse();
+      };
+      window.previewAbout = ({about:body,github,banner,...profile}, scene = settings) => {
         Object.assign(settings,{about:body,github,profile,banners:{...settings.banners,about:banner}});
         unmountAbout?.();
         main.innerHTML = about();
         unmountAbout = mountAboutBento();
-        refreshLighthouse();
+        window.previewAboutScene(scene);
       };
       document.addEventListener('click',e=>{if(e.target.closest('a')) e.preventDefault();},true);
     }

@@ -1265,6 +1265,7 @@
       const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
       form.innerHTML = `<section class="admin-card">
         <h3>关于页横幅</h3>
+        <p>小屋的季节和昼夜跟随首页设置。这里可单独调整动效。</p>
         ${select('bannerMotion','季节氛围动效',motionOptions,bannerMotion(banner.motion || 'off'))}
         <div class="banner-tools">
           <button type="button" class="secondary" data-about-upload></button>
@@ -1300,6 +1301,11 @@
         const {bannerTitle:title,bannerDescription:description,bannerMotion:motion,...profileFields} = item;
         return {...profileFields,banner:{...banner,title,description,motion}};
       }
+      const scene = () => {
+        const fields = page.querySelector('#banner-panel').closest('form').elements;
+        return {season:fields.season.value,period:fields.period.value};
+      };
+      draft.refreshScene = () => win.previewAboutScene(scene());
       function preview() {
         form.querySelector('img').src = avatar ? '/admin'+avatar : '/assets/itfetter-icon.svg';
         form.querySelector('[data-about-upload]').textContent = banner.image ? '更换图片' : '上传图片';
@@ -1308,7 +1314,7 @@
         if (!/^https?:\/\//i.test(draft.github)) draft.github='';
         draft.links = draft.links.filter(l=>/^https?:\/\//i.test(l.url));
         draft.commands = draft.commands.filter(c=>/^[a-z][a-z0-9_-]*$/.test(c.name) && !['stack','site','contact','clear','help','whoami','now'].includes(c.name));
-        win.previewAbout(draft);
+        win.previewAbout(draft, scene());
       }
       preview();
       let timer;
@@ -1508,7 +1514,8 @@
       view = about ? 'about' : 'banners';
       if (location.hash !== '#'+view) history.replaceState(history.state,'','#'+view);
       if (about) {
-        if (!aboutPanel.firstElementChild) aboutManager(aboutPanel,draft,form.querySelector('[data-save-status]'),()=>form.requestSubmit());
+        if (aboutPanel.firstElementChild) draft.refreshScene?.();
+        else aboutManager(aboutPanel,draft,form.querySelector('[data-save-status]'),()=>form.requestSubmit());
         return;
       }
       active = id;

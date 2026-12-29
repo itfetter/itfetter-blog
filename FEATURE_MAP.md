@@ -10,7 +10,7 @@
 | 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、迁移草稿、排序、编辑器快捷新建、前台筛选 |
 | 站点标志 | `assets/itfetter-icon.svg`、`index.html`、`server.py`、`styles.css` 的 `.mark` | 前台和后台的标签图标及页眉标志 |
 | 路由、导航与标题 | `render()`、`navigateToArticle()`、`hashchange`、`.nav` | 文章返回进入时的页面与筛选、恢复搜索、目录跳转后仍能返回入口、直达链接回退归档 |
-| 站点设置 → 页面设置 → 关于 | /admin#about、aboutManager()、collection=settings 可选 aboutPage 一起保存、settings.profile | 预览复用前台，季节氛围动效与前台同规则，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
+| 站点设置 → 页面设置 → 关于 | /admin#about、aboutManager()、collection=settings 可选 aboutPage 一起保存、settings.profile | 小屋沿用首页 season/period，previewAboutScene 同步未保存的选择。预览复用前台，季节氛围动效与前台同规则，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
 | 关于本站 | `about()`（页首简介）、`settings.about`（后台 Markdown 正文）、`mountAboutBento()`、`.about-bento-grid` | 后台横幅和简介、本地时钟、工具拖动、命令按钮、36 周文章笔记发布记录、联系链接、减少动态效果与页面清理 |
 | 归档和筛选 | `archive()`、`row()`、`listImages`、`assets/thumbs/`、`server.py` 的 `serve_image()` | 年份分组、筛选焦点、滚动到封面后才请求缩略图、上传原图及缩略图随发布状态控制访问 |
 | 文章阅读 | `article()`、`.article-page`、`#article-return`、`updateProgress()`、`[data-copy]` | 正文与固定返回对齐、桌面固定目录与当前章节、窄屏折叠目录、阅读进度、代码复制和表格横滚 |
