@@ -118,6 +118,9 @@ def verify(base, server):
     both = json.loads(request("/admin/content", client=admin))["settings"]
     assert both["title"] == "Batch" and both["profile"]["status"] == "ready"
     request("/admin/content", {"collection":"settings","item":contents["settings"],"aboutPage":profile}, client=admin)
+    for key in ("season", "period"):
+        bad = {**contents["settings"], "banners": {"archive": {key: "unknown"}}}
+        request("/admin/content", {"collection":"settings", "item":bad}, client=admin, expected=400)
     for mode in ("on", "auto", "always", "off"):
         item = {**contents["settings"], "motion": mode, "banners": {"archive": {"motion": mode}}}
         saved = json.loads(request("/admin/content", {"collection":"settings","item":item}, client=admin))["settings"]

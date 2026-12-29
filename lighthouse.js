@@ -164,7 +164,8 @@ function paintBanner(hero, settings, page, preview = false, now = new Date()) {
   if (!home && !hero.querySelector('.hero-motion')) {
     sceneLayer(hero,'hero-motion','span').setAttribute('aria-hidden','true');
   }
-  paintLighthouse(hero,{...settings,motion},now);
+  const resolve = key => !home && banner[key] && banner[key] !== 'inherit' ? banner[key] : settings[key];
+  paintLighthouse(hero,{season:resolve('season'),period:resolve('period'),motion},now);
 }
 
 function paintLighthouse(hero, choice, now = new Date()) {
