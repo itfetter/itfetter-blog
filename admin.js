@@ -21,7 +21,7 @@
   const textarea = (name, label, value, limit, required = true, placeholder = '') => `<label class="admin-field">${fieldLabel(label,required)}<textarea name="${name}" maxlength="${limit}"${placeholder ? ` placeholder="${escape(placeholder)}"` : ''}${required ? ' required' : ''}>${escape(value || '')}</textarea></label>`;
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
-  const settingsPages = {settings:'站点外观',about:'关于页',design:'AI 封面',security:'安全与导出'};
+  const settingsPages = {settings:'基本信息',banners:'页面横幅',about:'关于本站',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash.slice(1);
   let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
@@ -203,7 +203,7 @@
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
     if (Object.hasOwn(settingsPages,view)) {
-      ({settings:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
+      ({settings:settingsForm,banners:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
       page.insertAdjacentHTML('afterbegin',`<div class="admin-page-head settings-head"><h2>站点设置</h2>
         <nav aria-label="站点设置">${Object.entries(settingsPages).map(([key,label])=>
           `<button type="button" data-settings-page="${key}"${key===view?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
@@ -1241,6 +1241,7 @@
       win.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
       const {about,github,profile} = data.settings;
       const p = profile || win.aboutDefaults;
+      const banner = {...data.settings.banners?.about};
       const groups = {tools:'工具栈', commands:'自定义命令', links:'其他链接'};
       const modules = {clock:'时钟',physics:'工具栈',term:'终端',heat:'发布记录',connect:'联系卡',share:'分享按钮'};
       function row(key,item={}) {
@@ -1252,12 +1253,21 @@
       }
       const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
       form.innerHTML = `<section class="admin-card">
-        <h3>个人资料</h3>
+        <h3>关于页横幅</h3>
+        <div class="banner-tools">
+          <button type="button" class="secondary" data-about-upload></button>
+          <input type="file" accept="${imageFormats}" hidden data-about-file>
+          <button type="button" class="admin-back" data-about-reset>恢复默认图片</button>
+        </div>
+        ${input('bannerTitle','横幅标题',banner.title,70,'text',false,'你好，我是 '+data.settings.author)}
+        ${textarea('bannerDescription','横幅简介',banner.description,350,false)}
+        ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],banner.motion||'off')}
+        </section><section class="admin-card"><h3>个人资料</h3>
         <div class="profile-avatar"><img width="44" height="44" alt="头像"><input type="file" hidden accept="image/*"><button type="button" class="secondary" data-upload>上传头像</button><button type="button" class="admin-back" data-reset>恢复默认</button></div>
         <div class="admin-fields">${input('signature','签名',p.signature,60,'text',false)}${input('status','当前状态',p.status,30,'text',false)}</div>
         ${textarea('about','关于页正文（Markdown）',about,8000)}
         <h3>显示模块</h3><div class="profile-switches">${Object.entries(modules).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${p.hidden.includes(k)?'':'checked'}> ${v}</label>`).join('')}</div></section>
-        <details class="admin-card" open><summary>工具栈</summary>${list('tools')}</details>
+        <details class="admin-card"><summary>工具栈</summary>${list('tools')}</details>
         <details class="admin-card"><summary>终端</summary>
         ${input('identity','身份 · whoami',p.identity,150,'text',false)}
         ${textarea('now','近期动态 · now',p.now,800,false)}
@@ -1277,10 +1287,13 @@
         for (const list of form.querySelectorAll('[data-list]')) {
           item[list.dataset.list] = [...list.children].map(el=>Object.fromEntries([...el.querySelectorAll('[name]')].map(n=>[n.name,n.value.trim()])));
         }
-        return item;
+        const {bannerTitle:title,bannerDescription:description,bannerMotion:motion,...profileFields} = item;
+        return {...profileFields,banner:{...banner,title,description,motion}};
       }
       function preview() {
         form.querySelector('img').src = avatar ? '/admin'+avatar : '/assets/itfetter-icon.svg';
+        form.querySelector('[data-about-upload]').textContent = banner.image ? '更换图片' : '上传图片';
+        form.querySelector('[data-about-reset]').hidden = !banner.image;
         const draft = collect();
         if (!/^https?:\/\//i.test(draft.github)) draft.github='';
         draft.links = draft.links.filter(l=>/^https?:\/\//i.test(l.url));
@@ -1297,19 +1310,30 @@
       }
       form.oninput = changed;
       form.addEventListener('invalid',e=>{const panel=e.target.closest('details');if(panel) panel.open=true;},true);
-      const file = form.querySelector('[type=file]');
-      file.onchange = async ()=>{
-        if (!file.files.length) return;
-        const submit = form.querySelector('[type=submit]');
-        submit.disabled = true;
-        try { avatar = await uploadImage(file.files[0]); if(form.isConnected) changed(); }
-        catch(e){showStatus(status,e.message,'error');}
-        finally {file.value='';submit.disabled=false;}
-      };
+      const file = form.querySelector('.profile-avatar input');
+      const bannerFile = form.querySelector('[data-about-file]');
+      for (const picker of [file,bannerFile]) {
+        picker.onchange = async ()=>{
+          if (!picker.files.length) return;
+          const controls = form.querySelectorAll('[type=submit],[data-upload],[data-reset],[data-about-upload],[data-about-reset]');
+          controls.forEach(b=>b.disabled=true);
+          showStatus(status,'正在上传…','pending');
+          try {
+            const url = await uploadImage(picker.files[0]);
+            if (!form.isConnected) return;
+            if (picker===file) avatar=url;
+            else banner.image=url;
+            changed();
+          } catch(e){showStatus(status,e.message,'error');}
+          finally {picker.value='';controls.forEach(b=>b.disabled=false);}
+        };
+      }
       form.onclick = e=>{
         const b=e.target.closest('button');
         if (!b || b.type==='submit') return;
         const {act,add} = b.dataset;
+        if (b.hasAttribute('data-about-upload')) return bannerFile.click();
+        if (b.hasAttribute('data-about-reset')) banner.image='';
         if (b.hasAttribute('data-upload')) return file.click();
         if (b.hasAttribute('data-reset')) avatar='';
         if (add) {
@@ -1349,15 +1373,15 @@
 
   function settingsForm() {
     const {settings} = data;
-    const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
+    const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目'};
     const banners = structuredClone(settings.banners || {});
-    let active = 'home';
-    page.innerHTML = `
-      <form class="admin-editor site-settings"><section class="admin-card"><h3>页面横幅</h3>
+    const homeScene = `<div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>`;
+    const editingBanners = view === 'banners';
+    const body = editingBanners ? `<section class="admin-card scene-panel">
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
-        <div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>
+        <div class="scene-demo"><h3>实时预览</h3>${homeScene}
         <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
-        <div class="admin-fields lighthouse-fields">
+        </div><div class="scene-options"><h3>横幅设置</h3><div class="admin-fields lighthouse-fields">
           ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
           ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
@@ -1373,16 +1397,54 @@
           ${input('bannerTitle','横幅标题','',70,'text',false)}
           ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],'off')}
         </div>
-        ${textarea('bannerDescription','横幅简介','',350,false)}</section>
-      <section class="admin-card"><h3>博客信息</h3>
-        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
+        ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
+        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}
+        <h3>首页预览</h3>${homeScene}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
       <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
       <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
-      </div></fieldset></section>
-      ${saveBar('<button type="submit" class="primary">保存设置</button>')}</form>`;
+      </div></fieldset></section></div>`;
+    page.innerHTML = `<form class="admin-editor site-settings">${body}
+      ${saveBar(`<button type="submit" class="primary">${editingBanners?'保存横幅':'保存基本信息'}</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
+    const trigger = editingBanners ? bindBanners(form,settings,banners) : bindCoverUpload(form,form.elements.cardImage);
+    if (!editingBanners) {
+      const sample = form.querySelector('.settings-preview');
+      paintBanner(sample, settings, 'home', true);
+      const updateSample = () => {
+        const {title,description} = bannerText('home',{...settings,title:form.elements.title.value,description:form.elements.description.value});
+        sample.querySelector('[data-preview=title]').textContent = title;
+        sample.querySelector('[data-preview=description]').textContent = description;
+        sample.querySelector('[data-preview=author]').textContent = form.elements.author.value+' 的个人博客';
+      };
+      updateSample();
+      form.addEventListener('input',updateSample);
+    }
+    const saveResult = form.querySelector('[data-save-status]');
+    trackForm(form,event => {
+      if (['cardImage','cardImageAlt'].includes(event.target.name)) {
+        form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);
+      }
+      dirty = true;
+      if (!busy) showStatus(saveResult,'有未保存的更改。');
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (trigger.disabled) {
+        showStatus(saveResult,'请等图片上传完成。','pending');
+        return;
+      }
+      const fields = new FormData(form);
+      for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
+      save({collection:'settings',item:{...settings,...Object.fromEntries(fields),banners}},{
+        form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'已保存，前台已更新。'
+      });
+    });
+  }
+
+  function bindBanners(form,settings,banners) {
+    let active = 'home';
     const fields = form.elements;
     const tabs = form.querySelectorAll('[data-banner]');
     const upload = form.querySelector('[data-banner-upload]');
@@ -1394,7 +1456,7 @@
     function previewIntro() {
       const home = active === 'home';
       const current = banners[active];
-      const options = {title:fields.title.value,description:fields.description.value,author:fields.author.value,
+      const options = {title:settings.title,description:settings.description,author:settings.author,
         season:fields.season.value,period:fields.period.value,motion:fields.motion.value};
       const defaults = bannerText(active,options);
       fields.bannerTitle.placeholder = defaults.title;
@@ -1406,7 +1468,7 @@
       const copy = bannerText(active,options);
       const preview = home ? homePreview : section;
       preview.querySelector('strong').textContent = copy.title;
-      preview.querySelector('small').hidden = !home && active !== 'about';
+      preview.querySelector('small').hidden = !home;
       if (home) homePreview.querySelector('small').textContent = options.author + ' 的个人博客';
       const description = preview.querySelector(home ? '[data-preview=description]' : 'p');
       description.textContent = copy.description;
@@ -1463,33 +1525,13 @@
         controls.forEach(button => button.disabled = false);
       }
     };
-    const saveResult = form.querySelector('[data-save-status]');
-    const trigger = bindCoverUpload(form,form.elements.cardImage);
-    trackForm(form,event => {
-      if (['cardImage','cardImageAlt'].includes(event.target.name)) {
-        form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);
-      }
-      dirty = true;
-      if (!busy) showStatus(saveResult,'有未保存的更改。');
-    });
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      if (trigger.disabled || upload.disabled) {
-        showStatus(saveResult,'请等图片上传完成。','pending');
-        return;
-      }
-      const fields = new FormData(form);
-      for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
-      save({collection:'settings',item:{about:settings.about,github:settings.github,...Object.fromEntries(fields),banners}},{
-        form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'站点设置已保存，前台已更新。'
-      });
-    });
+    return upload;
   }
 
   function designPage() {
     page.innerHTML = `<form class="admin-card" id="design-settings">
-        <h3>AI 封面设计 <small data-key-state></small></h3>
-        <p>DeepSeek 根据标题、摘要和补充要求选择智能模板或绘制 SVG，两种模式共用一个密钥。<span data-key-storage>正在读取保存方式…</span></p>
+        <h3>DeepSeek <small data-key-state></small></h3>
+        <p>智能模板与 SVG 自由设计共用此密钥。<span data-key-storage>正在读取保存方式…</span></p>
         <fieldset><label class="admin-field">DeepSeek API Key<input type="password" name="token" autocomplete="off" placeholder="输入新密钥" required minlength="16" maxlength="256"></label>
         <div class="admin-export"><button type="submit" class="secondary">保存密钥</button><button type="button" class="admin-back" data-key-remove hidden>移除密钥</button>
         <span role="status" class="admin-action-status"></span></div></fieldset>
@@ -1498,7 +1540,7 @@
   }
 
   function securityPage() {
-    page.innerHTML = `<details class="admin-card password-settings">
+    page.innerHTML = `<div class="security-grid"><details class="admin-card password-settings" open>
         <summary>修改登录密码</summary>
         <form id="password-settings" method="post" action="/admin/password">
           <label class="admin-field">当前密码<input type="password" name="current" autocomplete="current-password" required></label>
@@ -1509,7 +1551,7 @@
           <button type="submit" class="primary">保存新密码</button>
         </form>
       </details>
-      <section class="admin-card"><h3>静态站点导出</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">导出公开 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section>`;
+      <section class="admin-card"><h3>导出公开内容</h3><p>导出已发布内容和站点设置，用于更新静态站点。草稿不会写入导出文件。</p><div class="admin-export"><button type="button" class="secondary" id="export-site">下载 content.js</button><span class="admin-action-status" id="export-result" role="status"></span></div></section></div>`;
     const passwordForm = page.querySelector('#password-settings');
     passwordForm.addEventListener('submit', async event => {
       event.preventDefault();

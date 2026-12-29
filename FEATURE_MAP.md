@@ -10,7 +10,7 @@
 | 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、迁移草稿、排序、编辑器快捷新建、前台筛选 |
 | 站点标志 | `assets/itfetter-icon.svg`、`index.html`、`server.py`、`styles.css` 的 `.mark` | 前台和后台的标签图标及页眉标志 |
 | 路由、导航与标题 | `render()`、`navigateToArticle()`、`hashchange`、`.nav` | 文章返回进入时的页面与筛选、恢复搜索、目录跳转后仍能返回入口、直达链接回退归档 |
-| 站点设置 → 关于页 | /admin#about、aboutManager()、collection=about、settings.profile | 预览复用前台，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
+| 站点设置 → 关于本站 | /admin#about、aboutManager()、collection=about、settings.profile | 预览复用前台，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
 | 关于本站 | `about()`（页首简介）、`settings.about`（后台 Markdown 正文）、`mountAboutBento()`、`.about-bento-grid` | 后台横幅和简介、本地时钟、工具拖动、命令按钮、36 周文章笔记发布记录、联系链接、减少动态效果与页面清理 |
 | 归档和筛选 | `archive()`、`row()`、`listImages`、`assets/thumbs/`、`server.py` 的 `serve_image()` | 年份分组、筛选焦点、滚动到封面后才请求缩略图、上传原图及缩略图随发布状态控制访问 |
 | 文章阅读 | `article()`、`.article-page`、`#article-return`、`updateProgress()`、`[data-copy]` | 正文与固定返回对齐、桌面固定目录与当前章节、窄屏折叠目录、阅读进度、代码复制和表格横滚 |
@@ -31,7 +31,7 @@
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 请求日志 | diagnostics.js、diagnostics.py、server.py、admin.js | 脚本及样式表失败、脱敏错误消息与调用行列，后台 → 系统日志，警告或错误触发红点，成功读取后清除，按异常筛选、核对 X-Request-ID、clickId、来源 IP、UA、认证原因和镜像提交 |
-| 页面横幅 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | 五页预览与统一保存、图片公开权限、默认图和首页季节昼夜动效、后台预览仅跟随场景动效开关，前台尊重减少动态效果 |
+| 页面横幅 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | /admin#banners 管理首页、文章、笔记和项目，/admin#about 保存 banner 到 settings.banners.about、图片公开权限、默认图和首页季节昼夜动效、后台预览仅跟随场景动效开关，前台尊重减少动态效果 |
 | 站点设置 | `admin.js` 的 `settingsPages`、`settingsForm()`、`designPage()`、`securityPage()`、`content_store.py` 的 `public_script()`、`index.html` 的 `settings` | 首页、页脚和关于页同步，置顶关联，静态导出排除草稿 |
 | 浅色和深色 | `:root`、`[data-theme]`、`updateThemeButton()`、`itfetter-theme` | 系统默认主题、手动切换、刷新恢复、对比度 |
 | 本地预览 | [start-preview.bat](start-preview.bat) | 根目录 `index.html` 返回 HTTP 200，端口只在本机监听 |

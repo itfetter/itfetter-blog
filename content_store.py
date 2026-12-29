@@ -169,6 +169,9 @@ def update_content(data, change):
                     names.add(name)
         if not set(profile["startup"].split()) <= names:
             raise ValueError("启动命令不存在，请检查名称。")
+        if "banner" in values:
+            banner = validate_banners({"about": values["banner"]})
+            shared["banners"] = {**data["settings"].get("banners", {}), **banner}
         data["settings"].update(shared, profile=profile)
         return
     if collection == "categories":

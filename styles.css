@@ -1312,7 +1312,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .section-scene p{font-size:.9rem}
 }
 
-.banner-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;border-radius:11px;background:var(--subtle)}
+.banner-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border-radius:11px;background:var(--subtle)}
 .banner-tabs button{padding:0;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:600;font-size:.9rem}
 .banner-tabs button:hover{color:var(--accent)}
 .banner-tabs button[aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:0 1px 4px #1232}
@@ -1631,13 +1631,44 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
   .profile-screen{height:40dvh}
 }
 
-.settings-head{justify-content:flex-start;gap:clamp(16px,3vw,48px);flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.settings-head nav{display:flex;gap:clamp(14px,2vw,32px)}
-.settings-head button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:14px 2px;cursor:pointer;font-weight:600}
+
+.settings-head{display:grid;gap:14px;justify-content:stretch;margin-bottom:22px}
+.settings-head nav{display:flex;gap:clamp(18px,3vw,44px);border-bottom:1px solid var(--line)}
+.settings-head button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:10px 0 12px;cursor:pointer;font-size:.94rem;font-weight:600}
 .settings-head button:hover,.settings-head button[aria-current]{color:var(--accent)}
 .settings-head button[aria-current]{border-color:currentColor}
-@media(max-width:720px){
-  .settings-head{display:block}
+.general-grid,.security-grid,.site-settings .scene-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.general-grid .admin-card,.security-grid .admin-card,#design-settings{min-width:0;padding:clamp(16px,2vw,28px);gap:18px}
+.general-grid .admin-card{margin:0}
+.general-grid .admin-fields:has([name=cardImageAlt]),.security-grid .password-settings form{grid-template-columns:1fr;max-width:none}
+.general-grid textarea{min-height:110px}
+.general-grid .settings-preview strong{font-size:1.35rem}
+.scene-panel .banner-tabs{grid-column:1/-1;max-width:560px}
+.scene-options,.scene-demo{display:grid;gap:16px;min-width:0}
+.scene-demo{grid-column:2;grid-row:2;position:sticky;top:90px}
+.scene-options .admin-fields{grid-template-columns:1fr;gap:10px}
+.scene-options .admin-field:has(select){display:flex;align-items:center;justify-content:space-between}
+.scene-options .lighthouse-fields select{width:65%}
+.scene-options .banner-copy{grid-template-columns:1fr}
+.scene-options .banner-copy select{width:65%}
+.scene-options textarea,.profile-layout textarea[name=bannerDescription]{min-height:82px}
+.profile-layout .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.profile-layout .profile-switches label{padding:6px 0}
+.profile-layout details summary{font-size:1rem}
+.profile-layout .admin-card{min-width:0}
+#design-settings{max-width:760px}
+#design-settings fieldset{margin:0}
+#design-settings [data-key-state]{background:var(--subtle);padding:4px 9px;border-radius:6px}
+.security-grid .admin-export,#design-settings .admin-export{margin-top:12px}
+@media(max-width:1020px){
+  .general-grid,.security-grid,.site-settings .scene-panel{grid-template-columns:minmax(0,1fr);gap:16px}
+  .scene-demo{position:static;grid-column:1}
+  .scene-panel .banner-tabs{max-width:none}
+}
+@media(max-width:600px){
+  .settings-head{gap:6px;margin-bottom:14px}
   .settings-head nav{justify-content:space-between;gap:4px}
-  .settings-head button{font-size:clamp(12px,3.5vw,14px);padding-inline:0}
+  .settings-head button{font-size:clamp(12px,3.45vw,15px);min-height:44px}
+  .general-grid .admin-card,.security-grid .admin-card,#design-settings{gap:12px}
+  .profile-layout .admin-fields{grid-template-columns:1fr}
 }

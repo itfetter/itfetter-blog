@@ -336,7 +336,7 @@
         hero.style.setProperty('--coast','url("./assets/coast.jpg?v=beamless")');
         return;
       }
-      paintBanner(hero,settings,page,false,now);
+      paintBanner(hero,settings,page,previewMode,now);
       const next = new Date(now);
       next.setHours((Math.floor(now.getHours()/6)+1)*6,0,0,0);
       sceneTimer = setTimeout(refreshLighthouse,next-now);
@@ -642,8 +642,8 @@
       };
     if (previewMode) {
       window.aboutDefaults = aboutDefaults;
-      window.previewAbout = ({about:body,github,...profile}) => {
-        Object.assign(settings,{about:body,github,profile});
+      window.previewAbout = ({about:body,github,banner,...profile}) => {
+        Object.assign(settings,{about:body,github,profile,banners:{...settings.banners,about:banner}});
         unmountAbout?.();
         main.innerHTML = about();
         unmountAbout = mountAboutBento();
