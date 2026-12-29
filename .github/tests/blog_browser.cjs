@@ -436,6 +436,10 @@ async function verify(socket, invalidImage) {
   assert.ok(await evaluate("document.querySelector('.general-grid').innerText.includes('站点简介')"));
   await click('[data-settings-page=banners]');
   await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
+  await evaluate("(() => { const field=document.querySelector('[name=bannerTitle]'); field.value='A'.repeat(70); field.dispatchEvent(new Event('input',{bubbles:true})); })()");
+  await wait('live banner title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
+  await hasWidth('long banner title');
+  await evaluate("(() => { const field=document.querySelector('[name=bannerTitle]'); field.value=''; field.dispatchEvent(new Event('input',{bubbles:true})); })()");
   await hasWidth('admin settings');
   assert.equal(await evaluate("document.querySelectorAll('[data-banner]').length"),4);
   for (const season of ['spring','summer','winter','autumn']) {
@@ -518,10 +522,10 @@ async function verify(socket, invalidImage) {
     title.value = 'A'.repeat(70);
     title.dispatchEvent(new Event('input', {bubbles:true}));
   })()`);
-  await wait('live title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
+  await wait('site title dirty', "document.querySelector('.site-settings [data-save-status]').textContent.includes('有未保存')");
   await hasWidth('long site title');
   await click('[data-view=overview]');
-  await wait('discard preview', "document.querySelector('#admin-confirm').open");
+  await wait('discard site title', "document.querySelector('#admin-confirm').open");
   await click('#admin-confirm [value=confirm]');
   await wait('overview restored', "!!document.querySelector('#quick-post')");
   for (const section of ['notes', 'projects', 'posts']) {
