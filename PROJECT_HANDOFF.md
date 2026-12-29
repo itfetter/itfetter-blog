@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[五页统一保存](.harness/tasks/page-batch.md) 切页保留编辑，统一校验写入。
+[五页统一保存](.harness/tasks/page-batch.md) 切页保留编辑，统一校验写入。[PR #132](https://github.com/itfetter/itfetter-blog/pull/132) 上线 4aa534f9f46d54bc4a1379148f213f71a0ce7710。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52462547176)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52462703013)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52462703074)通过。首次部署摘要检查中止，核实旧版本及配置摘要后复验成功。服务健康、首页后台入口可达，admin.js 和 content_store.py 摘要一致，未写生产设置。待用户验收。
 
 [关于移入页面设置](.harness/tasks/about-page-tab.md) 五页共用导航，保留关于独立保存和原链接。[PR #131](https://github.com/itfetter/itfetter-blog/pull/131) 已上线 a6aae5813a702d935fc4848d3f8d292de8377175。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52444504039)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52444607132)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52444607203)通过。部署命令中断后复核生产版本已生效，容器健康，首页和后台入口可达，脚本样式摘要一致。未在生产改数据，待用户验收。
 
