@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[基本信息去重](.harness/tasks/general-without-preview.md) 首页预览仅在页面横幅，保留站点资料和默认回退。
+
 [五页动效](.harness/tasks/banner-motion-modes.md) 预览与前台共用自动、始终开启、关闭。旧开启按自动。[PR #127](https://github.com/itfetter/itfetter-blog/pull/127) 合入并上线 5dc5a273856a1f0fc9f602f7bdce55fe2230f91a。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52428754219)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52428861498)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52428861528)通过。生产健康，首页、后台入口可达，五文件摘要一致。未登录生产后台或更改开关，用户验收待定。
 
 [关于横幅动效](.harness/tasks/about-ambient.md) 修复季节氛围图层和预览，保留访客减少动态效果偏好。[PR #126](https://github.com/itfetter/itfetter-blog/pull/126) 合入并上线 dd6f283。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52425866121)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52426019198)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52426019136)通过。生产健康，首页、后台入口可达，三文件摘要一致。未登录生产后台或更改开关，用户验收待定。
