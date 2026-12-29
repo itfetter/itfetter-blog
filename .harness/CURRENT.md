@@ -2,7 +2,6 @@
 
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
-| [关于横幅动效](tasks/about-ambient.md) | 待 CI | Codex 上线 |
 | [设置区重整](tasks/settings-refresh.md) | 已上线 | 5c4ca73 三宽度隔离验证通过 |
 | [设置分页](tasks/settings-pages.md) | 已上线 | 279ee0f 双端隔离验证通过 |
 | [终端联系方式](tasks/terminal-contact.md) | 已上线 | 4c6895b 双端复查通过 |
