@@ -170,9 +170,11 @@ function paintBanner(hero, settings, page, preview = false, now = new Date()) {
 
 function paintLighthouse(hero, choice, now = new Date()) {
   const {season, period} = lighthouseAt(now, choice);
-  const imageSrc = './assets/coast-' + season + '.jpg?v=beamless';
-  if (hero.dataset.season !== season) {
-    hero.dataset.season = season;
+  const section = hero.dataset.section;
+  if (section && section !== 'about') {
+    hero.style.setProperty('--section-art', `url("./assets/${section}-${season}-${period}.jpg")`);
+  } else if (!section && hero.dataset.season !== season) {
+    const imageSrc = './assets/coast-' + season + '.jpg?v=beamless';
     hero.style.setProperty('--coast', 'url("' + imageSrc + '")');
     const image = new Image();
     image.onerror = () => {
@@ -180,6 +182,7 @@ function paintLighthouse(hero, choice, now = new Date()) {
     };
     image.src = imageSrc;
   }
+  hero.dataset.season = season;
   hero.dataset.period = period;
   const motion = bannerMotion(choice.motion);
   hero.dataset.motion = motion;

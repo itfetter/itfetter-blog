@@ -50,7 +50,8 @@ STATIC_FILES = {
     "/assets/coast-autumn.jpg": ("assets/coast-autumn.jpg", "image/jpeg"),
     "/assets/coast-winter.jpg": ("assets/coast-winter.jpg", "image/jpeg"),
     **{
-        f"/assets/cottage-{season}-{period}.jpg": (f"assets/cottage-{season}-{period}.jpg", "image/jpeg")
+        f"/assets/{scene}-{season}-{period}.jpg": (f"assets/{scene}-{season}-{period}.jpg", "image/jpeg")
+        for scene in ("cottage", "archive", "notes", "projects")
         for season in ("spring", "summer", "autumn", "winter")
         for period in ("day", "night")
     },

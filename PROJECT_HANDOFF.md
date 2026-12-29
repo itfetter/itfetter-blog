@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[三页横幅](.harness/tasks/section-24.md) 文章、笔记、项目各八景，预览共用。
+
 [关于小屋八景](.harness/tasks/cottage-eight.md) 四季昼夜独立图片，预览共用。[PR #136](https://github.com/itfetter/itfetter-blog/pull/136) 已上线 450fb5c69b8c31ac9c59774bf89265cf4e6b67ae。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52471529181)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52471649554)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52471649550)通过。容器健康，首页后台入口可达，线上 CSS 八条规则、八张图均 200 且大小匹配。未改生产设置，待用户验收。
 
 [动效跟随](.harness/tasks/motion-inherit.md) 子页动效增加跟随首页，保留已有选择。[PR #135](https://github.com/itfetter/itfetter-blog/pull/135) 上线 c1a131d48af0ecee7d7da36b18ca4f74db614cd7。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52468781569)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52468890759)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52468890845)通过。服务健康、首页后台入口可达，四文件摘要一致，未写生产设置。待用户验收。
