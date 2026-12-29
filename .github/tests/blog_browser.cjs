@@ -134,17 +134,20 @@ async function verify(socket, invalidImage) {
         return image.naturalWidth > 0 && banner.dataset.season === expected.season && banner.dataset.period === expected.period;
       })()`), true);
     }
-    if (route === 'about') {
+    if (route !== 'home') {
+      const art = route === 'about' ? 'cottage' : route;
       for (const season of ['spring','summer','autumn','winter']) for (const period of ['day','night']) {
         assert.ok(await evaluate(`(async () => {
-          const hero = document.querySelector('.about-hero-card');
-          paintBanner(hero,{season:'${season}',period:'${period}',banners:{about:{}}},'about');
+          const hero = document.querySelector('.section-scene');
+          paintBanner(hero,{season:'${season}',period:'${period}'},'${route}');
           const img = new Image();
           img.src = getComputedStyle(hero,'::after').backgroundImage.split('"')[1];
           await img.decode();
-          return img.src.endsWith('/cottage-${season}-${period}.jpg');
+          return img.src.endsWith('/${art}-${season}-${period}.jpg');
         })()`));
       }
+    }
+    if (route === 'about') {
       await evaluate("navigator.clipboard.writeText = async text => {window.copiedValue = text}; true");
       await evaluate("document.querySelector('.about-term-input').value='contact';document.querySelector('.about-term-form').requestSubmit()");
       assert.equal(await evaluate("document.querySelector('.about-term-line a').href"),'https://github.com/itfetter');
