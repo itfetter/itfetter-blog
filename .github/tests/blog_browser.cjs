@@ -498,6 +498,8 @@ async function verify(socket, invalidImage) {
   await wait('independent about day', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-period=day][data-season=autumn]')");
   await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await evaluate("(() => {const el=document.querySelector('.profile-layout [name=bannerMotion]');el.value='inherit';el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await wait('about inherits always', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-motion=always]')");
   for (const mode of ['always','auto','off']) {
     await evaluate(`(() => {
       const control = document.querySelector('.profile-layout [name=bannerMotion]');
