@@ -121,6 +121,10 @@ def verify(base, server):
     for key in ("season", "period"):
         bad = {**contents["settings"], "banners": {"archive": {key: "unknown"}}}
         request("/admin/content", {"collection":"settings", "item":bad}, client=admin, expected=400)
+    inherited = {**contents["settings"], "banners": {"notes": {"motion": "inherit"}}}
+    saved = json.loads(request("/admin/content", {"collection":"settings","item":inherited}, client=admin))["settings"]
+    assert saved["banners"]["notes"]["motion"] == "inherit"
+    request("/admin/content", {"collection":"settings","item":{**inherited,"motion":"inherit"}}, client=admin, expected=400)
     for mode in ("on", "auto", "always", "off"):
         item = {**contents["settings"], "motion": mode, "banners": {"archive": {"motion": mode}}}
         saved = json.loads(request("/admin/content", {"collection":"settings","item":item}, client=admin))["settings"]

@@ -143,7 +143,7 @@ function bannerMotion(value) {
 function paintBanner(hero, settings, page, preview = false, now = new Date()) {
   const banner = settings.banners?.[page] || {};
   const home = page === 'home';
-  const motion = home ? settings.motion : banner.motion || 'off';
+  const motion = home || banner.motion === 'inherit' ? settings.motion : banner.motion || 'off';
   const src = banner.image ? (preview ? '/admin' : '') + banner.image + '?size=preview' : '';
   if (hero.dataset.image !== src) {
     hero.dataset.image = src;

@@ -645,8 +645,8 @@
       };
     if (previewMode) {
       window.aboutDefaults = aboutDefaults;
-      window.previewAboutScene = ({season,period}) => {
-        Object.assign(settings,{season,period});
+      window.previewAboutScene = ({season,period,motion}) => {
+        Object.assign(settings,{season,period,motion});
         refreshLighthouse();
       };
       window.previewAbout = ({about:body,github,banner,...profile}, scene = settings) => {

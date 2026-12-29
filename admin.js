@@ -22,12 +22,13 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
+  const childMotion = value => value === 'inherit' ? value : bannerMotion(value || 'off');
   function sceneFields(values, home = false) {
     const inherit = home ? [] : [['inherit','跟随首页']];
     const fallback = home ? 'auto' : 'inherit';
     return select(home ? 'season' : 'bannerSeason','季节',[...inherit,['auto','自动 · 跟随月份'],['spring','春季'],['summer','夏季'],['autumn','秋季'],['winter','冬季']],values.season || fallback)
       + select(home ? 'period' : 'bannerPeriod','昼夜',[...inherit,['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],values.period || fallback)
-      + select(home ? 'motion' : 'bannerMotion','场景动效',motionOptions,bannerMotion(values.motion || (home ? 'auto' : 'off')));
+      + select(home ? 'motion' : 'bannerMotion','场景动效',[...inherit,...motionOptions],home ? bannerMotion(values.motion) : childMotion(values.motion));
   }
   const settingsPages = {banners:'页面设置',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash === '#settings' ? 'banners' : location.hash.slice(1);
@@ -1309,7 +1310,7 @@
       }
       const scene = () => {
         const fields = page.querySelector('#banner-panel').closest('form').elements;
-        return {season:fields.season.value,period:fields.period.value};
+        return {season:fields.season.value,period:fields.period.value,motion:fields.motion.value};
       };
       draft.refreshScene = () => win.previewAboutScene(scene());
       function preview() {
@@ -1532,7 +1533,7 @@
       fields.bannerDescription.value = current.description || '';
       fields.bannerSeason.value = current.season || 'inherit';
       fields.bannerPeriod.value = current.period || 'inherit';
-      fields.bannerMotion.value = bannerMotion(current.motion || 'off');
+      fields.bannerMotion.value = childMotion(current.motion);
       form.querySelector('.home-identity').hidden = !home;
       form.querySelector('.banner-copy').hidden = home;
       fields.bannerDescription.closest('label').hidden = home;

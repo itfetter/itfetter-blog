@@ -90,7 +90,7 @@ def validate_banners(banners):
                 if choice not in ("inherit", "auto", *allowed):
                     raise ValueError("请选择有效的横幅季节和昼夜。")
                 banner[field] = choice
-            banner["motion"] = validate_motion(item.get("motion", "off"))
+            banner["motion"] = "inherit" if item.get("motion") == "inherit" else validate_motion(item.get("motion", "off"))
         result[page] = banner
     return result
 
