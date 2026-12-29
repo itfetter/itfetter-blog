@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[页面设置与首页侧栏](.harness/tasks/home-card-page-settings.md) 首页侧栏移入页面设置并实时预览，沿用原字段。
+[页面设置与首页侧栏](.harness/tasks/home-card-page-settings.md) 首页侧栏移入页面设置并实时预览，沿用原字段。[PR #129](https://github.com/itfetter/itfetter-blog/pull/129) 合入并上线 449d8128b602f99ee163bc21e51f269300fd5619。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52438048384)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52438249506)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52438249613)通过。生产健康，首页、后台入口可达，admin.js 与 styles.css 摘要一致。未登录生产后台改数据，用户验收待定。
 
 [基本信息去重](.harness/tasks/general-without-preview.md) 首页预览仅在页面横幅，保留站点资料和默认回退。[PR #128](https://github.com/itfetter/itfetter-blog/pull/128) 合入并上线 a8cbcc309d86632e69b95d6ab63b93fda995026f。[复验](https://github.com/itfetter/itfetter-blog/actions/runs/52436196243)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52436300731)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52436300723)通过。生产健康，首页、后台入口可达，admin.js 与 styles.css 摘要一致。未登录生产后台改数据，用户验收待定。
 
