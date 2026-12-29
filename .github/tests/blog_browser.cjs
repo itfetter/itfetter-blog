@@ -431,15 +431,15 @@ async function verify(socket, invalidImage) {
   await click('#admin-confirm [value=confirm]');
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
-  await wait('general settings', "!!document.querySelector('.general-grid')");
-  assert.equal(await evaluate("document.querySelectorAll('.general-grid .settings-preview, .general-grid [name=bannerTitle], .general-grid [name=cardTitle]').length"),0);
-  assert.ok(await evaluate("document.querySelector('.general-grid').innerText.includes('站点简介')"));
-  await click('[data-settings-page=banners]');
+  await wait('default page settings', "!!document.querySelector('.home-identity [name=title]')");
+  assert.equal(await evaluate("document.querySelectorAll('[data-settings-page]').length"),4);
+  assert.ok(await evaluate("document.querySelector('.banner-copy').hidden"));
+  const initialName = await evaluate("document.querySelector('.home-identity [name=title]').value");
   await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
-  await evaluate("(() => { const field=document.querySelector('[name=bannerTitle]'); field.value='A'.repeat(70); field.dispatchEvent(new Event('input',{bubbles:true})); })()");
+  await evaluate("(() => { const field=document.querySelector('.home-identity [name=title]'); field.value='A'.repeat(70); field.dispatchEvent(new Event('input',{bubbles:true})); })()");
   await wait('live banner title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
   await hasWidth('long banner title');
-  await evaluate("(() => { const field=document.querySelector('[name=bannerTitle]'); field.value=''; field.dispatchEvent(new Event('input',{bubbles:true})); })()");
+  await evaluate("(() => { const field=document.querySelector('.home-identity [name=title]'); field.value=" + JSON.stringify(initialName) + "; field.dispatchEvent(new Event('input',{bubbles:true})); })()");
   await evaluate("(() => {const field=document.querySelector('[name=cardTitle]'); field.value='侧栏预览'; field.dispatchEvent(new Event('input',{bubbles:true}));})()");
   await wait('live card', "document.querySelector('.home-card-panel .feature h2')?.textContent === '侧栏预览'");
   await click('[data-banner=archive]');
@@ -521,7 +521,7 @@ async function verify(socket, invalidImage) {
     if (!saved.configured || JSON.stringify(saved).includes('isolated-cover-test-key')) throw Error('key status');
     return (await request('remove')).configured === false;
   })()`);
-  await click('[data-settings-page=settings]');
+  await click('[data-settings-page=banners]');
   await wait('appearance', "!!document.querySelector('.site-settings input[name=title]')");
   await evaluate(`(() => {
     const title = document.querySelector('.site-settings input[name=title]');

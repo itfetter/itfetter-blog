@@ -47,6 +47,9 @@
   <script>
     const {topics, posts, notes, projects, settings} = window.blogContent;
     const {escape:escapeHtml, blocks:markdownBlocks, render:renderMarkdown,coverImage} = window.blogMarkdown;
+    const homeBanner = settings.banners?.home;
+    settings.title = homeBanner?.title || settings.title;
+    settings.description = homeBanner?.description || settings.description;
     posts.sort((a,b) => b.date.localeCompare(a.date));
     notes.sort((a,b) => b.date.localeCompare(a.date));
     document.querySelector('#brand-name').textContent = settings.author;

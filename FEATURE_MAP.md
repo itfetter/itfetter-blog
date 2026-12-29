@@ -31,7 +31,7 @@
 | 文章评论 | `index.html` 的 `row()`、`article()`、`mountComments()`，`server.py` 的 `/api/comments`，`content_store.py` 的评论读写和 `public_script()`，`styles.css` 的讨论区样式 | 评论及回复计数、目录跳转、留言和回复、刷新后保留、无评论和接口不可用提示、仅开放已发布文章 |
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 请求日志 | diagnostics.js、diagnostics.py、server.py、admin.js | 脚本及样式表失败、脱敏错误消息与调用行列，后台 → 系统日志，警告或错误触发红点，成功读取后清除，按异常筛选、核对 X-Request-ID、clickId、来源 IP、UA、认证原因和镜像提交 |
-| 基本信息 | `admin.js`、`index.html` | 站点资料。首页横幅和侧栏卡片仅在页面设置的首页编辑预览，标题和简介留空分别回退到 settings.title 和 settings.description。 |
+| 首页资料 | `admin.js`、`index.html` | #settings 与 #banners 均打开页面设置首页。旧横幅文案优先，保存后使用 settings.title、author、description，首页标题、页脚和网页摘要同步。 |
 | 页面设置 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | /admin#banners 管理首页、文章、笔记和项目，/admin#about 保存 banner 到 settings.banners.about、图片公开权限、默认图和首页季节昼夜动效、预览与前台统一 auto 跟随系统、always 始终播放、off 关闭，旧 on 按 auto |
 | 站点设置 | `admin.js` 的 `settingsPages`、`settingsForm()`、`designPage()`、`securityPage()`、`content_store.py` 的 `public_script()`、`index.html` 的 `settings` | 首页、页脚和关于页同步，置顶关联，静态导出排除草稿 |
 | 浅色和深色 | `:root`、`[data-theme]`、`updateThemeButton()`、`itfetter-theme` | 系统默认主题、手动切换、刷新恢复、对比度 |

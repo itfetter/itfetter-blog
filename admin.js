@@ -22,8 +22,8 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
-  const settingsPages = {settings:'基本信息',banners:'页面设置',about:'关于本站',design:'AI 封面',security:'安全与导出'};
-  const requestedView = location.hash.slice(1);
+  const settingsPages = {banners:'页面设置',about:'关于本站',design:'AI 封面',security:'安全与导出'};
+  const requestedView = location.hash === '#settings' ? 'banners' : location.hash.slice(1);
   let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
@@ -85,6 +85,7 @@
 
   async function switchView(next) {
     if (busy || (dirty && !await confirmAction('离开编辑页？','尚未保存的改动会丢失。','离开'))) return false;
+    if (next === 'settings') next = 'banners';
     view = next;
     const fragment = next === 'overview' ? '' : `#${next}`;
     history.replaceState(history.state,'',`${location.pathname}${location.search}${fragment}`);
@@ -204,7 +205,7 @@
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
     if (Object.hasOwn(settingsPages,view)) {
-      ({settings:settingsForm,banners:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
+      ({banners:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
       page.insertAdjacentHTML('afterbegin',`<div class="admin-page-head settings-head"><h2>站点设置</h2>
         <nav aria-label="站点设置">${Object.entries(settingsPages).map(([key,label])=>
           `<button type="button" data-settings-page="${key}"${key===view?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
@@ -1377,7 +1378,12 @@
     const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目'};
     const banners = structuredClone(settings.banners || {});
     const homeScene = `<div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>`;
-    const editingBanners = view === 'banners';
+    const homeCopy = bannerText('home',settings);
+    // 旧横幅文案已带入站点字段，保存后首页只读取站点资料。
+    if (banners.home) {
+      delete banners.home.title;
+      delete banners.home.description;
+    }
     const homeCard = `<section class="admin-card scene-panel home-card-panel" aria-labelledby="home-card-title"><div class="scene-options"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
       <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
@@ -1385,11 +1391,18 @@
       <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
       </div></fieldset></div>
         <div class="home-aside"><h3>卡片预览</h3><article class="feature"></article><p>标题为空，首页不显示这张卡片。</p></div></section>`;
-    const body = editingBanners ? `<section class="admin-card scene-panel">
+    const body = `<section class="admin-card scene-panel">
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="scene-demo"><h3>实时预览</h3>${homeScene}
         <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
-        </div><div class="scene-options"><h3>横幅设置</h3><div class="admin-fields lighthouse-fields">
+        </div><div class="scene-options"><div class="home-identity">
+          <h3>博客信息</h3>
+          ${input('title','博客名称',homeCopy.title,70)}
+          ${input('author','作者名称',settings.author,50)}
+          ${textarea('description','站点简介',homeCopy.description,350)}
+          <p>博客名称同步到首页横幅、浏览器标签页和页脚。站点简介同步到首页横幅和网页摘要。</p>
+        </div>
+        <h3>横幅设置</h3><div class="admin-fields lighthouse-fields">
           ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
           ${select('motion','场景动效',motionOptions,bannerMotion(settings.motion))}
@@ -1405,13 +1418,11 @@
           ${input('bannerTitle','横幅标题','',70,'text',false)}
           ${select('bannerMotion','场景动效',motionOptions,'off')}
         </div>
-        ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>${homeCard}` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
-        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','站点简介',settings.description,350)}
-        <p>博客名称用于首页标签页和页脚，作者名称用于署名，站点简介用于网页摘要。</p><p>请在「页面设置」的「首页」中编辑和预览横幅与侧栏卡片。横幅标题或简介留空时，分别使用博客名称或站点简介。</p></section></div>`;
+        ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>${homeCard}`;
     page.innerHTML = `<form class="admin-editor site-settings">${body}
-      ${saveBar(`<button type="submit" class="primary">${editingBanners?'保存页面设置':'保存基本信息'}</button>`)}</form>`;
+      ${saveBar(`<button type="submit" class="primary">保存页面设置</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
-    const uploads = editingBanners ? [bindBanners(form,settings,banners),bindCoverUpload(form,form.elements.cardImage)] : [];
+    const uploads = [bindBanners(form,settings,banners),bindCoverUpload(form,form.elements.cardImage)];
     const saveResult = form.querySelector('[data-save-status]');
     trackForm(form,() => {
       dirty = true;
@@ -1456,14 +1467,16 @@
     function previewIntro() {
       const home = active === 'home';
       const current = banners[active];
-      const options = {title:settings.title,description:settings.description,author:settings.author,
+      const options = {title:fields.title.value.trim(),description:fields.description.value.trim(),author:fields.author.value.trim(),
         season:fields.season.value,period:fields.period.value,motion:fields.motion.value};
-      const defaults = bannerText(active,options);
-      fields.bannerTitle.placeholder = defaults.title;
-      fields.bannerDescription.placeholder = defaults.description || '添加简介（选填）';
-      current.title = fields.bannerTitle.value.trim();
-      current.description = fields.bannerDescription.value.trim();
-      if (!home) current.motion = fields.bannerMotion.value;
+      if (!home) {
+        const defaults = bannerText(active,options);
+        fields.bannerTitle.placeholder = defaults.title;
+        fields.bannerDescription.placeholder = defaults.description || '添加简介（选填）';
+        current.title = fields.bannerTitle.value.trim();
+        current.description = fields.bannerDescription.value.trim();
+        current.motion = fields.bannerMotion.value;
+      }
       options.banners = banners;
       const copy = bannerText(active,options);
       const preview = home ? homePreview : section;
@@ -1485,7 +1498,9 @@
       fields.bannerTitle.value = current.title || '';
       fields.bannerDescription.value = current.description || '';
       fields.bannerMotion.value = bannerMotion(current.motion || 'off');
-      fields.bannerMotion.closest('label').hidden = home;
+      form.querySelector('.home-identity').hidden = !home;
+      form.querySelector('.banner-copy').hidden = home;
+      fields.bannerDescription.closest('label').hidden = home;
       card.hidden = !home;
       homePreview.hidden = !home;
       section.hidden = home;
@@ -1496,6 +1511,9 @@
       previewIntro();
     }
     tabs.forEach(tab => tab.onclick = () => chooseBanner(tab.dataset.banner));
+    form.addEventListener('invalid',event => {
+      if (event.target.closest('.home-identity') && active !== 'home') chooseBanner('home');
+    },true);
     chooseBanner(active);
     form.addEventListener('input', event => card.contains(event.target) ? previewCard() : previewIntro());
     upload.onclick = () => picker.click();
