@@ -432,7 +432,7 @@ async function verify(socket, invalidImage) {
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
   await wait('default page settings', "!!document.querySelector('.home-identity [name=title]')");
-  assert.equal(await evaluate("document.querySelectorAll('[data-settings-page]').length"),4);
+  assert.equal(await evaluate("document.querySelectorAll('[data-settings-page]').length"),3);
   assert.ok(await evaluate("document.querySelector('.banner-copy').hidden"));
   const initialName = await evaluate("document.querySelector('.home-identity [name=title]').value");
   await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
@@ -447,7 +447,7 @@ async function verify(socket, invalidImage) {
   await click('[data-banner=home]');
   assert.equal(await evaluate("document.querySelector('[name=cardTitle]').value"),'侧栏预览');
   await hasWidth('admin settings');
-  assert.equal(await evaluate("document.querySelectorAll('[data-banner]').length"),4);
+  assert.equal(await evaluate("document.querySelectorAll('[data-banner]').length"),5);
   for (const season of ['spring','summer','winter','autumn']) {
     await evaluate(`(() => {
       const form = document.querySelector('.site-settings');
@@ -482,7 +482,7 @@ async function verify(socket, invalidImage) {
   })()`), true, 'Keep the road on the static background while the sea animates');
   await click('.site-settings [type=submit]');
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
-  await click('[data-settings-page=about]');
+  await click('[data-banner=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
   await evaluate("const heading=document.querySelector('[name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -505,6 +505,9 @@ async function verify(socket, invalidImage) {
   await wait('about live banner', "document.querySelector('iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
   await click('.profile-layout [type=submit]');
   await wait('about saved', "document.querySelector('[data-save-status]').dataset.state==='success'");
+  assert.ok(await evaluate("!!document.querySelector('[data-settings-page=banners][aria-current]')"));
+  await click('[data-banner=projects]');
+  await wait('return to projects', "document.querySelector('.banner-preview')?.dataset.section==='projects'");
   await click('[data-settings-page=security]');
   await wait('export', "!!document.querySelector('#export-site')");
   await click('[data-settings-page=design]');

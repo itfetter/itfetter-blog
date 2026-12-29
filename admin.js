@@ -22,9 +22,9 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
-  const settingsPages = {banners:'页面设置',about:'关于本站',design:'AI 封面',security:'安全与导出'};
+  const settingsPages = {banners:'页面设置',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash === '#settings' ? 'banners' : location.hash.slice(1);
-  let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
+  let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'about','categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
   let busy = false;
   let editorEvents;
@@ -198,20 +198,21 @@
 
   function render() {
     editorEvents?.abort();
+    const settingsTab = view === 'about' ? 'banners' : view;
     document.querySelectorAll('[data-view]').forEach(button => {
-      if (button.dataset.view === (Object.hasOwn(settingsPages,view) ? 'settings' : view)) button.setAttribute('aria-current','page');
+      if (button.dataset.view === (Object.hasOwn(settingsPages,settingsTab) ? 'settings' : view)) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     });
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
-    if (Object.hasOwn(settingsPages,view)) {
+    if (Object.hasOwn(settingsPages,settingsTab)) {
       ({banners:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
       page.insertAdjacentHTML('afterbegin',`<div class="admin-page-head settings-head"><h2>站点设置</h2>
         <nav aria-label="站点设置">${Object.entries(settingsPages).map(([key,label])=>
-          `<button type="button" data-settings-page="${key}"${key===view?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
+          `<button type="button" data-settings-page="${key}"${key===settingsTab?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
       page.querySelectorAll('[data-settings-page]').forEach(button=>button.onclick=async()=>{
         const next=button.dataset.settingsPage;
-        if (next!==view && await switchView(next)) page.querySelector('.settings-head [aria-current]')?.focus({preventScroll:true});
+        if (next!==settingsTab && await switchView(next)) page.querySelector('.settings-head [aria-current]')?.focus({preventScroll:true});
       });
     } else if (view === 'overview') {
       page.innerHTML = `<div class="admin-page-head"><div><h2>写作台</h2><p>${escape(data.settings.author)} · ${escape(data.settings.title)}</p></div><div class="compose-actions"><button type="button" class="secondary" data-compose="notes">写笔记</button><button type="button" class="primary" id="quick-post" data-compose="posts">新建文章</button></div></div>
@@ -1210,6 +1211,23 @@
     if (focus) form.querySelector('[name=title]').focus();
   }
 
+  function pageTabs() {
+    const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
+    page.insertAdjacentHTML('afterbegin',`<div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) =>
+      `<button type="button" data-banner="${id}" aria-pressed="${id === 'about' && view === 'about'}">${name}</button>`).join('')}</div>`);
+    const tabs = page.querySelectorAll('[data-banner]');
+    for (const tab of tabs) {
+      const id = tab.dataset.banner;
+      if ((id === 'about') === (view === 'about')) continue;
+      tab.onclick = async () => {
+        if (!await switchView(id === 'about' ? 'about' : 'banners')) return;
+        const target = page.querySelector(`[data-banner="${id}"]`);
+        if (id !== 'about') target.click();
+        target.focus({preventScroll:true});
+      };
+    }
+  }
+
   function aboutManager() {
     page.innerHTML = `
       <div class="profile-layout">
@@ -1219,6 +1237,7 @@
           <div class="profile-screen"><iframe title="关于页预览"></iframe></div>
         </aside>
       </div>`;
+    pageTabs();
     const frame = page.querySelector('iframe');
     const device = page.querySelector('select');
     const form = page.querySelector('form');
@@ -1375,7 +1394,6 @@
 
   function settingsForm() {
     const {settings} = data;
-    const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目'};
     const banners = structuredClone(settings.banners || {});
     const homeScene = `<div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>`;
     const homeCopy = bannerText('home',settings);
@@ -1392,7 +1410,6 @@
       </div></fieldset></div>
         <div class="home-aside"><h3>卡片预览</h3><article class="feature"></article><p>标题为空，首页不显示这张卡片。</p></div></section>`;
     const body = `<section class="admin-card scene-panel">
-        <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="scene-demo"><h3>实时预览</h3>${homeScene}
         <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
         </div><div class="scene-options"><div class="home-identity">
@@ -1422,6 +1439,7 @@
     page.innerHTML = `<form class="admin-editor site-settings">${body}
       ${saveBar(`<button type="submit" class="primary">保存页面设置</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
+    pageTabs();
     const uploads = [bindBanners(form,settings,banners),bindCoverUpload(form,form.elements.cardImage)];
     const saveResult = form.querySelector('[data-save-status]');
     trackForm(form,() => {
@@ -1445,7 +1463,7 @@
   function bindBanners(form,settings,banners) {
     let active = 'home';
     const fields = form.elements;
-    const tabs = form.querySelectorAll('[data-banner]');
+    const tabs = page.querySelectorAll('[data-banner]:not([data-banner=about])');
     const upload = form.querySelector('[data-banner-upload]');
     const reset = form.querySelector('[data-banner-reset]');
     const picker = form.querySelector('[data-banner-file]');
