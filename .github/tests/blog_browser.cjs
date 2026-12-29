@@ -494,6 +494,8 @@ async function verify(socket, invalidImage) {
   }
   await click('[data-banner=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
+  await evaluate("(() => {const el=document.querySelector('.profile-layout [name=bannerPeriod]');el.value='day';el.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await wait('independent about day', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-period=day][data-season=autumn]')");
   await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   for (const mode of ['always','auto','off']) {

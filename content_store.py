@@ -84,6 +84,12 @@ def validate_banners(banners):
         if banner["image"] and not MEDIA_URL.fullmatch(banner["image"]):
             raise ValueError("请上传有效的横幅图片。")
         if page != "home":
+            for field, allowed in (("season", ("spring", "summer", "autumn", "winter")),
+                                   ("period", ("day", "night"))):
+                choice = item.get(field, "inherit")
+                if choice not in ("inherit", "auto", *allowed):
+                    raise ValueError("请选择有效的横幅季节和昼夜。")
+                banner[field] = choice
             banner["motion"] = validate_motion(item.get("motion", "off"))
         result[page] = banner
     return result

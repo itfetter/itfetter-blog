@@ -1669,7 +1669,9 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .scene-options .admin-field:has(select){display:flex;align-items:center;justify-content:space-between}
 .scene-options .lighthouse-fields select{width:65%}
 .scene-options .banner-copy{grid-template-columns:1fr}
-.scene-options .banner-copy select{width:65%}
+.page-scene-fields{display:grid;gap:10px}
+.page-scene-fields .admin-field{display:flex;align-items:center;justify-content:space-between}
+.page-scene-fields select{width:65%;min-width:0}
 .scene-options textarea,.profile-layout textarea[name=bannerDescription]{min-height:82px}
 .profile-layout .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .profile-layout .profile-switches label{padding:6px 0}

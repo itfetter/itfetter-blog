@@ -10,7 +10,7 @@
 | 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、迁移草稿、排序、编辑器快捷新建、前台筛选 |
 | 站点标志 | `assets/itfetter-icon.svg`、`index.html`、`server.py`、`styles.css` 的 `.mark` | 前台和后台的标签图标及页眉标志 |
 | 路由、导航与标题 | `render()`、`navigateToArticle()`、`hashchange`、`.nav` | 文章返回进入时的页面与筛选、恢复搜索、目录跳转后仍能返回入口、直达链接回退归档 |
-| 站点设置 → 页面设置 → 关于 | /admin#about、aboutManager()、collection=settings 可选 aboutPage 一起保存、settings.profile | 小屋沿用首页 season/period，previewAboutScene 同步未保存的选择。预览复用前台，季节氛围动效与前台同规则，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
+| 站点设置 → 页面设置 → 关于 | /admin#about、aboutManager()、collection=settings 可选 aboutPage 一起保存、settings.profile | 小屋默认沿用首页 season/period，可单独指定，previewAboutScene 同步未保存的选择。预览复用前台，季节氛围动效与前台同规则，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |
 | 关于本站 | `about()`（页首简介）、`settings.about`（后台 Markdown 正文）、`mountAboutBento()`、`.about-bento-grid` | 后台横幅和简介、本地时钟、工具拖动、命令按钮、36 周文章笔记发布记录、联系链接、减少动态效果与页面清理 |
 | 归档和筛选 | `archive()`、`row()`、`listImages`、`assets/thumbs/`、`server.py` 的 `serve_image()` | 年份分组、筛选焦点、滚动到封面后才请求缩略图、上传原图及缩略图随发布状态控制访问 |
 | 文章阅读 | `article()`、`.article-page`、`#article-return`、`updateProgress()`、`[data-copy]` | 正文与固定返回对齐、桌面固定目录与当前章节、窄屏折叠目录、阅读进度、代码复制和表格横滚 |
@@ -32,7 +32,7 @@
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 请求日志 | diagnostics.js、diagnostics.py、server.py、admin.js | 脚本及样式表失败、脱敏错误消息与调用行列，后台 → 系统日志，警告或错误触发红点，成功读取后清除，按异常筛选、核对 X-Request-ID、clickId、来源 IP、UA、认证原因和镜像提交 |
 | 首页资料 | `admin.js`、`index.html` | #settings 与 #banners 均打开页面设置首页。旧横幅文案优先，保存后使用 settings.title、author、description，首页标题、页脚和网页摘要同步。 |
-| 页面设置 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | /admin#banners 管理首页、文章、笔记和项目，/admin#about 保存 banner 到 settings.banners.about、图片公开权限、默认图和首页季节昼夜动效、预览与前台统一 auto 跟随系统、always 始终播放、off 关闭，旧 on 按 auto |
+| 页面设置 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | /admin#banners 管理首页、文章、笔记和项目，/admin#about 保存 banner 到 settings.banners.about、图片公开权限、默认图和首页季节昼夜动效、子页 season/period 缺省 inherit，auto 按本地时间，也可分别指定。动效预览与前台统一 auto 跟随系统、always 始终播放、off 关闭，旧 on 按 auto |
 | 站点设置 | `admin.js` 的 `settingsPages`、`settingsForm()`、`designPage()`、`securityPage()`、`content_store.py` 的 `public_script()`、`index.html` 的 `settings` | 首页、页脚和关于页同步，置顶关联，静态导出排除草稿 |
 | 浅色和深色 | `:root`、`[data-theme]`、`updateThemeButton()`、`itfetter-theme` | 系统默认主题、手动切换、刷新恢复、对比度 |
 | 本地预览 | [start-preview.bat](start-preview.bat) | 根目录 `index.html` 返回 HTTP 200，端口只在本机监听 |

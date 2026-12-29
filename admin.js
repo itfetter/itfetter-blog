@@ -22,6 +22,13 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
+  function sceneFields(values, home = false) {
+    const inherit = home ? [] : [['inherit','跟随首页']];
+    const fallback = home ? 'auto' : 'inherit';
+    return select(home ? 'season' : 'bannerSeason','季节',[...inherit,['auto','自动 · 跟随月份'],['spring','春季'],['summer','夏季'],['autumn','秋季'],['winter','冬季']],values.season || fallback)
+      + select(home ? 'period' : 'bannerPeriod','昼夜',[...inherit,['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],values.period || fallback)
+      + select(home ? 'motion' : 'bannerMotion','场景动效',motionOptions,bannerMotion(values.motion || (home ? 'auto' : 'off')));
+  }
   const settingsPages = {banners:'页面设置',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash === '#settings' ? 'banners' : location.hash.slice(1);
   let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'about','categories','logs'].includes(requestedView) ? requestedView : 'overview';
@@ -1265,8 +1272,7 @@
       const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
       form.innerHTML = `<section class="admin-card">
         <h3>关于页横幅</h3>
-        <p>小屋的季节和昼夜跟随首页设置。这里可单独调整动效。</p>
-        ${select('bannerMotion','季节氛围动效',motionOptions,bannerMotion(banner.motion || 'off'))}
+        <div class="page-scene-fields">${sceneFields(banner)}</div>
         <div class="banner-tools">
           <button type="button" class="secondary" data-about-upload></button>
           <input type="file" accept="${imageFormats}" hidden data-about-file>
@@ -1298,8 +1304,8 @@
         for (const list of form.querySelectorAll('[data-list]')) {
           item[list.dataset.list] = [...list.children].map(el=>Object.fromEntries([...el.querySelectorAll('[name]')].map(n=>[n.name,n.value.trim()])));
         }
-        const {bannerTitle:title,bannerDescription:description,bannerMotion:motion,...profileFields} = item;
-        return {...profileFields,banner:{...banner,title,description,motion}};
+        const {bannerTitle:title,bannerDescription:description,bannerSeason:season,bannerPeriod:period,bannerMotion:motion,...profileFields} = item;
+        return {...profileFields,banner:{...banner,title,description,season,period,motion}};
       }
       const scene = () => {
         const fields = page.querySelector('#banner-panel').closest('form').elements;
@@ -1412,10 +1418,9 @@
           <p>博客名称同步到首页横幅、浏览器标签页和页脚。站点简介同步到首页横幅和网页摘要。</p>
         </div>
         <h3>横幅设置</h3><div class="admin-fields lighthouse-fields">
-          ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
-          ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
-          ${select('motion','场景动效',motionOptions,bannerMotion(settings.motion))}
+          ${sceneFields(settings,true)}
         </div>
+        <div class="page-scene-fields" data-page-scene>${sceneFields({})}</div>
         <p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
         <div class="banner-tools">
           <button type="button" class="secondary" data-banner-upload>上传图片</button>
@@ -1425,7 +1430,7 @@
         </div>
         <div class="banner-copy">
           ${input('bannerTitle','横幅标题','',70,'text',false)}
-          ${select('bannerMotion','场景动效',motionOptions,'off')}
+
         </div>
         ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>${homeCard}`;
     page.innerHTML = `<div id="about-panel" hidden></div><form class="admin-editor site-settings"><div id="banner-panel">${body}</div>
@@ -1447,7 +1452,7 @@
         return;
       }
       const fields = new FormData(form);
-      for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
+      for (const name of ['bannerTitle','bannerDescription','bannerMotion','bannerSeason','bannerPeriod']) fields.delete(name);
       if (draft.collect && !profile.reportValidity()) return;
       const change = {collection:'settings',item:{...settings,...Object.fromEntries(fields),banners}};
       if (draft.collect) change.aboutPage = draft.collect();
@@ -1490,6 +1495,8 @@
         fields.bannerDescription.placeholder = defaults.description || '添加简介（选填）';
         current.title = fields.bannerTitle.value.trim();
         current.description = fields.bannerDescription.value.trim();
+        current.season = fields.bannerSeason.value;
+        current.period = fields.bannerPeriod.value;
         current.motion = fields.bannerMotion.value;
       }
       options.banners = banners;
@@ -1523,6 +1530,8 @@
       const current = banners[id] ||= {};
       fields.bannerTitle.value = current.title || '';
       fields.bannerDescription.value = current.description || '';
+      fields.bannerSeason.value = current.season || 'inherit';
+      fields.bannerPeriod.value = current.period || 'inherit';
       fields.bannerMotion.value = bannerMotion(current.motion || 'off');
       form.querySelector('.home-identity').hidden = !home;
       form.querySelector('.banner-copy').hidden = home;
@@ -1532,7 +1541,7 @@
       section.hidden = home;
       section.dataset.section = id;
       form.querySelector('.lighthouse-fields').hidden = !home;
-      form.querySelector('.lighthouse-hint').hidden = !home;
+      form.querySelector('[data-page-scene]').hidden = home;
       status.textContent = '';
       previewIntro();
     }
