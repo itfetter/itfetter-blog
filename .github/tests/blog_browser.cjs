@@ -507,6 +507,13 @@ async function verify(socket, invalidImage) {
   }
   await click('[data-banner=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
+  await evaluate('window.scrollTo(0,0)');
+  await wait('about save visible above the fold', `(() => {
+    const save = document.querySelector('.site-settings [type=submit]');
+    const rect = save.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight &&
+      document.elementFromPoint(rect.x + rect.width/2,rect.y + rect.height/2)?.closest('button') === save;
+  })()`);
   await evaluate("(() => {const el=document.querySelector('.profile-layout [name=bannerPeriod]');el.value='day';el.dispatchEvent(new Event('input',{bubbles:true}));})()");
   await wait('independent about day', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-period=day][data-season=autumn]')");
   await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");

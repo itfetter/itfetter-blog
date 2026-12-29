@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[关于保存栏](.harness/tasks/about-save-sticky.md) 五页统一底部吸附。
+
 [三页横幅](.harness/tasks/section-24.md) 文章、笔记、项目各八景，预览共用。[PR #137](https://github.com/itfetter/itfetter-blog/pull/137) 已上线 9fd769329647e2e1e8c3b1813695896832be6c54。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52474728563)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52474882311)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52474882319)通过。容器健康，首页后台入口可达，线上 CSS 与脚本包含新规则，24 图均 200 且大小匹配。未改生产设置，待用户验收。
 
 [关于小屋八景](.harness/tasks/cottage-eight.md) 四季昼夜独立图片，预览共用。[PR #136](https://github.com/itfetter/itfetter-blog/pull/136) 已上线 450fb5c69b8c31ac9c59774bf89265cf4e6b67ae。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52471529181)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52471649554)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52471649550)通过。容器健康，首页后台入口可达，线上 CSS 八条规则、八张图均 200 且大小匹配。未改生产设置，待用户验收。

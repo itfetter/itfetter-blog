@@ -718,6 +718,9 @@ pre{overflow:auto;margin:0;padding:11px 14px;font:.875rem/1.7 var(--mono)}
 .site-settings :is(input,textarea){scroll-margin-block:100px}
 .site-settings textarea[name=about]{min-height:210px}
 .site-settings .admin-fields{gap:16px}
+/* 让保存栏以包含关于表单的整个页面设置区为吸附范围。 */
+#about-panel + .site-settings{display:contents}
+#about-panel + .site-settings .admin-save{position:sticky;bottom:0}
 .site-settings .admin-save{margin-bottom:20px}
 @media(max-width:600px){
   .settings-preview>div{max-width:100%;padding:16px 16px 112px}
