@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[五页场景](.harness/tasks/page-scenes.md) 子页季节和昼夜默认跟随首页，支持独立设置。
+[五页场景](.harness/tasks/page-scenes.md) 子页季节和昼夜默认跟随首页，支持独立设置。[PR #134](https://github.com/itfetter/itfetter-blog/pull/134) 上线 ddf5c70fbf0178c58fa66aa7e8196eb4f712cb6e。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52467097973)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52467200195)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52467200203)通过。服务健康、首页后台入口可达，admin.js、lighthouse.js、content_store.py 和 styles.css 摘要一致，未写生产设置。待用户验收。
 
 [关于小屋](.harness/tasks/cottage-season.md) 共用首页季节昼夜，独立动效。[PR #133](https://github.com/itfetter/itfetter-blog/pull/133) 上线 12288929de29fbb6112d38c176999afcca3b949f。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52463860515)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52464065532)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52464065596)通过。服务健康、首页后台入口可达，admin.js、index.html 和 styles.css 摘要一致，未写生产设置。待用户验收。
 
