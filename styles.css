@@ -1644,7 +1644,6 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .general-grid .admin-card{margin:0}
 .general-grid .admin-fields:has([name=cardImageAlt]),.security-grid .password-settings form{grid-template-columns:1fr;max-width:none}
 .general-grid textarea{min-height:110px}
-.general-grid .settings-preview strong{font-size:1.35rem}
 .scene-panel .banner-tabs{grid-column:1/-1;max-width:560px}
 .scene-options,.scene-demo{display:grid;gap:16px;min-width:0}
 .scene-demo{grid-column:2;grid-row:2;position:sticky;top:90px}

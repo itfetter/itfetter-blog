@@ -1399,8 +1399,8 @@
           ${select('bannerMotion','场景动效',motionOptions,'off')}
         </div>
         ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
-        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}
-        <h3>首页预览</h3>${homeScene}</section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
+        <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','站点简介',settings.description,350)}
+        <p>博客名称用于首页标签页和页脚，作者名称用于署名，站点简介用于网页摘要。</p><p>请在「页面横幅」中编辑和预览首页横幅。标题或简介留空时，分别使用博客名称或站点简介。</p></section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
       <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
       <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
       <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
@@ -1410,18 +1410,6 @@
       ${saveBar(`<button type="submit" class="primary">${editingBanners?'保存横幅':'保存基本信息'}</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
     const trigger = editingBanners ? bindBanners(form,settings,banners) : bindCoverUpload(form,form.elements.cardImage);
-    if (!editingBanners) {
-      const sample = form.querySelector('.settings-preview');
-      paintBanner(sample, settings, 'home', true);
-      const updateSample = () => {
-        const {title,description} = bannerText('home',{...settings,title:form.elements.title.value,description:form.elements.description.value});
-        sample.querySelector('[data-preview=title]').textContent = title;
-        sample.querySelector('[data-preview=description]').textContent = description;
-        sample.querySelector('[data-preview=author]').textContent = form.elements.author.value+' 的个人博客';
-      };
-      updateSample();
-      form.addEventListener('input',updateSample);
-    }
     const saveResult = form.querySelector('[data-save-status]');
     trackForm(form,event => {
       if (['cardImage','cardImageAlt'].includes(event.target.name)) {

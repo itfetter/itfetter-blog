@@ -432,6 +432,8 @@ async function verify(socket, invalidImage) {
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
   await wait('general settings', "!!document.querySelector('.general-grid')");
+  assert.equal(await evaluate("document.querySelectorAll('.general-grid .settings-preview, .general-grid [name=bannerTitle]').length"),0);
+  assert.ok(await evaluate("document.querySelector('.general-grid').innerText.includes('站点简介')"));
   await click('[data-settings-page=banners]');
   await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
   await hasWidth('admin settings');
