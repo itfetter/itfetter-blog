@@ -21,6 +21,7 @@
   const textarea = (name, label, value, limit, required = true, placeholder = '') => `<label class="admin-field">${fieldLabel(label,required)}<textarea name="${name}" maxlength="${limit}"${placeholder ? ` placeholder="${escape(placeholder)}"` : ''}${required ? ' required' : ''}>${escape(value || '')}</textarea></label>`;
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
+  const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
   const settingsPages = {settings:'基本信息',banners:'页面横幅',about:'关于本站',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash.slice(1);
   let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
@@ -1254,7 +1255,7 @@
       const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
       form.innerHTML = `<section class="admin-card">
         <h3>关于页横幅</h3>
-        ${select('bannerMotion','季节氛围动效',[['off','关闭'],['on','开启']],banner.motion||'off')}
+        ${select('bannerMotion','季节氛围动效',motionOptions,bannerMotion(banner.motion || 'off'))}
         <div class="banner-tools">
           <button type="button" class="secondary" data-about-upload></button>
           <input type="file" accept="${imageFormats}" hidden data-about-file>
@@ -1384,7 +1385,7 @@
         </div><div class="scene-options"><h3>横幅设置</h3><div class="admin-fields lighthouse-fields">
           ${select('season','灯塔季节',[['auto','自动 · 跟随月份'],['spring','春季 · 樱花'],['summer','夏季 · 晴海'],['autumn','秋季 · 红枫'],['winter','冬季 · 雪岸']],settings.season || 'auto')}
           ${select('period','昼夜',[['auto','自动 · 跟随时间'],['day','白天'],['night','夜晚']],settings.period || 'auto')}
-          ${select('motion','场景动效',[['on','开启'],['off','关闭']],settings.motion || 'on')}
+          ${select('motion','场景动效',motionOptions,bannerMotion(settings.motion))}
         </div>
         <p class="lighthouse-hint">自动模式按访客当地时间切换，06:00 天亮，18:00 亮灯。</p>
         <div class="banner-tools">
@@ -1395,7 +1396,7 @@
         </div>
         <div class="banner-copy">
           ${input('bannerTitle','横幅标题','',70,'text',false)}
-          ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],'off')}
+          ${select('bannerMotion','场景动效',motionOptions,'off')}
         </div>
         ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
         <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','首页默认简介',settings.description,350)}
@@ -1484,7 +1485,7 @@
       tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.banner === id)));
       fields.bannerTitle.value = current.title || '';
       fields.bannerDescription.value = current.description || '';
-      fields.bannerMotion.value = current.motion || 'off';
+      fields.bannerMotion.value = bannerMotion(current.motion || 'off');
       fields.bannerMotion.closest('label').hidden = home;
       homePreview.hidden = !home;
       section.hidden = home;

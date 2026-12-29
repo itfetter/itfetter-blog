@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[五页动效](.harness/tasks/banner-motion-modes.md) 预览与前台共用自动、始终开启、关闭。旧开启按自动。
+
 [关于横幅动效](.harness/tasks/about-ambient.md) 修复季节氛围图层和预览，保留访客减少动态效果偏好。[PR #126](https://github.com/itfetter/itfetter-blog/pull/126) 合入并上线 dd6f283。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52425866121)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52426019198)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52426019136)通过。生产健康，首页、后台入口可达，三文件摘要一致。未登录生产后台或更改开关，用户验收待定。
 
 [设置区重整](.harness/tasks/settings-refresh.md) 基本信息、页面横幅、关于本站、AI 封面、安全与导出。关于横幅随资料一起保存，复用原字段。[PR #125](https://github.com/itfetter/itfetter-blog/pull/125) 合入 5c4ca73，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52423333069)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52423446157)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52423446172)通过。生产健康，首页、后台入口可达，四个改动文件摘要匹配。未在生产登录或写入，未用真机。

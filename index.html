@@ -641,7 +641,6 @@
       ],
       };
     if (previewMode) {
-      document.documentElement.classList.add('about-preview');
       window.aboutDefaults = aboutDefaults;
       window.previewAbout = ({about:body,github,banner,...profile}) => {
         Object.assign(settings,{about:body,github,profile,banners:{...settings.banners,about:banner}});

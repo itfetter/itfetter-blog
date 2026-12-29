@@ -110,6 +110,11 @@ def verify(base, server):
     request("/admin/content", {"collection":"settings","item":contents["settings"]}, client=admin)
     saved_profile = json.loads(request("/admin/content", client=admin))["settings"]["profile"]
     assert saved_profile["tools"] == profile["tools"] and saved_profile["email"] == profile["email"]
+    for mode in ("on", "auto", "always", "off"):
+        item = {**contents["settings"], "motion": mode, "banners": {"archive": {"motion": mode}}}
+        saved = json.loads(request("/admin/content", {"collection":"settings","item":item}, client=admin))["settings"]
+        assert saved["motion"] == saved["banners"]["archive"]["motion"] == ("auto" if mode == "on" else mode)
+    request("/admin/content", {**change, "item": {**profile, "banner": {"motion":"invalid"}}}, client=admin, expected=400)
     for field in ("period", "season", "motion"):
         request("/admin/content", {"collection":"settings","item":{**contents["settings"],field:"invalid"}}, client=admin, expected=400)
     request("/admin/media", b"ordinary text", client=admin, expected=415)
