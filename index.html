@@ -364,7 +364,7 @@
         <div class="actions"><a class="primary" href="#archive">浏览文章 <span aria-hidden="true">↗</span></a><a class="secondary" href="#projects">我的项目</a></div></div></div>
         </section>
         <div class="home-grid wrap"><section class="section" aria-labelledby="latest-title"><div class="section-head"><h2 id="latest-title">最近文章</h2><a href="#archive">查看归档</a></div>${latest.length ? `<ul class="rows">${latest.map(post => latestStory(post,covers.get(post))).join('')}</ul>` : '<p class="subtle">暂无最近文章。</p>'}</section>
-        <aside class="home-aside" aria-label="主题和笔记">${settings.cardTitle ? `<article class="feature">${cover({cover:settings.cardImage,coverAlt:settings.cardImageAlt})}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}<section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${escapeHtml(name)}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
+        <aside class="home-aside" aria-label="主题和笔记">${settings.cardTitle ? `<article class="feature">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},previewMode)}<h2>${escapeHtml(settings.cardTitle)}</h2>${settings.cardSummary ? `<p>${escapeHtml(settings.cardSummary)}</p>` : ''}</article>` : ''}<section><h2>按主题浏览</h2><ul class="topic-list">${Object.entries(topics).map(([key, name]) => `<li><a href="#archive/${key}"><span>${escapeHtml(name)}</span><span>${posts.filter(post => post.topic === key).length}</span></a></li>`).join('')}</ul></section>
         ${notes.length ? `<section><h2>最近笔记</h2>${notes.slice(0,2).map(note => `<a class="aside-link" href="${noteLink(note)}"><strong>${escapeHtml(note.title)}</strong><small>${date(note)}</small></a>`).join("")}<a class="quiet" href="#notes">全部笔记 →</a></section>` : ""}</aside></div>
         <section class="section projects-section wrap"><div class="section-head"><h2>项目与实验</h2><a href="#projects">全部项目</a></div>${projectCards(projects.slice(0,4))}</section>`;
     }
@@ -626,7 +626,7 @@
       }
     }
 
-    const previewMode = parent !== window && location.search === '?preview=about';
+    const previewMode = parent !== window && ['?preview=about','?preview=pages'].includes(location.search);
     const aboutDefaults = {
         email:'itfetterit@gmail.com', status:'在线折腾', signature:'关于本站',
         identity:'个人开发者 / 折腾轻量工具与 AI 协作流', startup:'whoami now',
@@ -644,6 +644,12 @@
       ],
       };
     if (previewMode) {
+      window.previewPage = (route, options) => {
+        Object.assign(settings,options);
+        if (currentPage !== route) window.scrollTo(0,0);
+        history.replaceState(null,'','#'+route);
+        render();
+      };
       window.aboutDefaults = aboutDefaults;
       window.previewAboutScene = ({season,period,motion}) => {
         Object.assign(settings,{season,period,motion});
@@ -1241,6 +1247,7 @@
       else main.innerHTML = '<section class="about-page"><div class="about-header"><p class="about-label">404</p><h1>没有找到这个页面</h1><p class="lede">链接可能已失效。可以回到首页，或从归档里找文章。</p><div class="actions"><a class="primary" href="#home">返回首页</a><a class="quiet" href="#archive">浏览文章归档 →</a></div></div></section>';
       main.querySelectorAll('[data-thumbnail]').forEach(image => listImages.observe(image));
       refreshLighthouse();
+      if (previewMode) return;
       const heading = post && section ? document.getElementById(`section-${section}`) : main.querySelector('#selected-note');
       if (returning) {
         main.focus({preventScroll:true});

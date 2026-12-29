@@ -1225,20 +1225,46 @@
       `<button type="button" data-banner="${id}" aria-pressed="${id === 'about' && view === 'about'}">${name}</button>`).join('')}</div>`);
   }
 
+  function devicePreview(title, extra = '') {
+    return `<aside class="profile-preview ${extra}"><div><strong>实时预览</strong>
+          <select aria-label="预览宽度"><option value="1140">桌面</option><option value="375">手机</option></select></div>
+          <div class="profile-screen"><iframe title="${title}"></iframe></div>
+        </aside>`;
+  }
+
+  function bindPreviewSize(frame) {
+    const device = frame.closest('.profile-preview').querySelector('select');
+    const existing = page.querySelector('.scene-demo select');
+    device.value = device !== existing ? existing.value : innerWidth < 800 ? '375' : '1140';
+    device.oninput = event => event.stopPropagation();
+    function resize() {
+      const box = frame.parentElement;
+      if (!box.clientWidth) return;
+      const scale = Math.min(1,box.clientWidth / Number(device.value));
+      frame.style.width = device.value+'px';
+      frame.style.height = box.clientHeight/scale+'px';
+      frame.style.transform = `scale(${scale})`;
+    }
+    device.onchange = event => {
+      event.stopPropagation();
+      for (const other of page.querySelectorAll('.profile-preview select')) other.value = device.value;
+      resize();
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(frame.parentElement);
+    frame.contentWindow.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+  }
+
   function aboutManager(host, draft, status, submit) {
     host.innerHTML = `
       <div class="profile-layout">
         <form class="admin-editor site-settings"><p>正在加载配置…</p></form>
-        <aside class="profile-preview"><div><strong>实时预览</strong>
-          <select aria-label="预览宽度"><option value="1140">桌面</option><option value="375">手机</option></select></div>
-          <div class="profile-screen"><iframe title="关于页预览"></iframe></div>
-        </aside>
+        ${devicePreview("关于页预览")}
       </div>`;
     const frame = host.querySelector('iframe');
-    const device = host.querySelector('select');
     const form = host.querySelector('form');
     form.onsubmit = event => { event.preventDefault(); submit(); };
-    if (innerWidth < 800) device.value = '375';
     frame.onload = () => {
       if (!frame.isConnected) return;
       const win = frame.contentWindow;
@@ -1246,18 +1272,7 @@
         form.textContent = '预览加载失败，请刷新重试。';
         return;
       }
-      function resize() {
-        const box = frame.parentElement;
-        if (!box.clientWidth) return;
-        const scale = Math.min(1,box.clientWidth / Number(device.value));
-        frame.style.width = device.value+'px';
-        frame.style.height = box.clientHeight/scale+'px';
-        frame.style.transform = `scale(${scale})`;
-      }
-      device.onchange = resize;
-      const observer = new ResizeObserver(resize);
-      observer.observe(frame.parentElement);
-      win.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+      bindPreviewSize(frame);
       const {about,github,profile} = data.settings;
       const p = profile || win.aboutDefaults;
       const banner = {...data.settings.banners?.about};
@@ -1394,7 +1409,6 @@
   function settingsForm() {
     const {settings} = data;
     const banners = structuredClone(settings.banners || {});
-    const homeScene = `<div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>`;
     const homeCopy = bannerText('home',settings);
     // 旧横幅文案已带入站点字段，保存后首页只读取站点资料。
     if (banners.home) {
@@ -1409,9 +1423,8 @@
       </div></fieldset></div>
         <div class="home-aside"><h3>卡片预览</h3><article class="feature"></article><p>标题为空，首页不显示这张卡片。</p></div></section>`;
     const body = `<section class="admin-card scene-panel">
-        <div class="scene-demo"><h3>实时预览</h3>${homeScene}
-        <div class="section-scene banner-preview" hidden><span class="hero-motion" aria-hidden="true"></span><small>关于本站</small><strong></strong><p></p></div>
-        </div><div class="scene-options"><div class="home-identity">
+        ${devicePreview('页面预览','scene-demo')}
+        <div class="scene-options"><div class="home-identity">
           <h3>博客信息</h3>
           ${input('title','博客名称',homeCopy.title,70)}
           ${input('author','作者名称',settings.author,50)}
@@ -1471,8 +1484,17 @@
     const reset = form.querySelector('[data-banner-reset]');
     const picker = form.querySelector('[data-banner-file]');
     const status = form.querySelector('[data-banner-status]');
-    const homePreview = form.querySelector('.settings-preview');
-    const section = form.querySelector('.banner-preview');
+    const frame = form.querySelector('.scene-demo iframe');
+    let timer;
+    frame.onload = () => {
+      if (!frame.isConnected) return;
+      if (!frame.contentWindow.previewPage) {
+        showStatus(status,'预览加载失败，请刷新重试。','error');
+        return;
+      }
+      bindPreviewSize(frame);
+      previewIntro();
+    };
     const card = form.querySelector('.home-card-panel');
     const feature = card.querySelector('.feature');
     function previewCard() {
@@ -1501,15 +1523,11 @@
         current.motion = fields.bannerMotion.value;
       }
       options.banners = banners;
-      const copy = bannerText(active,options);
-      const preview = home ? homePreview : section;
-      preview.querySelector('strong').textContent = copy.title;
-      preview.querySelector('small').hidden = !home;
-      if (home) homePreview.querySelector('small').textContent = options.author + ' 的个人博客';
-      const description = preview.querySelector(home ? '[data-preview=description]' : 'p');
-      description.textContent = copy.description;
-      description.hidden = !copy.description;
-      paintBanner(preview, options, active, true);
+      for (const key of ['cardTitle','cardSummary','cardImage','cardImageAlt']) options[key] = fields[key].value.trim();
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (frame.isConnected) frame.contentWindow.previewPage?.(active,options);
+      },100);
       reset.hidden = !current.image;
       upload.textContent = current.image ? '更换图片' : '上传图片';
     }
@@ -1538,9 +1556,6 @@
       form.querySelector('.banner-copy').hidden = home;
       fields.bannerDescription.closest('label').hidden = home;
       card.hidden = !home;
-      homePreview.hidden = !home;
-      section.hidden = home;
-      section.dataset.section = id;
       form.querySelector('.lighthouse-fields').hidden = !home;
       form.querySelector('[data-page-scene]').hidden = home;
       status.textContent = '';
@@ -1554,7 +1569,11 @@
     const openAbout = view === 'about';
     chooseBanner(active);
     if (openAbout) chooseBanner('about');
-    form.addEventListener('input', event => card.contains(event.target) ? previewCard() : previewIntro());
+    frame.src = '/?preview=pages#home';
+    form.addEventListener('input', event => {
+      if (card.contains(event.target)) previewCard();
+      previewIntro();
+    });
     upload.onclick = () => picker.click();
     reset.onclick = () => {
       banners[active].image = '';

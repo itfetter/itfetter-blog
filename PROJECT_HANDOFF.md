@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[双端预览](.harness/tasks/page-device.md) 五页可切换桌面和手机，设备选择不提交。
+
 [关于保存栏](.harness/tasks/about-save-sticky.md) 五页统一底部吸附。[PR #138](https://github.com/itfetter/itfetter-blog/pull/138) 已上线 a8b0d3e08d975dad34985917f72703f4f82bc3b0。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52495605189)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52495749149)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52495748988)通过。容器健康，首页后台入口可达，线上 styles.css 两条吸附规则已核对，未写生产设置，待用户验收。
 
 [三页横幅](.harness/tasks/section-24.md) 文章、笔记、项目各八景，预览共用。[PR #137](https://github.com/itfetter/itfetter-blog/pull/137) 已上线 9fd769329647e2e1e8c3b1813695896832be6c54。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52474728563)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52474882311)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52474882319)通过。容器健康，首页后台入口可达，线上 CSS 与脚本包含新规则，24 图均 200 且大小匹配。未改生产设置，待用户验收。

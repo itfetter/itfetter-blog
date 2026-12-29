@@ -448,9 +448,24 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("document.querySelectorAll('[data-settings-page]').length"),3);
   assert.ok(await evaluate("document.querySelector('.banner-copy').hidden"));
   const initialName = await evaluate("document.querySelector('.home-identity [name=title]').value");
-  await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
+  const previewDoc = "document.querySelector('.scene-demo iframe').contentDocument";
+  await wait('settings loaded', `!!${previewDoc}?.querySelector('.hero[data-season]')`);
+  for (const id of ['archive','notes','projects','home']) {
+    await click('[data-banner='+id+']');
+    const hero = id === 'home' ? '.hero' : '.section-scene[data-section='+id+']';
+    await wait(id+' preview', `!!${previewDoc}.querySelector('${hero}')`);
+    for (const width of [375,1140]) {
+      await evaluate(`(() => {
+        const select = document.querySelector('.scene-demo select');
+        select.value = '${width}';
+        for (const type of ['input','change']) select.dispatchEvent(new Event(type,{bubbles:true}));
+      })()`);
+      await wait(id+' viewport '+width, `${previewDoc}.defaultView.innerWidth===${width} && ${previewDoc}.documentElement.scrollWidth<=${width}`);
+    }
+  }
+  assert.ok(!await evaluate("document.querySelector('[data-save-status]').textContent.includes('未保存')"));
   await evaluate("(() => { const field=document.querySelector('.home-identity [name=title]'); field.value='A'.repeat(70); field.dispatchEvent(new Event('input',{bubbles:true})); })()");
-  await wait('live banner title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
+  await wait('live banner title', "document.querySelector('.scene-demo iframe').contentDocument.querySelector('#welcome')?.textContent === 'A'.repeat(70)");
   await hasWidth('long banner title');
   await evaluate("(() => { const field=document.querySelector('.home-identity [name=title]'); field.value=" + JSON.stringify(initialName) + "; field.dispatchEvent(new Event('input',{bubbles:true})); })()");
   await evaluate("(() => {const field=document.querySelector('[name=cardTitle]'); field.value='侧栏预览'; field.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -469,7 +484,7 @@ async function verify(socket, invalidImage) {
       form.elements.season.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
     await wait('admin preview '+season, `(async()=>{
-      const preview = document.querySelector('.settings-preview[data-season=${season}][data-period=night]');
+      const preview = document.querySelector('.scene-demo iframe').contentDocument.querySelector('.hero[data-season=${season}][data-period=night]');
       if (!preview) return false;
       const img = new Image();
       img.src = getComputedStyle(preview,'::before').backgroundImage.split('"')[1];
@@ -478,17 +493,17 @@ async function verify(socket, invalidImage) {
     })()`);
   }
   await evaluate("document.querySelector('.site-settings [name=motion]').value='off';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
-  await wait('motion off in the preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'none'");
+  await wait('motion off in the preview', "getComputedStyle(document.querySelector('.scene-demo iframe').contentDocument.querySelector('.hero .hero-motion'),'::after').animationName === 'none'");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   assert.equal(await evaluate("!!document.querySelector('[data-preview-play]')"),false);
   await click('.site-settings [type=submit]');
   await wait('motion setting persisted', "fetch('/admin/content').then(r=>r.json()).then(data=>data.settings.motion==='off')");
   await evaluate("document.querySelector('.site-settings [name=motion]').value='always';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
-  await wait('preview plays despite reduced motion', "document.querySelector('.settings-preview .hero-motion').getAnimations({subtree:true}).length>0");
+  await wait('preview plays despite reduced motion', "document.querySelector('.scene-demo iframe').contentDocument.querySelector('.hero .hero-motion').getAnimations({subtree:true}).length>0");
   await send('Emulation.setEmulatedMedia',{features:[]});
-  await wait('night sweep in admin preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'lighthouse-sweep'");
+  await wait('night sweep in admin preview', "getComputedStyle(document.querySelector('.scene-demo iframe').contentDocument.querySelector('.hero .hero-motion'),'::after').animationName === 'lighthouse-sweep'");
   assert.equal(await evaluate(`(() => {
-    const preview = document.querySelector('.settings-preview');
+    const preview = document.querySelector('.scene-demo iframe').contentDocument.querySelector('.hero');
     const base = getComputedStyle(preview, '::before');
     return base.opacity === '1' && base.transform === 'none' &&
       !!preview.querySelector('.coast-wave') && !preview.querySelector('.scene-canvas');
@@ -502,7 +517,7 @@ async function verify(socket, invalidImage) {
       field.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
     await click('[data-banner=about]');
-    await wait('about follows home '+period, `!!document.querySelector('iframe')?.contentDocument?.querySelector('.about-hero-card[data-season=autumn][data-period=${period}]')`);
+    await wait('about follows home '+period, `!!document.querySelector('.profile-layout iframe')?.contentDocument?.querySelector('.about-hero-card[data-season=autumn][data-period=${period}]')`);
     await click('[data-banner=home]');
   }
   await click('[data-banner=about]');
@@ -515,11 +530,11 @@ async function verify(socket, invalidImage) {
       document.elementFromPoint(rect.x + rect.width/2,rect.y + rect.height/2)?.closest('button') === save;
   })()`);
   await evaluate("(() => {const el=document.querySelector('.profile-layout [name=bannerPeriod]');el.value='day';el.dispatchEvent(new Event('input',{bubbles:true}));})()");
-  await wait('independent about day', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-period=day][data-season=autumn]')");
+  await wait('independent about day', "!!document.querySelector('.profile-layout iframe').contentDocument.querySelector('.about-hero-card[data-period=day][data-season=autumn]')");
   await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await evaluate("(() => {const el=document.querySelector('.profile-layout [name=bannerMotion]');el.value='inherit';el.dispatchEvent(new Event('input',{bubbles:true}));})()");
-  await wait('about inherits always', "!!document.querySelector('iframe').contentDocument.querySelector('.about-hero-card[data-motion=always]')");
+  await wait('about inherits always', "!!document.querySelector('.profile-layout iframe').contentDocument.querySelector('.about-hero-card[data-motion=always]')");
   for (const mode of ['always','auto','off']) {
     await evaluate(`(() => {
       const control = document.querySelector('.profile-layout [name=bannerMotion]');
@@ -527,7 +542,7 @@ async function verify(socket, invalidImage) {
       control.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
     await wait('about motion '+mode, `(() => {
-      const doc = document.querySelector('iframe').contentDocument;
+      const doc = document.querySelector('.profile-layout iframe').contentDocument;
       const hero = doc.querySelector('.about-hero-card');
       const layer = hero.querySelector('.hero-motion');
       return hero.dataset.motion === '${mode}' && ('${mode}' === 'off' ? !layer.childElementCount : '${mode}' === 'auto' ? getComputedStyle(layer).display === 'none' :
@@ -536,7 +551,7 @@ async function verify(socket, invalidImage) {
     })()`);
   }
   await send('Emulation.setEmulatedMedia',{features:[]});
-  await wait('about live banner', "document.querySelector('iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
+  await wait('about live banner', "document.querySelector('.profile-layout iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
   await click('[data-banner=projects]');
   await click('[data-banner=about]');
   assert.equal(await evaluate("document.querySelector('.profile-layout [name=bannerTitle]').value"),'关于预览');
@@ -544,7 +559,7 @@ async function verify(socket, invalidImage) {
   await wait('about saved', "document.querySelector('[data-save-status]').dataset.state==='success'");
   assert.ok(await evaluate("!!document.querySelector('[data-settings-page=banners][aria-current]')"));
   await click('[data-banner=projects]');
-  await wait('return to projects', "document.querySelector('.banner-preview')?.dataset.section==='projects'");
+  await wait('return to projects', "document.querySelector('.scene-demo iframe').contentDocument.querySelector('.section-scene')?.dataset.section==='projects'");
   await click('[data-settings-page=security]');
   await wait('export', "!!document.querySelector('#export-site')");
   await click('[data-settings-page=design]');
