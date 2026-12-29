@@ -22,7 +22,7 @@
   const select = (name, label, options, selected) => `<label class="admin-field">${label}<select name="${name}">${options.map(([value,text]) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(text)}</option>`).join('')}</select></label>`;
   let data;
   const motionOptions = [['auto','自动 · 跟随系统'],['always','始终开启'],['off','关闭']];
-  const settingsPages = {settings:'基本信息',banners:'页面横幅',about:'关于本站',design:'AI 封面',security:'安全与导出'};
+  const settingsPages = {settings:'基本信息',banners:'页面设置',about:'关于本站',design:'AI 封面',security:'安全与导出'};
   const requestedView = location.hash.slice(1);
   let view = Object.hasOwn(labels,requestedView) || [...Object.keys(settingsPages),'categories','logs'].includes(requestedView) ? requestedView : 'overview';
   let dirty = false;
@@ -1378,6 +1378,13 @@
     const banners = structuredClone(settings.banners || {});
     const homeScene = `<div class="settings-preview"><span class="hero-motion" aria-hidden="true"></span><div><small data-preview="author"></small><strong data-preview="title"></strong><span data-preview="description"></span></div></div>`;
     const editingBanners = view === 'banners';
+    const homeCard = `<section class="admin-card scene-panel home-card-panel" aria-labelledby="home-card-title"><div class="scene-options"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
+      <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
+      <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
+      <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
+      <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
+      </div></fieldset></div>
+        <div class="home-aside"><h3>卡片预览</h3><article class="feature"></article><p>标题为空，首页不显示这张卡片。</p></div></section>`;
     const body = editingBanners ? `<section class="admin-card scene-panel">
         <div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) => `<button type="button" data-banner="${id}">${name}</button>`).join('')}</div>
         <div class="scene-demo"><h3>实时预览</h3>${homeScene}
@@ -1398,29 +1405,21 @@
           ${input('bannerTitle','横幅标题','',70,'text',false)}
           ${select('bannerMotion','场景动效',motionOptions,'off')}
         </div>
-        ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
+        ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>${homeCard}` : `<div class="general-grid"><section class="admin-card"><h3>博客信息</h3>
         <div class="admin-fields">${input('title','博客名称',settings.title,70)}${input('author','作者名称',settings.author,50)}</div>${textarea('description','站点简介',settings.description,350)}
-        <p>博客名称用于首页标签页和页脚，作者名称用于署名，站点简介用于网页摘要。</p><p>请在「页面横幅」中编辑和预览首页横幅。标题或简介留空时，分别使用博客名称或站点简介。</p></section><section class="admin-card" aria-labelledby="home-card-title"><h3 id="home-card-title">首页侧栏卡片</h3><p>手机端显示在最近文章下方。留空标题即可隐藏卡片。</p>${input('cardTitle','卡片标题',settings.cardTitle,150,'text',false)}${textarea('cardSummary','卡片概览',settings.cardSummary,350,false)}<div class="admin-fields"><input type="hidden" name="cardImage" value="${escape(settings.cardImage || '')}">${input('cardImageAlt','图片替代文字（选填）',settings.cardImageAlt,150,'text',false)}</div><fieldset class="cover-upload"><legend>卡片图片</legend><div class="cover-upload-box">
-      <div class="editor-cover">${coverImage({cover:settings.cardImage,coverAlt:settings.cardImageAlt},true)}</div>
-      <button type="button" class="cover-remove" data-cover-remove aria-label="移除图片" title="移除图片"${settings.cardImage ? '' : ' hidden'}>×</button>
-      <p class="cover-empty">尚未上传图片</p><p class="cover-preview-error">图片预览加载失败，可以重新上传。</p>
-      <div class="admin-export"><button type="button" class="secondary" data-cover-upload>${settings.cardImage ? '更换图片' : '上传图片'}</button><input type="file" accept="${imageFormats}" hidden data-cover-file><span class="admin-action-status" role="status" data-cover-status></span></div>
-      </div></fieldset></section></div>`;
+        <p>博客名称用于首页标签页和页脚，作者名称用于署名，站点简介用于网页摘要。</p><p>请在「页面设置」的「首页」中编辑和预览横幅与侧栏卡片。横幅标题或简介留空时，分别使用博客名称或站点简介。</p></section></div>`;
     page.innerHTML = `<form class="admin-editor site-settings">${body}
-      ${saveBar(`<button type="submit" class="primary">${editingBanners?'保存横幅':'保存基本信息'}</button>`)}</form>`;
+      ${saveBar(`<button type="submit" class="primary">${editingBanners?'保存页面设置':'保存基本信息'}</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
-    const trigger = editingBanners ? bindBanners(form,settings,banners) : bindCoverUpload(form,form.elements.cardImage);
+    const uploads = editingBanners ? [bindBanners(form,settings,banners),bindCoverUpload(form,form.elements.cardImage)] : [];
     const saveResult = form.querySelector('[data-save-status]');
-    trackForm(form,event => {
-      if (['cardImage','cardImageAlt'].includes(event.target.name)) {
-        form.querySelector('.editor-cover').innerHTML = coverImage({cover:form.elements.cardImage.value.trim(),coverAlt:form.elements.cardImageAlt.value.trim()},true);
-      }
+    trackForm(form,() => {
       dirty = true;
       if (!busy) showStatus(saveResult,'有未保存的更改。');
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (trigger.disabled) {
+      if (uploads.some(button => button.disabled)) {
         showStatus(saveResult,'请等图片上传完成。','pending');
         return;
       }
@@ -1442,6 +1441,18 @@
     const status = form.querySelector('[data-banner-status]');
     const homePreview = form.querySelector('.settings-preview');
     const section = form.querySelector('.banner-preview');
+    const card = form.querySelector('.home-card-panel');
+    const feature = card.querySelector('.feature');
+    function previewCard() {
+      const title = fields.cardTitle.value.trim();
+      const summary = fields.cardSummary.value.trim();
+      const image = coverImage({cover:fields.cardImage.value.trim(),coverAlt:fields.cardImageAlt.value.trim()},true);
+      card.querySelector('.editor-cover').innerHTML = image;
+      feature.hidden = !title;
+      feature.nextElementSibling.hidden = !!title;
+      feature.innerHTML = title ? `${image}<h2>${escape(title)}</h2>${summary ? `<p>${escape(summary)}</p>` : ''}` : '';
+    }
+    previewCard();
     function previewIntro() {
       const home = active === 'home';
       const current = banners[active];
@@ -1475,6 +1486,7 @@
       fields.bannerDescription.value = current.description || '';
       fields.bannerMotion.value = bannerMotion(current.motion || 'off');
       fields.bannerMotion.closest('label').hidden = home;
+      card.hidden = !home;
       homePreview.hidden = !home;
       section.hidden = home;
       section.dataset.section = id;
@@ -1485,7 +1497,7 @@
     }
     tabs.forEach(tab => tab.onclick = () => chooseBanner(tab.dataset.banner));
     chooseBanner(active);
-    form.addEventListener('input', previewIntro);
+    form.addEventListener('input', event => card.contains(event.target) ? previewCard() : previewIntro());
     upload.onclick = () => picker.click();
     reset.onclick = () => {
       banners[active].image = '';
