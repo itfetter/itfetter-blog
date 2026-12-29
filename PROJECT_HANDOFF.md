@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[关于小屋八景](.harness/tasks/cottage-eight.md) 四季昼夜独立图片，预览共用。
+
 [动效跟随](.harness/tasks/motion-inherit.md) 子页动效增加跟随首页，保留已有选择。[PR #135](https://github.com/itfetter/itfetter-blog/pull/135) 上线 c1a131d48af0ecee7d7da36b18ca4f74db614cd7。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52468781569)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52468890759)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52468890845)通过。服务健康、首页后台入口可达，四文件摘要一致，未写生产设置。待用户验收。
 
 [五页场景](.harness/tasks/page-scenes.md) 子页季节和昼夜默认跟随首页，支持独立设置。[PR #134](https://github.com/itfetter/itfetter-blog/pull/134) 上线 ddf5c70fbf0178c58fa66aa7e8196eb4f712cb6e。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52467097973)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52467200195)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52467200203)通过。服务健康、首页后台入口可达，admin.js、lighthouse.js、content_store.py 和 styles.css 摘要一致，未写生产设置。待用户验收。

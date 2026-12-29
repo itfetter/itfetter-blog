@@ -49,6 +49,11 @@ STATIC_FILES = {
     "/assets/coast-summer.jpg": ("assets/coast-summer.jpg", "image/jpeg"),
     "/assets/coast-autumn.jpg": ("assets/coast-autumn.jpg", "image/jpeg"),
     "/assets/coast-winter.jpg": ("assets/coast-winter.jpg", "image/jpeg"),
+    **{
+        f"/assets/cottage-{season}-{period}.jpg": (f"assets/cottage-{season}-{period}.jpg", "image/jpeg")
+        for season in ("spring", "summer", "autumn", "winter")
+        for period in ("day", "night")
+    },
     "/assets/sections.webp": ("assets/sections.webp", "image/webp"),
     "/assets/notes-keeping.jpg": ("assets/notes-keeping.jpg", "image/jpeg"),
     "/assets/prompt-comparison.jpg": ("assets/prompt-comparison.jpg", "image/jpeg"),
