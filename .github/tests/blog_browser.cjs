@@ -484,11 +484,11 @@ async function verify(socket, invalidImage) {
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
   await click('[data-banner=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
-  await evaluate("const heading=document.querySelector('[name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
+  await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   for (const mode of ['always','auto','off']) {
     await evaluate(`(() => {
-      const control = document.querySelector('[name=bannerMotion]');
+      const control = document.querySelector('.profile-layout [name=bannerMotion]');
       control.value = '${mode}';
       control.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
@@ -503,7 +503,10 @@ async function verify(socket, invalidImage) {
   }
   await send('Emulation.setEmulatedMedia',{features:[]});
   await wait('about live banner', "document.querySelector('iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
-  await click('.profile-layout [type=submit]');
+  await click('[data-banner=projects]');
+  await click('[data-banner=about]');
+  assert.equal(await evaluate("document.querySelector('.profile-layout [name=bannerTitle]').value"),'关于预览');
+  await click('.site-settings [type=submit]');
   await wait('about saved', "document.querySelector('[data-save-status]').dataset.state==='success'");
   assert.ok(await evaluate("!!document.querySelector('[data-settings-page=banners][aria-current]')"));
   await click('[data-banner=projects]');

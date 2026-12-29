@@ -206,7 +206,7 @@
     if (view === 'logs') return systemLogs();
     if (view === 'categories') return categories();
     if (Object.hasOwn(settingsPages,settingsTab)) {
-      ({banners:settingsForm,about:aboutManager,design:designPage,security:securityPage})[view]();
+      ({banners:settingsForm,about:settingsForm,design:designPage,security:securityPage})[view]();
       page.insertAdjacentHTML('afterbegin',`<div class="admin-page-head settings-head"><h2>站点设置</h2>
         <nav aria-label="站点设置">${Object.entries(settingsPages).map(([key,label])=>
           `<button type="button" data-settings-page="${key}"${key===settingsTab?' aria-current="page"':''}>${label}</button>`).join('')}</nav></div>`);
@@ -1215,21 +1215,10 @@
     const pages = {home:'首页',archive:'文章',notes:'笔记',projects:'项目',about:'关于'};
     page.insertAdjacentHTML('afterbegin',`<div class="banner-tabs" role="group" aria-label="选择页面">${Object.entries(pages).map(([id,name]) =>
       `<button type="button" data-banner="${id}" aria-pressed="${id === 'about' && view === 'about'}">${name}</button>`).join('')}</div>`);
-    const tabs = page.querySelectorAll('[data-banner]');
-    for (const tab of tabs) {
-      const id = tab.dataset.banner;
-      if ((id === 'about') === (view === 'about')) continue;
-      tab.onclick = async () => {
-        if (!await switchView(id === 'about' ? 'about' : 'banners')) return;
-        const target = page.querySelector(`[data-banner="${id}"]`);
-        if (id !== 'about') target.click();
-        target.focus({preventScroll:true});
-      };
-    }
   }
 
-  function aboutManager() {
-    page.innerHTML = `
+  function aboutManager(host, draft, status, submit) {
+    host.innerHTML = `
       <div class="profile-layout">
         <form class="admin-editor site-settings"><p>正在加载配置…</p></form>
         <aside class="profile-preview"><div><strong>实时预览</strong>
@@ -1237,10 +1226,10 @@
           <div class="profile-screen"><iframe title="关于页预览"></iframe></div>
         </aside>
       </div>`;
-    pageTabs();
-    const frame = page.querySelector('iframe');
-    const device = page.querySelector('select');
-    const form = page.querySelector('form');
+    const frame = host.querySelector('iframe');
+    const device = host.querySelector('select');
+    const form = host.querySelector('form');
+    form.onsubmit = event => { event.preventDefault(); submit(); };
     if (innerWidth < 800) device.value = '375';
     frame.onload = () => {
       if (!frame.isConnected) return;
@@ -1251,6 +1240,7 @@
       }
       function resize() {
         const box = frame.parentElement;
+        if (!box.clientWidth) return;
         const scale = Math.min(1,box.clientWidth / Number(device.value));
         frame.style.width = device.value+'px';
         frame.style.height = box.clientHeight/scale+'px';
@@ -1297,8 +1287,7 @@
         <details class="admin-card"><summary>联系方式</summary>
         ${input('github','GitHub',github,300,'url',false)}${input('email','公开邮箱',p.email,150,'email',false)}
         ${input('wechat','微信',p.wechat,80,'text',false)}${list('links')}</details>
-        ${saveBar('<button type="submit" class="primary">保存关于页</button>')}`;
-      const status = form.querySelector('[data-save-status]');
+        `;
       let avatar = p.avatar || '';
       function collect() {
         const item = {avatar,hidden:[...form.querySelectorAll('[type=checkbox]:not(:checked)')].map(n=>n.value)};
@@ -1325,7 +1314,8 @@
       let timer;
       function changed() {
         dirty = true;
-        status.textContent = '有未保存的更改';
+        draft.collect = collect;
+        showStatus(status,'有未保存的更改。');
         clearTimeout(timer);
         timer = setTimeout(()=>{if(frame.isConnected) preview();},150);
       }
@@ -1384,10 +1374,6 @@
         else r.after(dragging);
         changed();
       };
-      form.onsubmit=e=>{
-        e.preventDefault();
-        save({collection:'about',item:collect()},{form,status,buttons:[form.querySelector('[type=submit]')],pending:'正在保存…',message:'关于页已保存。'});
-      };
     };
     frame.src='/?preview=about#about';
   }
@@ -1436,11 +1422,12 @@
           ${select('bannerMotion','场景动效',motionOptions,'off')}
         </div>
         ${textarea('bannerDescription','横幅简介','',350,false)}</div></section>${homeCard}`;
-    page.innerHTML = `<form class="admin-editor site-settings">${body}
+    page.innerHTML = `<div id="about-panel" hidden></div><form class="admin-editor site-settings"><div id="banner-panel">${body}</div>
       ${saveBar(`<button type="submit" class="primary">保存页面设置</button>`)}</form>`;
     const form = page.querySelector('.admin-editor');
     pageTabs();
-    const uploads = [bindBanners(form,settings,banners),bindCoverUpload(form,form.elements.cardImage)];
+    const draft = {};
+    const uploads = [bindBanners(form,settings,banners,draft),bindCoverUpload(form,form.elements.cardImage)];
     const saveResult = form.querySelector('[data-save-status]');
     trackForm(form,() => {
       dirty = true;
@@ -1448,22 +1435,26 @@
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (uploads.some(button => button.disabled)) {
+      const profile = page.querySelector('.profile-layout form');
+      if (uploads.some(button => button.disabled) || profile?.querySelector('[data-upload]:disabled')) {
         showStatus(saveResult,'请等图片上传完成。','pending');
         return;
       }
       const fields = new FormData(form);
       for (const name of ['bannerTitle','bannerDescription','bannerMotion']) fields.delete(name);
-      save({collection:'settings',item:{...settings,...Object.fromEntries(fields),banners}},{
+      if (draft.collect && !profile.reportValidity()) return;
+      const change = {collection:'settings',item:{...settings,...Object.fromEntries(fields),banners}};
+      if (draft.collect) change.aboutPage = draft.collect();
+      save(change,{
         form,status:saveResult,buttons:[form.querySelector('[type=submit]')],pending:'正在保存设置…',message:'已保存，前台已更新。'
       });
     });
   }
 
-  function bindBanners(form,settings,banners) {
+  function bindBanners(form,settings,banners,draft) {
     let active = 'home';
     const fields = form.elements;
-    const tabs = page.querySelectorAll('[data-banner]:not([data-banner=about])');
+    const tabs = page.querySelectorAll('[data-banner]');
     const upload = form.querySelector('[data-banner-upload]');
     const reset = form.querySelector('[data-banner-reset]');
     const picker = form.querySelector('[data-banner-file]');
@@ -1508,11 +1499,21 @@
       reset.hidden = !current.image;
       upload.textContent = current.image ? '更换图片' : '上传图片';
     }
+    const aboutPanel = page.querySelector('#about-panel');
     function chooseBanner(id) {
+      const about = id === 'about';
+      tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.banner === id)));
+      form.querySelector('#banner-panel').hidden = about;
+      aboutPanel.hidden = !about;
+      view = about ? 'about' : 'banners';
+      if (location.hash !== '#'+view) history.replaceState(history.state,'','#'+view);
+      if (about) {
+        if (!aboutPanel.firstElementChild) aboutManager(aboutPanel,draft,form.querySelector('[data-save-status]'),()=>form.requestSubmit());
+        return;
+      }
       active = id;
       const home = id === 'home';
       const current = banners[id] ||= {};
-      tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.banner === id)));
       fields.bannerTitle.value = current.title || '';
       fields.bannerDescription.value = current.description || '';
       fields.bannerMotion.value = bannerMotion(current.motion || 'off');
@@ -1530,9 +1531,12 @@
     }
     tabs.forEach(tab => tab.onclick = () => chooseBanner(tab.dataset.banner));
     form.addEventListener('invalid',event => {
-      if (event.target.closest('.home-identity') && active !== 'home') chooseBanner('home');
+      if (!aboutPanel.hidden || event.target.closest('.home-identity')) chooseBanner('home');
     },true);
+    aboutPanel.addEventListener('invalid',()=>chooseBanner('about'),true);
+    const openAbout = view === 'about';
     chooseBanner(active);
+    if (openAbout) chooseBanner('about');
     form.addEventListener('input', event => card.contains(event.target) ? previewCard() : previewIntro());
     upload.onclick = () => picker.click();
     reset.onclick = () => {

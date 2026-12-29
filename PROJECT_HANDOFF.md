@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[五页统一保存](.harness/tasks/page-batch.md) 切页保留编辑，统一校验写入。
+
 [关于移入页面设置](.harness/tasks/about-page-tab.md) 五页共用导航，保留关于独立保存和原链接。[PR #131](https://github.com/itfetter/itfetter-blog/pull/131) 已上线 a6aae5813a702d935fc4848d3f8d292de8377175。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/52444504039)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52444607132)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52444607203)通过。部署命令中断后复核生产版本已生效，容器健康，首页和后台入口可达，脚本样式摘要一致。未在生产改数据，待用户验收。
 
 [首页统一站点资料](.harness/tasks/unified-home-identity.md) 移除基本信息，旧横幅自定义文字优先，保存后统一使用站点字段。[PR #130](https://github.com/itfetter/itfetter-blog/pull/130) 合入并上线 962eecc61db10d5326db37cf65950d46b381ed73。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52443164664)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52443265489)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52443265534)通过。生产健康，首页、后台入口可达，index.html、admin.js 与 styles.css 摘要一致。未登录生产后台改数据，用户验收待定。
