@@ -110,6 +110,14 @@ def verify(base, server):
     request("/admin/content", {"collection":"settings","item":contents["settings"]}, client=admin)
     saved_profile = json.loads(request("/admin/content", client=admin))["settings"]["profile"]
     assert saved_profile["tools"] == profile["tools"] and saved_profile["email"] == profile["email"]
+    before = json.loads(request("/admin/content", client=admin))["settings"]
+    batch = {"collection": "settings", "item": {**before, "title": "Batch"}, "aboutPage": {**profile, "email": "invalid"}}
+    request("/admin/content", batch, client=admin, expected=400)
+    assert json.loads(request("/admin/content", client=admin))["settings"] == before
+    request("/admin/content", {**batch, "aboutPage": {**profile, "status": "ready"}}, client=admin)
+    both = json.loads(request("/admin/content", client=admin))["settings"]
+    assert both["title"] == "Batch" and both["profile"]["status"] == "ready"
+    request("/admin/content", {"collection":"settings","item":contents["settings"],"aboutPage":profile}, client=admin)
     for mode in ("on", "auto", "always", "off"):
         item = {**contents["settings"], "motion": mode, "banners": {"archive": {"motion": mode}}}
         saved = json.loads(request("/admin/content", {"collection":"settings","item":item}, client=admin))["settings"]

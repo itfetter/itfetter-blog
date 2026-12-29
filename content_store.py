@@ -203,6 +203,8 @@ def update_content(data, change):
         settings["featured"] = data["settings"].get("featured", "")
         if "profile" in data["settings"]:
             settings["profile"] = data["settings"]["profile"]
+        if "aboutPage" in change:
+            update_content({"settings": settings}, {"collection": "about", "item": change["aboutPage"]})
         data["settings"] = settings
         return
 
