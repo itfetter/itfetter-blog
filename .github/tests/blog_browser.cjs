@@ -482,6 +482,16 @@ async function verify(socket, invalidImage) {
   })()`), true, 'Keep the road on the static background while the sea animates');
   await click('.site-settings [type=submit]');
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
+  for (const period of ['day','night']) {
+    await evaluate(`(() => {
+      const field = document.querySelector('#banner-panel [name=period]');
+      field.value = '${period}';
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await click('[data-banner=about]');
+    await wait('about follows home '+period, `!!document.querySelector('iframe')?.contentDocument?.querySelector('.about-hero-card[data-season=autumn][data-period=${period}]')`);
+    await click('[data-banner=home]');
+  }
   await click('[data-banner=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
   await evaluate("const heading=document.querySelector('.profile-layout [name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
