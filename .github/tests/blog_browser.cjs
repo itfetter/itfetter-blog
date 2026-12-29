@@ -431,8 +431,11 @@ async function verify(socket, invalidImage) {
   await click('#admin-confirm [value=confirm]');
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
-  await wait('settings loaded', "!!document.querySelector('.settings-preview')");
+  await wait('general settings', "!!document.querySelector('.general-grid')");
+  await click('[data-settings-page=banners]');
+  await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
   await hasWidth('admin settings');
+  assert.equal(await evaluate("document.querySelectorAll('[data-banner]').length"),4);
   for (const season of ['spring','summer','winter','autumn']) {
     await evaluate(`(() => {
       const form = document.querySelector('.site-settings');
@@ -469,6 +472,10 @@ async function verify(socket, invalidImage) {
   await wait('scene saved', "document.querySelector('.site-settings [data-save-status]').dataset.state === 'success'");
   await click('[data-settings-page=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
+  await evaluate("const heading=document.querySelector('[name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
+  await wait('about live banner', "document.querySelector('iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
+  await click('.profile-layout [type=submit]');
+  await wait('about saved', "document.querySelector('[data-save-status]').dataset.state==='success'");
   await click('[data-settings-page=security]');
   await wait('export', "!!document.querySelector('#export-site')");
   await click('[data-settings-page=design]');
