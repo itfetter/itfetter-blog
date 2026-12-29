@@ -1254,6 +1254,7 @@
       const list = key=>`<div data-list="${key}">${p[key].map(item=>row(key,item)).join('')}</div><button type="button" class="secondary" data-add="${key}">＋ 添加${groups[key]}</button>`;
       form.innerHTML = `<section class="admin-card">
         <h3>关于页横幅</h3>
+        ${select('bannerMotion','季节氛围动效',[['off','关闭'],['on','开启']],banner.motion||'off')}
         <div class="banner-tools">
           <button type="button" class="secondary" data-about-upload></button>
           <input type="file" accept="${imageFormats}" hidden data-about-file>
@@ -1261,7 +1262,6 @@
         </div>
         ${input('bannerTitle','横幅标题',banner.title,70,'text',false,'你好，我是 '+data.settings.author)}
         ${textarea('bannerDescription','横幅简介',banner.description,350,false)}
-        ${select('bannerMotion','场景动效',[['off','关闭'],['on','开启']],banner.motion||'off')}
         </section><section class="admin-card"><h3>个人资料</h3>
         <div class="profile-avatar"><img width="44" height="44" alt="头像"><input type="file" hidden accept="image/*"><button type="button" class="secondary" data-upload>上传头像</button><button type="button" class="admin-back" data-reset>恢复默认</button></div>
         <div class="admin-fields">${input('signature','签名',p.signature,60,'text',false)}${input('status','当前状态',p.status,30,'text',false)}</div>

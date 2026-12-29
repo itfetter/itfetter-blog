@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[关于横幅动效](.harness/tasks/about-ambient.md) 修复季节氛围图层和预览，保留访客减少动态效果偏好。
+
 [设置区重整](.harness/tasks/settings-refresh.md) 基本信息、页面横幅、关于本站、AI 封面、安全与导出。关于横幅随资料一起保存，复用原字段。[PR #125](https://github.com/itfetter/itfetter-blog/pull/125) 合入 5c4ca73，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52423333069)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52423446157)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52423446172)通过。生产健康，首页、后台入口可达，四个改动文件摘要匹配。未在生产登录或写入，未用真机。
 
 [设置分页](.harness/tasks/settings-pages.md) 侧栏统一进入站点设置，顶部切换站点外观、关于页、AI 封面、安全与导出。旧 #about 直达保留。[PR #124](https://github.com/itfetter/itfetter-blog/pull/124) 合入 279ee0f，[检查](https://github.com/itfetter/itfetter-blog/actions/runs/52273128800)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52273270999)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52273270992)通过。生产健康，首页、后台入口可达，后台三文件摘要匹配。未在生产登录或写入，未用真机。

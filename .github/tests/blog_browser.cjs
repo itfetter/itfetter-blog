@@ -473,6 +473,23 @@ async function verify(socket, invalidImage) {
   await click('[data-settings-page=about]');
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
   await evaluate("const heading=document.querySelector('[name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  for (const mode of ['on','off']) {
+    await evaluate(`(() => {
+      const control = document.querySelector('[name=bannerMotion]');
+      control.value = '${mode}';
+      control.dispatchEvent(new Event('input',{bubbles:true}));
+    })()`);
+    await wait('about motion '+mode, `(() => {
+      const doc = document.querySelector('iframe').contentDocument;
+      const hero = doc.querySelector('.about-hero-card');
+      const layer = hero.querySelector('.hero-motion');
+      return hero.dataset.motion === '${mode}' && ('${mode}' === 'off' ? !layer.childElementCount :
+        layer.getAnimations({subtree:true}).length > 0 &&
+        Number(getComputedStyle(layer).zIndex) > Number(getComputedStyle(hero,'::after').zIndex));
+    })()`);
+  }
+  await send('Emulation.setEmulatedMedia',{features:[]});
   await wait('about live banner', "document.querySelector('iframe').contentDocument.querySelector('h1')?.textContent==='关于预览'");
   await click('.profile-layout [type=submit]');
   await wait('about saved', "document.querySelector('[data-save-status]').dataset.state==='success'");
