@@ -458,7 +458,7 @@ async function verify(socket, invalidImage) {
   assert.equal(await evaluate("!!document.querySelector('[data-preview-play]')"),false);
   await click('.site-settings [type=submit]');
   await wait('motion setting persisted', "fetch('/admin/content').then(r=>r.json()).then(data=>data.settings.motion==='off')");
-  await evaluate("document.querySelector('.site-settings [name=motion]').value='on';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
+  await evaluate("document.querySelector('.site-settings [name=motion]').value='always';document.querySelector('.site-settings [name=motion]').dispatchEvent(new Event('input',{bubbles:true}))");
   await wait('preview plays despite reduced motion', "document.querySelector('.settings-preview .hero-motion').getAnimations({subtree:true}).length>0");
   await send('Emulation.setEmulatedMedia',{features:[]});
   await wait('night sweep in admin preview', "getComputedStyle(document.querySelector('.settings-preview .hero-motion'),'::after').animationName === 'lighthouse-sweep'");
@@ -474,7 +474,7 @@ async function verify(socket, invalidImage) {
   await wait('profile', "!!document.querySelector('.profile-layout [name=email]')");
   await evaluate("const heading=document.querySelector('[name=bannerTitle]');heading.value='关于预览';heading.dispatchEvent(new Event('input',{bubbles:true}))");
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  for (const mode of ['on','off']) {
+  for (const mode of ['always','auto','off']) {
     await evaluate(`(() => {
       const control = document.querySelector('[name=bannerMotion]');
       control.value = '${mode}';
@@ -484,7 +484,7 @@ async function verify(socket, invalidImage) {
       const doc = document.querySelector('iframe').contentDocument;
       const hero = doc.querySelector('.about-hero-card');
       const layer = hero.querySelector('.hero-motion');
-      return hero.dataset.motion === '${mode}' && ('${mode}' === 'off' ? !layer.childElementCount :
+      return hero.dataset.motion === '${mode}' && ('${mode}' === 'off' ? !layer.childElementCount : '${mode}' === 'auto' ? getComputedStyle(layer).display === 'none' :
         layer.getAnimations({subtree:true}).length > 0 &&
         Number(getComputedStyle(layer).zIndex) > Number(getComputedStyle(hero,'::after').zIndex));
     })()`);

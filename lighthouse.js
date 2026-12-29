@@ -136,6 +136,10 @@ function bannerText(page, settings) {
   return {title:banner?.title || defaults[page][0], description:banner?.description || defaults[page][1]};
 }
 
+function bannerMotion(value) {
+  return value === 'always' || value === 'off' ? value : 'auto';
+}
+
 function paintBanner(hero, settings, page, preview = false, now = new Date()) {
   const banner = settings.banners?.[page] || {};
   const home = page === 'home';
@@ -176,7 +180,7 @@ function paintLighthouse(hero, choice, now = new Date()) {
     image.src = imageSrc;
   }
   hero.dataset.period = period;
-  const motion = choice.motion === 'off' ? 'off' : 'on';
+  const motion = bannerMotion(choice.motion);
   hero.dataset.motion = motion;
 
   const layer = hero.querySelector('.hero-motion');
@@ -186,7 +190,7 @@ function paintLighthouse(hero, choice, now = new Date()) {
   if (layer.dataset.scene === key) return;
   layer.replaceChildren();
   layer.classList.toggle('ambient',ambient);
-  if (motion === 'on') {
+  if (motion !== 'off') {
     if (!ambient) paintSceneLayers(layer, season, period);
     else if (season !== 'summer') fallingLayer(layer, season, 1, season === 'winter' ? 55 : 24, Math.random);
     else for (let i = 0; i < 14; i++) {

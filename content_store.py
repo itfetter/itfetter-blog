@@ -64,6 +64,14 @@ def validate_url(value):
             raise ValueError("链接必须是有效的 HTTP 或 HTTPS 地址。")
 
 
+def validate_motion(value):
+    if value == "on":
+        return "auto"
+    if value not in ("auto", "always", "off"):
+        raise ValueError("横幅动效模式无效。")
+    return value
+
+
 def validate_banners(banners):
     if not isinstance(banners, dict):
         raise ValueError("横幅设置格式有误。")
@@ -76,9 +84,7 @@ def validate_banners(banners):
         if banner["image"] and not MEDIA_URL.fullmatch(banner["image"]):
             raise ValueError("请上传有效的横幅图片。")
         if page != "home":
-            banner["motion"] = item.get("motion", "off")
-            if banner["motion"] not in ("on", "off"):
-                raise ValueError("横幅动效设置有误。")
+            banner["motion"] = validate_motion(item.get("motion", "off"))
         result[page] = banner
     return result
 
@@ -188,10 +194,7 @@ def update_content(data, change):
             if choice not in options:
                 raise ValueError("请选择有效的首页季节和昼夜。")
             settings[field] = choice
-        motion = values.get("motion", data["settings"].get("motion", "on"))
-        if motion not in ("on", "off"):
-            raise ValueError("请选择有效的首页动效设置。")
-        settings["motion"] = motion
+        settings["motion"] = validate_motion(values.get("motion", data["settings"].get("motion", "auto")))
         settings["banners"] = validate_banners(values.get("banners", data["settings"].get("banners", {})))
         validate_url(settings["github"])
         image = settings["cardImage"]
