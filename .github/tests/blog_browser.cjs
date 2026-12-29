@@ -432,7 +432,7 @@ async function verify(socket, invalidImage) {
   await wait('queues', "document.querySelectorAll('.writing-queue').length === 2");
   await click('[data-view=settings]');
   await wait('general settings', "!!document.querySelector('.general-grid')");
-  assert.equal(await evaluate("document.querySelectorAll('.general-grid .settings-preview, .general-grid [name=bannerTitle]').length"),0);
+  assert.equal(await evaluate("document.querySelectorAll('.general-grid .settings-preview, .general-grid [name=bannerTitle], .general-grid [name=cardTitle]').length"),0);
   assert.ok(await evaluate("document.querySelector('.general-grid').innerText.includes('站点简介')"));
   await click('[data-settings-page=banners]');
   await wait('settings loaded', "!!document.querySelector('.scene-panel .settings-preview')");
@@ -440,6 +440,12 @@ async function verify(socket, invalidImage) {
   await wait('live banner title', "document.querySelector('[data-preview=title]').textContent === 'A'.repeat(70)");
   await hasWidth('long banner title');
   await evaluate("(() => { const field=document.querySelector('[name=bannerTitle]'); field.value=''; field.dispatchEvent(new Event('input',{bubbles:true})); })()");
+  await evaluate("(() => {const field=document.querySelector('[name=cardTitle]'); field.value='侧栏预览'; field.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await wait('live card', "document.querySelector('.home-card-panel .feature h2')?.textContent === '侧栏预览'");
+  await click('[data-banner=archive]');
+  assert.ok(await evaluate("document.querySelector('.home-card-panel').hidden"));
+  await click('[data-banner=home]');
+  assert.equal(await evaluate("document.querySelector('[name=cardTitle]').value"),'侧栏预览');
   await hasWidth('admin settings');
   assert.equal(await evaluate("document.querySelectorAll('[data-banner]').length"),4);
   for (const season of ['spring','summer','winter','autumn']) {

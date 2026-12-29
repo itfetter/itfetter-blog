@@ -1639,10 +1639,13 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .settings-head button{background:none;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:10px 0 12px;cursor:pointer;font-size:.94rem;font-weight:600}
 .settings-head button:hover,.settings-head button[aria-current]{color:var(--accent)}
 .settings-head button[aria-current]{border-color:currentColor}
-.general-grid,.security-grid,.site-settings .scene-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.security-grid,.site-settings .scene-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .general-grid .admin-card,.security-grid .admin-card,#design-settings{min-width:0;padding:clamp(16px,2vw,28px);gap:18px}
+.general-grid{max-width:760px}
 .general-grid .admin-card{margin:0}
-.general-grid .admin-fields:has([name=cardImageAlt]),.security-grid .password-settings form{grid-template-columns:1fr;max-width:none}
+.home-card-panel .home-aside{display:grid;gap:16px;width:min(100%,320px)}
+.home-card-panel .feature p{margin:0}
+.security-grid .password-settings form{grid-template-columns:1fr;max-width:none}
 .general-grid textarea{min-height:110px}
 .scene-panel .banner-tabs{grid-column:1/-1;max-width:560px}
 .scene-options,.scene-demo{display:grid;gap:16px;min-width:0}
@@ -1662,7 +1665,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 #design-settings [data-key-state]{background:var(--subtle);padding:4px 9px;border-radius:6px}
 .security-grid .admin-export,#design-settings .admin-export{margin-top:12px}
 @media(max-width:1020px){
-  .general-grid,.security-grid,.site-settings .scene-panel{grid-template-columns:minmax(0,1fr);gap:16px}
+  .security-grid,.site-settings .scene-panel{grid-template-columns:minmax(0,1fr);gap:16px}
   .scene-demo{position:static;grid-column:1}
   .scene-panel .banner-tabs{max-width:none}
 }
