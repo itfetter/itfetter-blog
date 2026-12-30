@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[粘贴编号](.harness/tasks/paste-numbering.md) 按列表正文恢复外层序号。
+
 [固定开发分支](.harness/tasks/agent-branches.md) Codex 复用 `codex`，Gemini 复用 `gemini`，PR 合入 `main`。
 
 [多级列表](.harness/tasks/nested-lists.md) 文章、笔记共用编号与层级。[PR #140](https://github.com/itfetter/itfetter-blog/pull/140) 已上线 9e99f4bfc2ea3f9693f4bf965597a1b427e56d02。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52719211958)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52719373156)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52719373108)通过。容器健康，首页、后台、markdown.js 可达，三文件 SHA256 与提交一致，未写生产内容，待用户验收。
