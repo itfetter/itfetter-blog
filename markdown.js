@@ -24,6 +24,46 @@
     return {type:'table',rows:[header],alignment};
   }
 
+  // Both clipboard HTML and Markdown feed the same list tree.
+  function listBlocks(rows) {
+    const roots = [], stack = [];
+    for (const {indent,type,text,number} of rows) {
+      if (!text.trim()) continue;
+      while (stack.length && stack.at(-1).indent > indent) stack.pop();
+      if (stack.at(-1)?.indent === indent && stack.at(-1).type !== type) stack.pop();
+      if (stack.at(-1)?.indent !== indent) {
+        const list = {type,indent,items:[],start:number ?? 1};
+        (stack.at(-1)?.items.at(-1).children || roots).push(list);
+        stack.push(list);
+      }
+      const list = stack.at(-1);
+      const expected = list.items.length ? list.items.at(-1).number + 1 : list.start;
+      list.items.push({text:text.trim(),number:number ?? expected,children:[]});
+    }
+    for (const root of roots) root.text = listContent(root,true);
+    return roots;
+  }
+
+  function listContent(list, plain = false, prefix = '') {
+    return list.items.map(item => {
+      const marker = plain ? '' : list.type === 'ol' ? item.number + '. ' : '- ';
+      const line = prefix + marker + item.text;
+      return [line,...item.children.map(child => listContent(child,plain,prefix+'    '))].join('\n');
+    }).join('\n');
+  }
+
+  function listHtml({type,start,items}) {
+    let next = start;
+    const body = items.map(item => {
+      const value = type === 'ol' && next !== item.number ? ` value="${item.number}"` : '';
+      next = item.number + 1;
+      return `<li${value}>${inline(item.text)}${item.children.map(listHtml).join('')}</li>`;
+    }).join('');
+    return `<${type}${type === 'ol' && start !== 1 ? ` start="${start}"` : ''}>${body}</${type}>`;
+  }
+
+  const listMarker = /^([ \t]*)(?:([-*+•])|(\d{1,9})[.)])[ \t]+(.*)$/;
+
   function blocks(markdown) {
     const result = [];
     const lines = markdown.replaceAll('\r\n', '\n').split('\n');
@@ -65,24 +105,38 @@
         result.push(table);
         continue;
       }
-      const marker = line.match(/^(- |\* |\d+\. |> )(.*)$/);
-      const type = marker ? ({'> ':'quote','- ':'ul','* ':'ul'})[marker[1]] || 'ol' : 'p';
-      const body = [marker ? marker[2] : line];
-      const pattern = {quote:/^> /,ul:/^[-*] /,ol:/^\d+\. /}[type];
+      if (listMarker.test(line)) {
+        const rows = [];
+        let match;
+        while (i < lines.length && (match = lines[i].match(listMarker))) {
+          const [,space,bullet,digits,text] = match;
+          rows.push({indent:space.replaceAll('\t','    ').length,type:bullet ? 'ul' : 'ol',
+            number:digits && (digits !== '1' || !rows.length) ? Number(digits) : undefined,text});
+          i++;
+          if (!lines[i]?.trim() && listMarker.test(lines[i+1]) && (space || /^[ \t]/.test(lines[i+1]))) i++;
+        }
+        i--;
+        result.push(...listBlocks(rows));
+        continue;
+      }
+      const type = line.startsWith('> ') ? 'quote' : 'p';
+      const pattern = type === 'quote' ? /^> / : null;
+      const body = [pattern ? line.slice(2) : line];
       while (i + 1 < lines.length) {
         const next = lines[i + 1];
-        if (pattern ? !pattern.test(next) : !next.trim() || /^(?:```|#{1,6} |[-*] |\d+\. |> )/.test(next) || tableAt(lines,i + 1)) break;
+        if (pattern ? !pattern.test(next) : !next.trim() || listMarker.test(next) || /^(?:```|#{1,6} |> )/.test(next) || tableAt(lines,i + 1)) break;
         body.push(pattern ? next.replace(pattern,'') : next);
         i++;
       }
       if (type === 'quote' && /^\[!NOTE\]$/i.test(body[0].trim())) result.push({type:'callout',text:body.slice(1).join('\n')});
-      else result.push({type,text:body.join('\n'),...(type === 'ol' ? {start:Number.parseInt(marker[1],10)} : {})});
+      else result.push({type,text:body.join('\n')});
     }
     return result;
   }
 
   function source(blocks) {
-    return blocks.filter(block => ['table','callout'].includes(block.type) || block.text.trim()).map(({type,text,language,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
+    return blocks.filter(block => ['table','callout'].includes(block.type) || block.text.trim()).map(({type,text,language,items,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
+      if (items) return listContent({type,items});
       if (type === 'table') {
         const row = cells => `| ${cells.map(cell => cell.replaceAll('|','\\|').replaceAll('\n','<br>')).join(' | ')} |`;
         const lines = [row(rows[0]),row(alignment),...rows.slice(1).map(row)];
@@ -173,20 +227,49 @@
       }
       return text;
     };
-    function append(type, text, language, adjacent = false, start = 1) {
+    function append(type, text, language) {
       text = type === 'code' ? text.replace(/\n$/,'') : text.trim();
-      if (!text.trim()) return;
-      const previous = result.at(-1);
-      if (adjacent && previous?.type === type) previous.text += '\n' + text;
-      else result.push({type,text,language,...(type === 'ol' ? {start} : {})});
+      if (text.trim()) result.push({type,text,language});
+    }
+    const itemSelector = 'li,[data-block-type="ordered"],[data-block-type="bullet"],[data-block-type="unordered"]';
+    const listSelector = 'ol,ul,' + itemSelector;
+    function readItem(item, type, indent, rows, number) {
+      const copy = item.cloneNode(true);
+      const children = [...copy.querySelectorAll(listSelector)].filter(el =>
+        el.parentElement.closest(listSelector) === copy);
+      children.forEach(child => child.remove());
+      const text = formatted(copy.querySelector('.text-editor') || copy).trim().replace(/\s*\n\s*/g,' ');
+      if (text) rows.push({type,indent,text,number:type === 'ol' ? number : undefined});
+      for (const child of children) readList(child,indent+1,rows);
+      return !!text;
+    }
+    function readList(node, indent, rows) {
+      if (node.matches(itemSelector)) {
+        const ordered = node.dataset.blockType === 'ordered' || node.localName === 'li' && node.hasAttribute('value');
+        readItem(node,ordered ? 'ol' : 'ul',indent,rows,node.localName === 'li' && node.hasAttribute('value') ? node.value : undefined);
+        return;
+      }
+      let number = node.start;
+      for (const item of node.children) {
+        if (item.matches('ol,ul')) readList(item,indent+1,rows);
+        else if (item.matches('li')) {
+          if (item.hasAttribute('value')) number = item.value;
+          if (readItem(item,node.localName,indent,rows,number)) number++;
+        }
+      }
     }
     function visit(parent) {
       let run = '';
+      const rows = [];
+      function flushItems() {
+        if (rows.length) result.push(...listBlocks(rows.splice(0)));
+      }
       for (const node of parent.childNodes) {
         if (node.nodeType !== 1 || (!node.matches(blockSelector) && !node.querySelector(blockSelector))) {
           run += formatted(node);
           continue;
         }
+        if (run.trim() || !node.matches(itemSelector)) flushItems();
         append('p',run);
         run = '';
         const tag = node.localName;
@@ -219,10 +302,8 @@
           const lines = [...code.querySelectorAll('.ace-line')];
           const language = node.dataset.language || code.className.match?.(/(?:^|\s)language-([\w+-]+)/)?.[1] || '';
           append('code', lines.length ? lines.map(plain).join('\n') : plain(code),language);
-        } else if (tag === 'ul' || tag === 'ol') {
-          append(tag,[...node.children].filter(child => child.localName === 'li').map(formatted).join('\n'),undefined,false,node.start);
-        } else if (kind === 'ordered' || kind === 'bullet' || kind === 'unordered' || tag === 'li') {
-          append(kind === 'ordered' ? 'ol' : 'ul',formatted(node.querySelector('.text-editor') || node),undefined,true);
+        } else if (node.matches(listSelector)) {
+          readList(node,0,rows);
         } else if (kind === 'callout') {
           const text = [...node.childNodes].map(child => (child.matches?.('div,p') && child.previousSibling ? '\n' : '') + formatted(child)).join('');
           result.push({type:'callout',text:text.trim()});
@@ -234,6 +315,7 @@
           visit(node);
         }
       }
+      flushItems();
       append('p',run);
     }
     visit(root);
@@ -250,7 +332,21 @@
         node.style.removeProperty('background-color');
         node.removeAttribute('color');
       }
+      // A partial selection can carry bare li elements with the numbering only in text/plain.
+      const markers = plainText.split(/\r?\n/).map(line => line.match(listMarker)).filter(Boolean);
+      const loose = [...template.content.querySelectorAll('li')].filter(li => !li.parentElement?.closest('ul,ol'));
+      if (loose.length && markers.length === template.content.querySelectorAll('li').length) {
+        const items = [...template.content.querySelectorAll('li')];
+        for (const li of loose) {
+          const number = markers[items.indexOf(li)][3];
+          if (number) li.value = Number(number);
+        }
+      }
       const rich = fromDocument(template.content);
+      if (markers.length && rich.every(block => block.type === 'p')) {
+        const lines = rich.flatMap(block => block.text.split('\n'));
+        if (lines.some(line => listMarker.test(line))) return blocks(lines.join('\n'));
+      }
       if (rich.length > 1 || (rich.length === 1 && rich[0].type !== 'p')) return rich;
       if (rich.length && (!plainText.includes('\n') || rich[0].text.includes('\n'))) return rich;
     }
@@ -381,7 +477,7 @@
 
   function render(blocks, article = false, copyCode = article) {
     let headingIndex = 0;
-    return blocks.map(({type,text,language,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
+    return blocks.map(({type,text,language,items,start = 1,rows,alignment,widths = [],heights = [],formats = []}) => {
       if (type === 'table') {
         const cells = (row, tag, rowIndex) => row.map((cell,i) => {
           const format = formats[rowIndex * alignment.length + i] || '';
@@ -411,6 +507,7 @@
         if (copyCode) return codePanel(text,language);
         return `<pre${language ? ` data-language="${escape(language)}"` : ''}><code>${escape(text)}</code></pre>`;
       }
+      if (items) return listHtml({type,start,items});
       if (type === 'ul' || type === 'ol') return `<${type}${type === 'ol' && start !== 1 ? ` start="${start}"` : ''}>${text.split('\n').map(line => `<li>${inline(line)}</li>`).join('')}</${type}>`;
       if (type === 'callout') return `<div class="markdown-callout" data-block-type="callout">${inline(text).replaceAll('\n','<br>') || '<br>'}</div>`;
       const tag = type === 'quote' ? 'blockquote' : 'p';

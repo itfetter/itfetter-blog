@@ -32,6 +32,7 @@
 | 浏览量与点赞 | `index.html` 的 `mountEngagement()`，`server.py` 的 `POST /api/post-stats?post=文章ID`，`content_store.py` 的 `store_engagement()` 和 `read_content()` | 当日按匿名浏览器标识去重、点赞和取消、各页面的计数同步、仅开放已发布文章 |
 | 请求日志 | diagnostics.js、diagnostics.py、server.py、admin.js | 脚本及样式表失败、脱敏错误消息与调用行列，后台 → 系统日志，警告或错误触发红点，成功读取后清除，按异常筛选、核对 X-Request-ID、clickId、来源 IP、UA、认证原因和镜像提交 |
 | 文章、笔记、项目横幅 | lighthouse.js、styles.css、server.py | 前台与后台预览按 assets/{archive、notes 或 projects}-{season}-{period}.jpg 加载单张图，上传优先。 |
+| 多级列表 | markdown.js listBlocks、readList、listContent、listHtml，admin.js changeListDepth | 编号与圆点混排，四空格保存子级，Tab / Shift+Tab 调整层级，共用编辑、预览和发布渲染。 |
 | 页面设置实时预览 | admin.js devicePreview / bindPreviewSize、index.html previewPage | 桌面 1140、手机 375，共用宽度选择。四页共用前台预览框，关于页保留独立框。宽度不随设置提交。 |
 | 首页资料 | `admin.js`、`index.html` | #settings 与 #banners 均打开页面设置首页。旧横幅文案优先，保存后使用 settings.title、author、description，首页标题、页脚和网页摘要同步。 |
 | 页面设置 | `lighthouse.js`、`admin.js`、`content_store.py`、`index.html`、`styles.css` | /admin#banners 管理首页、文章、笔记和项目，/admin#about 保存 banner 到 settings.banners.about、图片公开权限、默认图和首页季节昼夜动效、子页 season/period 缺省 inherit，auto 按本地时间，也可分别指定。子页动效可选 inherit 跟随首页，缺省仍关闭。动效预览与前台统一 auto 跟随系统、always 始终播放、off 关闭，旧 on 按 auto |

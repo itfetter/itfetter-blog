@@ -2,6 +2,10 @@
 
 ## 当前进度
 
+[固定开发分支](.harness/tasks/agent-branches.md) Codex 复用 `codex`，Gemini 复用 `gemini`，PR 合入 `main`。
+
+[多级列表](.harness/tasks/nested-lists.md) 文章、笔记共用编号与层级。
+
 [双端预览](.harness/tasks/page-device.md) 五页可切换桌面和手机，设备选择不提交。[PR #139](https://github.com/itfetter/itfetter-blog/pull/139) 已上线 8761034cd93a493b39fb50f72765316f4c8ffc24。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52498690804)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52498862471)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52498862436)通过。服务健康，首页、后台及预览入口可达，admin.js、index.html、styles.css 摘要匹配。未写生产设置，待用户验收。
 
 [关于保存栏](.harness/tasks/about-save-sticky.md) 五页统一底部吸附。[PR #138](https://github.com/itfetter/itfetter-blog/pull/138) 已上线 a8b0d3e08d975dad34985917f72703f4f82bc3b0。[PR 验证](https://github.com/itfetter/itfetter-blog/actions/runs/52495605189)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52495749149)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52495748988)通过。容器健康，首页后台入口可达，线上 styles.css 两条吸附规则已核对，未写生产设置，待用户验收。

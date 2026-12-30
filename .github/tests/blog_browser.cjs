@@ -818,6 +818,30 @@ async function verify(socket, invalidImage) {
   await click('#new-item');
   await wait('note editor for paste upload', "!!document.querySelector('#note-editor .document-editor')");
   await evaluate(`(() => {
+    const editor=document.querySelector('.document-editor');
+    editor.focus();
+    editor.innerHTML='<p><br></p>';
+    getSelection().collapse(editor.firstChild,0);
+    const data=new DataTransfer();
+    data.setData('text/html','<ol><li>打开 <a href="https://example.org">Ventoy 官网</a></li><li>选择 <code>U 盘</code></li><li><p>检查两个选项</p><ul><li><strong>分区类型</strong>：GPT</li><li>安全启动支持<ol start="5"><li>检查设置</li></ol></li></ul></li><li>点击安装</li></ol>');
+    editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+  })()`);
+  const tree = root => `(() => {
+    const ol=document.querySelector('${root} ol');
+    return ol?.children.length===4 && ol.lastElementChild.textContent==='点击安装' &&
+      ol.querySelectorAll('li').length===7 && !!ol.querySelector('li:nth-child(3)>ul>li>strong') &&
+      ol.querySelector('ul ol')?.start===5 && !!ol.querySelector('a') && !!ol.querySelector('code');
+  })()`;
+  assert.ok(await evaluate(tree('.document-editor')));
+  await evaluate("getSelection().collapse(document.querySelector('.document-editor ol>li:nth-child(2)').firstChild,1)");
+  await key('Tab','Tab',9);
+  assert.ok(await evaluate("!!document.querySelector('.document-editor ol>li:first-child>ol')"));
+  for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
+  assert.ok(await evaluate(tree('.document-editor')));
+  assert.equal(await evaluate(`blogMarkdown.source(blogMarkdown.clipboardBlocks('<li>甲<ul><li>乙</li></ul></li><li>丙</li>', '3. 甲\\n    - 乙\\n4. 丙'))`),'3. 甲\n    - 乙\n4. 丙');
+  assert.equal(await evaluate(`blogMarkdown.source(blogMarkdown.blocks('3. 甲\\n    - 乙\\n    - 丙\\n4. 丁'))`),'3. 甲\n    - 乙\n    - 丙\n4. 丁');
+
+  await evaluate(`(() => {
     const editor = document.querySelector('#note-editor .document-editor');
     editor.focus();
     const transfer = new DataTransfer();
