@@ -926,6 +926,10 @@ body:has(.editor-viewer[open]){overflow:hidden}
 .document-editor pre{border:1px solid var(--line);border-radius:8px;background:var(--subtle);cursor:text}
 .document-editor :is(ul,ol){padding-left:1.55em}
 .document-editor li{padding:2px 0}
+:is(#article-body,.document-editor,.editor-preview,.note-detail,.note-reader .reading) li > :is(ol,ul){
+  margin:4px 0 0;padding-inline-start:1.6em;overflow-wrap:anywhere
+}
+:is(#article-body,.document-editor,.editor-preview,.note-detail,.note-reader .reading) li > ul{list-style-type:disc}
 .document-editor li::marker{color:var(--muted)}
 .document-editor blockquote{border-left:2px solid var(--strong-line);padding:3px 12px;color:var(--muted)}
 .document-editor :not(pre)>code{border-radius:4px;background:var(--subtle);padding:2px 4px;font-size:.875em}

@@ -3300,6 +3300,44 @@
       }
     });
 
+    function changeListDepth(outdent) {
+      const selection = getSelection();
+      if (!selection.rangeCount) return false;
+      const {startContainer,startOffset,endContainer,endOffset} = selection.getRangeAt(0);
+      const first = blockAt(startContainer)?.closest('li');
+      const last = blockAt(endContainer)?.closest('li');
+      if (!first || first.parentElement !== last?.parentElement) return false;
+      const list = first.parentElement;
+      const parent = list.parentElement.closest('li');
+      const previous = first.previousElementSibling;
+      if (outdent ? !parent : !previous) return false;
+      const siblings = [...list.children];
+      const items = siblings.slice(siblings.indexOf(first),siblings.indexOf(last)+1);
+      applyEdit(() => {
+        if (outdent) {
+          if (last.nextElementSibling) {
+            const tail = document.createElement(list.localName);
+            tail.append(...siblings.slice(siblings.indexOf(last)+1));
+            last.append(tail);
+          }
+          parent.after(...items);
+          if (!list.children.length) list.remove();
+        } else {
+          let child = previous.lastElementChild;
+          if (child?.localName !== list.localName) {
+            child = document.createElement(list.localName);
+            previous.append(child);
+          }
+          child.append(...items);
+        }
+        const range = document.createRange();
+        range.setStart(startContainer,startOffset);
+        range.setEnd(endContainer,endOffset);
+        selectRange(range);
+      });
+      return true;
+    }
+
     function insertBlocks(blocks, range) {
       // Only normalize the blocks touched by the paste. Markdown omits empty paragraphs.
       const affected = range.cloneRange();
@@ -3819,6 +3857,7 @@
           }
           return;
         }
+        if (changeListDepth(event.shiftKey)) event.preventDefault();
       }
       if (event.key === '/' && documentEditor.contains(event.target)) {
         trackSelection();

@@ -1,6 +1,6 @@
 # 验证入口与证据
 
-默认使用 GitHub Actions 的 [Verify blog](../.github/workflows/verify-blog.yml)。提交分支后从 PR 的 Checks 查看语法和隔离 HTTP 检查。浏览器验证和生产上线检查分别记录。本地预览按需使用。
+默认使用 GitHub Actions 的 [Verify blog](../.github/workflows/verify-blog.yml)。从固定开发分支向 `main` 提交 PR，按提交号查看 PR 与主线的语法、隔离 HTTP 和浏览器检查。浏览器验证和生产上线检查分别记录。本地预览按需使用。
 
 | 改动 | 现有入口 | 可确认的结果 |
 | --- | --- | --- |
