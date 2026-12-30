@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[粘贴编号](.harness/tasks/paste-numbering.md) 按列表正文恢复外层序号。
+[粘贴编号](.harness/tasks/paste-numbering.md) 按列表正文恢复外层序号。[PR #142](https://github.com/itfetter/itfetter-blog/pull/142) 已上线 777e5b6eaf08daa4ad877917309c1fda31a4a2be。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52721066425)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52721193986)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52721193985)通过。容器健康，首页、后台、markdown.js 可达，三文件 SHA256 与提交一致，未写生产内容，待用户验收。
 
 [固定开发分支](.harness/tasks/agent-branches.md) Codex 复用 `codex`，Gemini 复用 `gemini`，PR 合入 `main`。
 
