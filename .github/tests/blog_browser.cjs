@@ -823,9 +823,20 @@ async function verify(socket, invalidImage) {
     editor.innerHTML='<p><br></p>';
     getSelection().collapse(editor.firstChild,0);
     const data=new DataTransfer();
-    data.setData('text/html','<ol><li>打开 <a href="https://example.org">Ventoy 官网</a></li><li>选择 <code>U 盘</code></li><li><p>检查两个选项</p><ul><li><strong>分区类型</strong>：GPT</li><li>安全启动支持<ol start="5"><li>检查设置</li></ol></li></ul></li><li>点击安装</li></ol>');
+    data.setData('text/plain','1. 打开 Ventoy 官网\\n2. 选择 U 盘\\n3. 检查两个选项\\n    • 分区类型：GPT\\n    • 安全启动支持\\n        5. 检查设置\\n4. 点击安装');
+    data.setData('text/html','<ul><li>打开 <a href="https://example.org">Ventoy 官网</a></li><li>选择 <code>U 盘</code></li><li><p>检查两个选项</p><ul><li><strong>分区类型</strong>：GPT</li><li>安全启动支持<ol start="5"><li>检查设置</li></ol></li></ul></li><li>点击安装</li></ul>');
     editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
   })()`);
+  for (const [html,plain,expected] of [
+    ['<ul><li>甲</li><li>乙</li></ul>','• 甲\n• 乙','- 甲\n- 乙'],
+    ['<ul><li>甲</li><li>乙</li></ul>','1. 其他标题\n• 甲\n• 乙','- 甲\n- 乙'],
+    ['<ul style="list-style-type: decimal"><li>甲</li><li>乙</li></ul>','','1. 甲\n2. 乙'],
+    ['<ul><li>甲</li><li>乙</li><li>丙</li></ul>','3. 甲\n\t• 乙\n4. 丙','3. 甲\n    - 乙\n4. 丙'],
+    ['<ol start="5"><li>甲</li></ol>','','5. 甲'],
+    ['<ul><li data-list="ordered">甲</li><li data-list="ordered">乙</li></ul>','','1. 甲\n2. 乙']
+  ]) {
+    assert.equal(await evaluate('blogMarkdown.source(blogMarkdown.clipboardBlocks('+JSON.stringify(html)+','+JSON.stringify(plain)+'))'),expected);
+  }
   const tree = root => `(() => {
     const ol=document.querySelector('${root} ol');
     return ol?.children.length===4 && ol.lastElementChild.textContent==='点击安装' &&

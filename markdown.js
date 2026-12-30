@@ -189,7 +189,9 @@
         bold ? `<strong>${formatInline(bold)}</strong>` : italic ? `<em>${formatInline(italic)}</em>` : `<del>${formatInline(crossed)}</del>`);
   }
 
-  function fromDocument(root) {
+  const itemKey = text => text.replace(/[\s\u200B\uFEFF]/g,'');
+
+  function fromDocument(root, markers) {
     const result = [];
     const blockSelector = 'p,div,section,article,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,[data-block-type]';
     const plain = node => {
@@ -238,8 +240,16 @@
       const children = [...copy.querySelectorAll(listSelector)].filter(el =>
         el.parentElement.closest(listSelector) === copy);
       children.forEach(child => child.remove());
-      const text = formatted(copy.querySelector('.text-editor') || copy).trim().replace(/\s*\n\s*/g,' ');
-      if (text) rows.push({type,indent,text,number:type === 'ol' ? number : undefined});
+      const content = copy.querySelector('.text-editor') || copy;
+      const text = formatted(content).trim().replace(/\s*\n\s*/g,' ');
+      if (text) {
+        const hint = markers?.get(itemKey(plain(content)))?.pop();
+        const style = item.style.listStyleType || item.parentElement?.style.listStyleType;
+        const ordered = type === 'ol' || hint?.number != null || item.dataset.list === 'ordered' ||
+          item.dataset.blockType === 'ordered' || /^decimal(?:-leading-zero)?$/.test(style);
+        rows.push({type:ordered ? 'ol' : 'ul',indent,text,
+          number:ordered ? (number ?? hint?.number) : undefined, hint});
+      }
       for (const child of children) readList(child,indent+1,rows);
       return !!text;
     }
@@ -249,12 +259,12 @@
         readItem(node,ordered ? 'ol' : 'ul',indent,rows,node.localName === 'li' && node.hasAttribute('value') ? node.value : undefined);
         return;
       }
-      let number = node.start;
+      let number = node.localName === 'ol' ? node.start : undefined;
       for (const item of node.children) {
         if (item.matches('ol,ul')) readList(item,indent+1,rows);
         else if (item.matches('li')) {
           if (item.hasAttribute('value')) number = item.value;
-          if (readItem(item,node.localName,indent,rows,number)) number++;
+          if (readItem(item,node.localName,indent,rows,number) && number != null) number++;
         }
       }
     }
@@ -262,7 +272,12 @@
       let run = '';
       const rows = [];
       function flushItems() {
-        if (rows.length) result.push(...listBlocks(rows.splice(0)));
+        if (!rows.length) return;
+        // Only infer depth when HTML is flat and every item has a matched marker.
+        if (rows.every(row => !row.indent && row.hint)) {
+          for (const row of rows) row.indent = row.hint.indent;
+        }
+        result.push(...listBlocks(rows.splice(0)));
       }
       for (const node of parent.childNodes) {
         if (node.nodeType !== 1 || (!node.matches(blockSelector) && !node.querySelector(blockSelector))) {
@@ -332,18 +347,20 @@
         node.style.removeProperty('background-color');
         node.removeAttribute('color');
       }
-      // A partial selection can carry bare li elements with the numbering only in text/plain.
-      const markers = plainText.split(/\r?\n/).map(line => line.match(listMarker)).filter(Boolean);
-      const loose = [...template.content.querySelectorAll('li')].filter(li => !li.parentElement?.closest('ul,ol'));
-      if (loose.length && markers.length === template.content.querySelectorAll('li').length) {
-        const items = [...template.content.querySelectorAll('li')];
-        for (const li of loose) {
-          const number = markers[items.indexOf(li)][3];
-          if (number) li.value = Number(number);
-        }
+      // Some editors export numbered steps as ul. Match item text, not global
+      // positions: headings and unmarked children can shift every later number.
+      const markers = new Map();
+      const lines = plainText.replace(/(^|\n)(\d+\.)[ \t]*\r?\n[ \t]*(?=\S)/g,'$1$2 ').split(/\r?\n/);
+      for (const line of lines.reverse()) {
+        const match = line.match(/^([ \t]*)(?:[-*+•●▪◦]|(\d{1,9})[.)、．）])[ \t\u00a0]*(.+)$/);
+        if (!match) continue;
+        const [,space,digits,body] = match;
+        const key = itemKey(body);
+        if (!markers.has(key)) markers.set(key,[]);
+        markers.get(key).push({indent:space.replaceAll('\t','    ').length,number:digits && Number(digits)});
       }
-      const rich = fromDocument(template.content);
-      if (markers.length && rich.every(block => block.type === 'p')) {
+      const rich = fromDocument(template.content,markers);
+      if (markers.size && rich.every(block => block.type === 'p')) {
         const lines = rich.flatMap(block => block.text.split('\n'));
         if (lines.some(line => listMarker.test(line))) return blocks(lines.join('\n'));
       }
