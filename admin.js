@@ -295,6 +295,88 @@
     form.elements.name?.select();
   }
 
+  function moveCategoryItems(group, key, name) {
+    const field = categoryField(group);
+    const items = data[group].filter(item => inCategory(item,field,key));
+    const options = categoryOptions(group).filter(([id]) => id !== key);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'category-dialog category-batch';
+    dialog.setAttribute('aria-labelledby','batch-title');
+    dialog.innerHTML = `<form>
+      <h2 id="batch-title">移动${labels[group]} · ${escape(name)}</h2>
+      ${input('query','按标题搜索','',200,'search',false,'输入标题关键词')}
+      <div class="batch-items">
+        <label><input type="checkbox" name="all"><span>全选搜索结果</span><output></output></label>
+        <section>${items.map(item => {
+          const live = item[field] === key;
+          const draft = item.draft?.[field] === key;
+          const status = !live ? '仅草稿' : item.scheduledAt ? '待发布' : item.status === 'draft' ? '草稿' :
+            draft ? '已发布及草稿' : item.draft ? '仅已发布版' : '已发布';
+          return `<label><input type="checkbox"><span>${escape((live ? item.title : item.draft.title) || '未命名')}</span><small>${status}</small></label>`;
+        }).join('')}<p hidden>没有匹配的标题，请更换关键词。</p></section>
+      </div>
+      ${select('destination','移至分类',[['','请选择目标分类'],...options])}
+      <small>已发布内容会立即更新。只移动当前分类中的版本，不会发布草稿。</small>
+      <span role="alert" hidden></span>
+      <footer><button type="button" class="secondary">取消</button><button class="primary" disabled>确认移动</button></footer>
+    </form>`;
+    document.body.append(dialog);
+    const form = dialog.querySelector('form');
+    const {query,all,destination} = form.elements;
+    const boxes = [...form.querySelectorAll('section input')];
+    const submit = form.querySelector('.primary');
+    const cancel = form.querySelector('.secondary');
+    const error = form.querySelector('[role=alert]');
+    const visible = () => boxes.filter(box => !box.parentElement.hidden);
+    function update() {
+      const shown = visible();
+      const checked = shown.filter(box => box.checked).length;
+      const count = boxes.filter(box => box.checked).length;
+      all.disabled = !shown.length;
+      all.checked = checked > 0 && checked === shown.length;
+      all.indeterminate = checked > 0 && checked < shown.length;
+      form.querySelector('output').textContent = `已选 ${count} / ${items.length}`;
+      form.querySelector('section p').hidden = !!shown.length;
+      submit.disabled = !count || !destination.value;
+    }
+    query.oninput = () => {
+      const keyword = query.value.trim().toLowerCase();
+      boxes.forEach((box,i) => {
+        const item = items[i];
+        box.parentElement.hidden = ![item,item.draft].some(v => v?.[field] === key && (v.title || '').toLowerCase().includes(keyword));
+      });
+      update();
+    };
+    form.onchange = event => {
+      if (event.target === all) visible().forEach(box => box.checked = all.checked);
+      update();
+    };
+    cancel.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = event => { if (form.inert) event.preventDefault(); };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled || form.inert) return;
+      const ids = items.filter((_,i) => boxes[i].checked).map(item => item.id);
+      const target = destination.value;
+      form.inert = true;
+      submit.textContent = '移动中…';
+      try {
+        data = await api({collection:'categories',group,action:'move',key,target,ids});
+        dialog.close();
+        categories(group);
+        notify(`已移动 ${ids.length} ${group === 'posts' ? '篇文章' : '条笔记'}至「${options.find(([id]) => id === target)[1]}」`);
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+        form.inert = false;
+        submit.textContent = '确认移动';
+      }
+    };
+    update();
+    dialog.showModal();
+  }
+
   function categories(group = 'posts') {
     const options = categoryOptions(group);
     const field = categoryField(group);
@@ -305,10 +387,10 @@
       <span class="category-grip" draggable="true" title="拖动排序">⠿</span>
       <strong>${escape(name)}</strong><small>${counts[i]} ${group==='posts'?'篇':'条'}</small>
       <div><button data-move="-1" aria-label="上移" ${i?'':'disabled'}>↑</button><button data-move="1" aria-label="下移" ${i===options.length-1?'disabled':''}>↓</button>
-      <button data-action="rename">编辑</button><button data-action="delete" ${options.length===1?'disabled':''}>删除</button></div></li>`).join('')}</ol>`;
+      <button data-action="move" ${!counts[i] || options.length===1?'disabled':''}>移动${labels[group]}</button><button data-action="rename">编辑</button><button data-action="delete" ${options.length===1?'disabled':''}>删除</button></div></li>`).join('')}</ol>`;
     const refresh = () => categories(group);
     page.querySelector('#add-category').onclick = () => categoryDialog(group,'add',refresh);
-    page.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>categories(b.dataset.group));
+    page.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{ notify(''); categories(b.dataset.group); });
     const list = page.querySelector('.category-list');
     let source;
     async function move(from,to) {
@@ -337,6 +419,7 @@
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.move) move(i,i+Number(b.dataset.move));
+        else if (b.dataset.action === 'move') moveCategoryItems(group,...options[i]);
         else categoryDialog(group,b.dataset.action,refresh,...options[i],counts[i]);
       };
     }
