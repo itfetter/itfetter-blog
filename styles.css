@@ -1352,7 +1352,6 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .category-list button[data-action=rename]{color:var(--accent)}
 .category-list button[data-action=delete],.category-dialog [role=alert]{color:var(--danger-ink)}
 .category-dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:15px;width:min(420px,92vw);margin:auto;padding:22px;overflow-wrap:anywhere}
-.category-list button[data-action=move]{color:var(--accent)}
 .category-batch{width:min(540px,94vw);max-height:92dvh}
 .category-batch form{gap:12px;grid-template-columns:minmax(0,1fr)}
 .category-batch small,.batch-items p{color:var(--muted);font-size:13px}

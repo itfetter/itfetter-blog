@@ -295,36 +295,35 @@
     form.elements.name?.select();
   }
 
-  function moveCategoryItems(group, key, name) {
+  function moveCategoryItems(group) {
     const field = categoryField(group);
-    const across = key === undefined;
-    const names = new Map(categoryOptions(group));
+    const options = categoryOptions(group);
+    const names = new Map(options);
     const items = data[group].flatMap(item => {
       const keys = new Set([item[field], item.draft?.[field]]);
-      return [...keys].filter(k => names.has(k) && (across || k === key)).map(k => ({item,source:k}));
+      return [...keys].filter(k => names.has(k)).map(k => ({item,source:k}));
     });
-    const options = categoryOptions(group).filter(([id]) => id !== key);
     const dialog = document.createElement('dialog');
     dialog.className = 'category-dialog category-batch';
     dialog.setAttribute('aria-labelledby','batch-title');
     dialog.innerHTML = `<form>
-      <h2 id="batch-title">${across ? '批量修改' + labels[group] + '分类' : '移动' + labels[group] + ' · ' + escape(name)}</h2>
+      <h2 id="batch-title">批量修改${labels[group]}分类</h2>
       <div class="batch-filters">
-      ${across ? select('origin','当前分类',[['','全部分类'],...options]) : ''}
+      ${select('origin','当前分类',[['','全部分类'],...options])}
       ${input('query','按标题搜索','',200,'search',false,'输入标题关键词')}</div>
       <div class="batch-items">
         <div class="batch-summary"><label><input type="checkbox" name="all"><span>全选结果</span></label>
-          ${across ? '<button type="button" aria-pressed="false">仅看已选</button>' : ''}<output></output></div>
+          <button type="button" aria-pressed="false">仅看已选</button><output></output></div>
         <section>${items.map(({item,source:key}) => {
           const live = item[field] === key;
           const draft = item.draft?.[field] === key;
           const status = !live ? '仅草稿' : item.scheduledAt ? '待发布' : item.status === 'draft' ? '草稿' :
             draft ? '已发布及草稿' : item.draft ? '仅已发布版' : '已发布';
-          return `<label><input type="checkbox"><span>${escape((live ? item.title : item.draft.title) || '未命名')}</span><small>${across ? escape(names.get(key)) + ' · ' : ''}${status}</small></label>`;
+          return `<label><input type="checkbox"><span>${escape((live ? item.title : item.draft.title) || '未命名')}</span><small>${escape(names.get(key))} · ${status}</small></label>`;
         }).join('')}<p hidden>没有匹配的内容，请调整筛选条件。</p></section>
       </div>
       ${select('destination','移至分类',[['','请选择目标分类'],...options])}
-      <small>已发布内容会立即更新。${across ? '已在目标分类的内容会跳过。' : ''}不会发布草稿。</small>
+      <small>已发布内容会立即更新。已在目标分类的内容会跳过。不会发布草稿。</small>
       <span role="alert" hidden></span>
       <footer><button type="button" class="secondary">取消</button><button class="primary" disabled>确认移动</button></footer>
     </form>`;
@@ -353,16 +352,16 @@
     }
     function filterItems() {
       const keyword = query.value.trim().toLowerCase();
-      const reviewing = review?.getAttribute('aria-pressed') === 'true';
+      const reviewing = review.getAttribute('aria-pressed') === 'true';
       boxes.forEach((box,i) => {
         const {item,source} = items[i];
-        box.parentElement.hidden = reviewing ? !box.checked : (origin?.value && origin.value !== source) || ![item,item.draft].some(v => v?.[field] === source && (v.title || '').toLowerCase().includes(keyword));
+        box.parentElement.hidden = reviewing ? !box.checked : (origin.value && origin.value !== source) || ![item,item.draft].some(v => v?.[field] === source && (v.title || '').toLowerCase().includes(keyword));
       });
       form.querySelector('section p').textContent = reviewing ? '没有已选内容，点击「返回列表」继续选择。' : '没有匹配的内容，请调整筛选条件。';
       update();
     }
     query.oninput = filterItems;
-    if (review) review.onclick = () => {
+    review.onclick = () => {
       const reviewing = review.getAttribute('aria-pressed') !== 'true';
       review.setAttribute('aria-pressed',String(reviewing));
       review.textContent = reviewing ? '返回列表' : '仅看已选';
@@ -417,7 +416,7 @@
       <span class="category-grip" draggable="true" title="拖动排序">⠿</span>
       <strong>${escape(name)}</strong><small>${counts[i]} ${group==='posts'?'篇':'条'}</small>
       <div><button data-move="-1" aria-label="上移" ${i?'':'disabled'}>↑</button><button data-move="1" aria-label="下移" ${i===options.length-1?'disabled':''}>↓</button>
-      <button data-action="move" ${!counts[i] || options.length===1?'disabled':''}>移动${labels[group]}</button><button data-action="rename">编辑</button><button data-action="delete" ${options.length===1?'disabled':''}>删除</button></div></li>`).join('')}</ol>`;
+      <button data-action="rename">编辑</button><button data-action="delete" ${options.length===1?'disabled':''}>删除</button></div></li>`).join('')}</ol>`;
     const refresh = () => categories(group);
     page.querySelector('#batch-category').onclick = () => moveCategoryItems(group);
     page.querySelector('#add-category').onclick = () => categoryDialog(group,'add',refresh);
@@ -450,7 +449,6 @@
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.move) move(i,i+Number(b.dataset.move));
-        else if (b.dataset.action === 'move') moveCategoryItems(group,...options[i]);
         else categoryDialog(group,b.dataset.action,refresh,...options[i],counts[i]);
       };
     }
