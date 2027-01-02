@@ -325,7 +325,8 @@ async function verify(socket, invalidImage) {
   for (const group of ['posts','notes']) {
     await click('[data-group='+group+']');
     const row = '.category-list li[data-index="0"]';
-    const openBatch = row+' [data-action=move]';
+    assert.equal(await evaluate("document.querySelectorAll('.category-list [data-action=move]').length"),0);
+    const openBatch = '#batch-category';
     const count = () => evaluate('parseInt('+find(row+' small')+'.textContent)');
     const before = await count();
     assert.ok(before >= 2);
@@ -342,13 +343,11 @@ async function verify(socket, invalidImage) {
     await click(batch+'.secondary');
     await wait('cancel batch',"!document.querySelector('.category-batch')");
     assert.equal(await count(),before);
-    await click(openBatch);
-    await click(batch+'section input');
-    await click(batch+'section label:nth-child(2) input');
-    await evaluate("(()=>{const s=document.querySelector('.category-batch select');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()");
-    await click(batch+'.primary');
-    await wait('moved batch',"!document.querySelector('.category-batch')");
-    assert.equal(await count(),before-2);
+    for (const action of ['rename','delete']) {
+      await click(row+' [data-action='+action+']');
+      await click('.category-dialog .secondary');
+      await wait('category dialog closed',"!document.querySelector('.category-dialog')");
+    }
     const totals = () => evaluate("Array.from(document.querySelectorAll('.category-list small'),el=>parseInt(el.textContent))");
     const counts = await totals();
     await click('#batch-category');
