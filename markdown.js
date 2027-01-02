@@ -350,12 +350,15 @@
       // Some editors export numbered steps as ul. Match item text, not global
       // positions: headings and unmarked children can shift every later number.
       const markers = new Map();
+      const label = document.createElement('template');
       const lines = plainText.replace(/(^|\n)(\d+\.)[ \t]*\r?\n[ \t]*(?=\S)/g,'$1$2 ').split(/\r?\n/);
       for (const line of lines.reverse()) {
         const match = line.match(/^([ \t]*)(?:[-*+•●▪◦]|(\d{1,9})[.)、．）])[ \t\u00a0]*(.+)$/);
         if (!match) continue;
         const [,space,digits,body] = match;
-        const key = itemKey(body);
+        // Clipboard text can contain Markdown while HTML only exposes the visible label.
+        label.innerHTML = inline(body.replace(/&#(?:x0*20|0*32);|&nbsp;/gi,' '));
+        const key = itemKey(label.content.textContent);
         if (!markers.has(key)) markers.set(key,[]);
         markers.get(key).push({indent:space.replaceAll('\t','    ').length,number:digits && Number(digits)});
       }
