@@ -1,6 +1,7 @@
 # 粘贴外层序号恢复
 
-## 返修待 CI
+## 返修已上线
+[PR #144](https://github.com/itfetter/itfetter-blog/pull/144) 已上线 495ff3d681ee89302233f84367c49f665119a416。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/53283188279)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53283267226)、[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/53283267146)通过。容器健康，首页与后台可达，公网及容器 markdown.js SHA256 与提交一致。未写生产内容，待源应用验收。
 用户提供 Ventoy 四步 Markdown，配合模拟 ul 富文本，原版识别 0 个编号。去空白无法消除链接地址、加粗、代码标记和空格实体，现按 Markdown 可见文字匹配。Chrome 隔离后台文章和笔记粘贴，1280×930、375×930 和 375×1120 截图目视，首轮手机滚动位置未露出首项，调整截图位置复查，1–4、两个子项、链接和粗体正常，无横溢。七组转换测试和 JS 语法通过。未获取源应用 HTML，未使用真机。
 
 ## 初版

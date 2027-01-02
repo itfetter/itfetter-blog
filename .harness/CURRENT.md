@@ -1,7 +1,5 @@
 # 当前任务
 
-[粘贴编号返修](tasks/paste-numbering.md) 核查 Markdown 与富文本混合输入。
-
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
 | [设置区重整](tasks/settings-refresh.md) | 已上线 | 5c4ca73 三宽度隔离验证通过 |
