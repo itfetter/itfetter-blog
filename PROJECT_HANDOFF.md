@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[分类移动入口精简](.harness/tasks/category-single-entry.md) 文章和笔记移除行内移动按钮，统一由顶部批量改分类操作。待 CI。
+[分类移动入口精简](.harness/tasks/category-single-entry.md) 文章和笔记移除行内移动按钮，统一由顶部批量改分类操作。[PR #152](https://github.com/itfetter/itfetter-blog/pull/152) 已合入 979db3e51af03dad7f12f29c97d39dc608bea1d5。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/53315318746)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53315409753)、[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/53315409698)通过。本版未单独授权部署，尚未上线，待用户验收。
 
 [跨分类集中移动](.harness/tasks/category-across.md) 批量改分类默认列出当前组全部内容，支持跨分类勾选、仅看已选、跳过目标分类。[PR #149](https://github.com/itfetter/itfetter-blog/pull/149) 合入 00749938b6aac664f0b43a13ea8212fe7e4860f0。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/53295227984)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53295330177)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/53295330180)通过，含跨分类 HTTP 回归、无效批次不写入及浏览器流程。已部署 00749938b6aac664f0b43a13ea8212fe7e4860f0，镜像 sha256:14b8cf5d320cf6e6d2eaf3e954ae553813255776892ed9d2a80e618ebe1309b7。保留回滚配置，独立核验运行版本、容器健康、首页和后台入口 HTTP 200，公网 styles.css 及容器 admin.js、styles.css、content_store.py 均与发布提交校验值一致。未改生产内容，跨分类写入仅在隔离环境测试，待用户验收。
 

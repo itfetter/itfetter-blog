@@ -1,7 +1,5 @@
 # 当前任务
 
-[分类移动入口精简](tasks/category-single-entry.md) 待 CI
-
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
 | [设置区重整](tasks/settings-refresh.md) | 已上线 | 5c4ca73 三宽度隔离验证通过 |
