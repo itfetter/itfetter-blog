@@ -7,7 +7,7 @@
 | 文章封面生成 | admin.js openDesigner、cover.js、server.py cover_api | DeepSeek 智能选版与 SVG 自由设计共用密钥，static_svg 校验后画布导出 PNG，取消保留原图，测试见 blog_http.py 与 blog_browser.cjs |
 | 首页与主题入口 | `home()`、`listCovers()`、`listImages`、`topics`、`posts`、`notes`、`projects`，样式 `.hero`、`.feature`、`.home-grid` | 最近文章封面进入视口时请求缩略图，主题文章数，窄屏重排 |
 | 样稿封面与评论 | `index.html` 的 `sampleCovers`、`cover()`，`assets/`，`server.py` 的静态文件映射，`content.js` 的 `comments` | 首页置顶与正文封面、示例标签、归档计数和楼中回复 |
-| 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、moveCategoryItems 搜索多选与批量改分类（仅匹配来源分类的版本）、迁移草稿、排序、编辑器快捷新建、前台筛选 |
+| 分类管理 | 后台 #categories、admin.js categories/categoryDialog、content_store.py change_category | 分组增改、moveCategoryItems 全部分组内跨分类搜索、保留勾选、仅看已选、批量移动（仅匹配来源分类的版本）、迁移草稿、排序、编辑器快捷新建、前台筛选 |
 | 站点标志 | `assets/itfetter-icon.svg`、`index.html`、`server.py`、`styles.css` 的 `.mark` | 前台和后台的标签图标及页眉标志 |
 | 路由、导航与标题 | `render()`、`navigateToArticle()`、`hashchange`、`.nav` | 文章返回进入时的页面与筛选、恢复搜索、目录跳转后仍能返回入口、直达链接回退归档 |
 | 站点设置 → 页面设置 → 关于 | /admin#about、aboutManager()、collection=settings 可选 aboutPage 一起保存、settings.profile | 小屋按季节和昼夜加载对应的 assets/cottage-{season}-{period}.jpg，自定义图片优先，默认沿用首页 season/period，可单独指定，previewAboutScene 同步未保存的选择。预览复用前台，季节氛围动效与前台同规则，工具与 stack、联系方式与 contact 同源，默认邮箱 itfetterit@gmail.com |

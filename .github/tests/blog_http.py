@@ -106,6 +106,18 @@ def verify(base, server):
         moved = json.loads(request("/admin/content", move, client=admin))
         assert all(item[field] == new_key for item in moved[group] if item["id"] in move["ids"])
         request("/admin/content", {**move, "key": new_key, "target": original}, client=admin)
+        other = next(item for item in contents[group] if item[field] != original)
+        sources = [{"key": original, "ids": move["ids"]}, {"key": other[field], "ids": [other["id"]]}]
+        request("/admin/content", {**move, "sources": sources + [{"key": original, "ids": ["missing"]}]},
+                client=admin, expected=400)
+        assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
+        moved = json.loads(request("/admin/content", {**category, "action": "move", "sources": sources,
+                                                     "target": new_key}, client=admin))
+        changed = {item["id"] for item in moved[group] if item[field] == new_key}
+        assert changed == set(move["ids"] + [other["id"]])
+        for source in sources:
+            request("/admin/content", {**category, "action": "move", "key": new_key, "target": source["key"],
+                                       "ids": source["ids"]}, client=admin)
         request("/admin/content", {**category, "action": "delete", "key": new_key}, client=admin)
         assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
     profile = {"about": contents["settings"]["about"], "github": contents["settings"].get("github", ""),
