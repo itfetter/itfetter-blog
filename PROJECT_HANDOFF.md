@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[跨分类集中移动](.harness/tasks/category-across.md) 批量改分类默认列出当前组全部内容，支持跨分类勾选、仅看已选、跳过目标分类。待 CI。
+
 [分类批量移动](.harness/tasks/category-batch.md) 文章、笔记在分类管理按标题筛选并批量移动，保留其他分类中的版本。[PR #146](https://github.com/itfetter/itfetter-blog/pull/146) 已合并 7be48fa。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/53291182125)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53291281036)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/53291280998)通过，覆盖隔离 HTTP 批量迁移、无效请求不写入、草稿隔离和浏览器搜索、取消、提交。已部署 7be48fa83fc93c3e2beb1ccbf561cb72b204d2d5，镜像 sha256:f397ab4076518f5a4e576116f09b49531ae74455f5a730d5697dddef167b5ba2。保留旧配置，容器健康，首页及后台入口可达，公网 styles.css 和容器 admin.js、styles.css、content_store.py 校验值一致。未写生产内容，实际移动已在隔离环境验证，待用户验收。
 
 [列表返修](.harness/tasks/paste-numbering.md) 使用 Markdown 可见文字匹配编号。[PR #144](https://github.com/itfetter/itfetter-blog/pull/144) 已上线 495ff3d681ee89302233f84367c49f665119a416。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/53283188279)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53283267226)、[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/53283267146)通过。容器健康，首页与后台可达，公网及容器 markdown.js SHA256 与提交一致。未写生产内容，待源应用验收。

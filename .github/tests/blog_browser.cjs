@@ -349,6 +349,24 @@ async function verify(socket, invalidImage) {
     await click(batch+'.primary');
     await wait('moved batch',"!document.querySelector('.category-batch')");
     assert.equal(await count(),before-2);
+    const totals = () => evaluate("Array.from(document.querySelectorAll('.category-list small'),el=>parseInt(el.textContent))");
+    const counts = await totals();
+    await click('#batch-category');
+    const pick = (name,index) => evaluate("(()=>{const s=document.querySelector('.category-batch [name="+name+"]');s.selectedIndex="+index+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+    for (const index of [1,2]) {
+      await pick('origin',index);
+      await click(batch+'section label:not([hidden]) input');
+    }
+    await pick('origin',0);
+    await pick('destination',1);
+    assert.equal(await evaluate(find(batch+'.primary')+'.textContent'),'确认移动 1 项');
+    await pick('destination',3);
+    assert.equal(await evaluate(find(batch+'.primary')+'.textContent'),'确认移动 2 项');
+    await click(batch+'.batch-summary button');
+    assert.equal(await evaluate("document.querySelectorAll('.category-batch section label:not([hidden])').length"),2);
+    await click(batch+'.primary');
+    await wait('merged categories',"!document.querySelector('.category-batch')");
+    assert.deepEqual(await totals(),[counts[0]-1,counts[1]-1,counts[2]+2]);
   }
   await click('[data-view=overview]');
   await wait('overview after batch',"!!document.querySelector('#quick-post')");

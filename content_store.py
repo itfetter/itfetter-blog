@@ -111,20 +111,34 @@ def change_category(data, change):
     if action == "add":
         categories["c" + secrets.token_hex(6) if posts else name] = name
     elif action == "move":
-        target, ids = change.get("target"), change.get("ids")
-        if (not isinstance(key, str) or key not in categories or not isinstance(target, str)
-                or target not in categories or target == key):
-            raise ValueError("请选择其他有效分类。")
-        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        target = change.get("target")
+        if not isinstance(target, str) or target not in categories:
+            raise ValueError("请选择有效的目标分类。")
+        sources = change.get("sources", [{"key": key, "ids": change.get("ids")}])
+        if not isinstance(sources, list) or not sources:
             raise ValueError("请选择要移动的内容。")
-        selected = set(ids)
-        matches = {item["id"]: [v for v in (item, item.get("draft", {})) if v.get(field) == key]
-                   for item in data[group] if item["id"] in selected}
-        if len(matches) != len(ids) or not all(matches.values()):
-            raise ValueError("内容或分类已变化，请刷新后重新选择。")
-        for versions in matches.values():
-            for version in versions:
-                version[field] = target
+        lookup = {item["id"]: item for item in data[group]}
+        versions = []
+        seen = set()
+        for source in sources:
+            if not isinstance(source, dict):
+                raise ValueError("请选择要移动的内容。")
+            key, ids = source.get("key"), source.get("ids")
+            if not isinstance(key, str) or key not in categories or key == target:
+                raise ValueError("请选择其他有效分类。")
+            if not isinstance(ids, list) or not ids:
+                raise ValueError("请选择要移动的内容。")
+            for entry in ids:
+                item = lookup.get(entry) if isinstance(entry, str) else None
+                if not item or (key, entry) in seen:
+                    raise ValueError("内容已变化或重复，请刷新后重新选择。")
+                matching = [v for v in (item, item.get("draft", {})) if v.get(field) == key]
+                if not matching:
+                    raise ValueError("分类已变化，请刷新后重新选择。")
+                seen.add((key, entry))
+                versions.extend(matching)
+        for version in versions:
+            version[field] = target
         return
     elif action == "order":
         order = change.get("order")
