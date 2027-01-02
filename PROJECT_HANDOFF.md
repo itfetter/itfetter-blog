@@ -2,7 +2,7 @@
 
 ## 当前进度
 
-[跨分类集中移动](.harness/tasks/category-across.md) 批量改分类默认列出当前组全部内容，支持跨分类勾选、仅看已选、跳过目标分类。待 CI。
+[跨分类集中移动](.harness/tasks/category-across.md) 批量改分类默认列出当前组全部内容，支持跨分类勾选、仅看已选、跳过目标分类。[PR #149](https://github.com/itfetter/itfetter-blog/pull/149) 合入 00749938b6aac664f0b43a13ea8212fe7e4860f0。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/53295227984)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53295330177)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/53295330180)通过，含跨分类 HTTP 回归、无效批次不写入及浏览器流程。未收到本版部署授权，未上线，待用户验收。
 
 [分类批量移动](.harness/tasks/category-batch.md) 文章、笔记在分类管理按标题筛选并批量移动，保留其他分类中的版本。[PR #146](https://github.com/itfetter/itfetter-blog/pull/146) 已合并 7be48fa。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/53291182125)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53291281036)、[镜像构建](https://github.com/itfetter/itfetter-blog/actions/runs/53291280998)通过，覆盖隔离 HTTP 批量迁移、无效请求不写入、草稿隔离和浏览器搜索、取消、提交。已部署 7be48fa83fc93c3e2beb1ccbf561cb72b204d2d5，镜像 sha256:f397ab4076518f5a4e576116f09b49531ae74455f5a730d5697dddef167b5ba2。保留旧配置，容器健康，首页及后台入口可达，公网 styles.css 和容器 admin.js、styles.css、content_store.py 校验值一致。未写生产内容，实际移动已在隔离环境验证，待用户验收。
 
