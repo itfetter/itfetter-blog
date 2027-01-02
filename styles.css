@@ -1352,6 +1352,20 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.875rem}
 .category-list button[data-action=rename]{color:var(--accent)}
 .category-list button[data-action=delete],.category-dialog [role=alert]{color:var(--danger-ink)}
 .category-dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:15px;width:min(420px,92vw);margin:auto;padding:22px;overflow-wrap:anywhere}
+.category-list button[data-action=move]{color:var(--accent)}
+.category-batch{width:min(540px,94vw);max-height:92dvh}
+.category-batch form{gap:12px;grid-template-columns:minmax(0,1fr)}
+.category-batch small,.batch-items p{color:var(--muted);font-size:13px}
+.batch-items{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.batch-items section{max-height:min(32dvh,320px);overflow:auto;overscroll-behavior:contain}
+.batch-items label:not([hidden]){display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;cursor:pointer;font-size:14px}
+.batch-items>label,.batch-items label:hover{background:var(--selected)}
+.batch-items input{width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.batch-items span{flex:1;min-width:0}
+.batch-items output{color:var(--accent);font-weight:600}
+.batch-items small{flex:none}
+.batch-items p{text-align:center;padding:16px}
+@media(max-width:650px){.category-batch{padding:15px}.category-list button[data-action]{padding:0 5px}}
 .category-dialog::backdrop{background:#101b325c}
 .category-dialog form{display:grid;gap:16px;min-width:0}
 .category-dialog h2{font-size:20px;margin:0}

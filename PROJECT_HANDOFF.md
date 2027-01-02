@@ -2,6 +2,8 @@
 
 ## 当前进度
 
+[分类批量移动](.harness/tasks/category-batch.md) 文章、笔记在分类管理按标题筛选并批量移动，保留其他分类中的版本。待 CI。
+
 [列表返修](.harness/tasks/paste-numbering.md) 使用 Markdown 可见文字匹配编号。[PR #144](https://github.com/itfetter/itfetter-blog/pull/144) 已上线 495ff3d681ee89302233f84367c49f665119a416。[PR](https://github.com/itfetter/itfetter-blog/actions/runs/53283188279)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/53283267226)、[镜像](https://github.com/itfetter/itfetter-blog/actions/runs/53283267146)通过。容器健康，首页与后台可达，公网及容器 markdown.js SHA256 与提交一致。未写生产内容，待源应用验收。
 
 [粘贴编号](.harness/tasks/paste-numbering.md) 按列表正文恢复外层序号。[PR #142](https://github.com/itfetter/itfetter-blog/pull/142) 已上线 777e5b6eaf08daa4ad877917309c1fda31a4a2be。[PR 检查](https://github.com/itfetter/itfetter-blog/actions/runs/52721066425)、[主线](https://github.com/itfetter/itfetter-blog/actions/runs/52721193986)、[构建](https://github.com/itfetter/itfetter-blog/actions/runs/52721193985)通过。容器健康，首页、后台、markdown.js 可达，三文件 SHA256 与提交一致，未写生产内容，待用户验收。

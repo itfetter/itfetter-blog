@@ -1,5 +1,7 @@
 # 当前任务
 
+[批量移动分类](tasks/category-batch.md) 待 CI
+
 | 任务 | 状态 | 负责方与下一步 |
 | --- | --- | --- |
 | [设置区重整](tasks/settings-refresh.md) | 已上线 | 5c4ca73 三宽度隔离验证通过 |

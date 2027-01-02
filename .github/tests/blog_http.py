@@ -98,6 +98,14 @@ def verify(base, server):
         added = json.loads(request("/admin/content", add, client=admin))
         request("/admin/content", add, client=admin, expected=400)
         new_key = list(added["topics"])[-1] if group == "posts" else added["noteKinds"][-1]
+        move = {**category, "action": "move", "key": original, "target": new_key,
+                "ids": [item["id"] for item in contents[group] if item[field] == original]}
+        for invalid in ({"ids": move["ids"] + ["missing"]}, {"ids": []}, {"target": original}):
+            request("/admin/content", {**move, **invalid}, client=admin, expected=400)
+        assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
+        moved = json.loads(request("/admin/content", move, client=admin))
+        assert all(item[field] == new_key for item in moved[group] if item["id"] in move["ids"])
+        request("/admin/content", {**move, "key": new_key, "target": original}, client=admin)
         request("/admin/content", {**category, "action": "delete", "key": new_key}, client=admin)
         assert json.loads(request("/admin/content", client=admin))[group] == contents[group]
     profile = {"about": contents["settings"]["about"], "github": contents["settings"].get("github", ""),
@@ -181,6 +189,13 @@ def verify(base, server):
     item["status"] = "published"
     request("/admin/content", change, client=admin)
     assert item["title"].encode() in request("/content.js")
+    draft = {**item, "status": "draft", "title": "Unpublished revision", "topic": list(contents["topics"])[1]}
+    prior = json.loads(request("/admin/content", {**change, "item": draft}, client=admin))["posts"][-1]
+    move = {"collection": "categories", "action": "move", "group": "posts", "ids": [entry["id"]],
+            "key": item["topic"], "target": list(contents["topics"])[2]}
+    updated = json.loads(request("/admin/content", move, client=admin))["posts"][-1]
+    assert updated == {**prior, "topic": move["target"]} and updated["draft"]["topic"] == draft["topic"]
+    assert draft["title"].encode() not in request("/content.js")
     assert request(image) == PNG
     assert request(cover_path) == photo.getvalue()
     with Image.open(BytesIO(request(thumbnail_path))) as thumbnail:

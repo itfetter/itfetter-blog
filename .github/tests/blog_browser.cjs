@@ -321,6 +321,37 @@ async function verify(socket, invalidImage) {
   await evaluate("document.querySelector('[name=username]').value='admin'; document.querySelector('[name=password]').value=" + JSON.stringify(password) + "; document.querySelector('[name=password]').form.requestSubmit()");
   await wait('admin loaded', "!!document.querySelector('#quick-post')");
   await hasWidth('admin overview');
+  await click('[data-view=categories]');
+  for (const group of ['posts','notes']) {
+    await click('[data-group='+group+']');
+    const row = '.category-list li[data-index="0"]';
+    const openBatch = row+' [data-action=move]';
+    const count = () => evaluate('parseInt('+find(row+' small')+'.textContent)');
+    const before = await count();
+    assert.ok(before >= 2);
+    await click(openBatch);
+    const batch = '.category-batch ';
+    const searchBatch = value => evaluate("(()=>{const q=document.querySelector('.category-batch input[type=search]');q.value="+JSON.stringify(value)+";q.dispatchEvent(new Event('input',{bubbles:true}))})()");
+    await searchBatch('impossible-00000');
+    assert.equal(await evaluate(find(batch+'[name=all]')+'.disabled'),true);
+    await searchBatch(await evaluate(find(batch+'section label span')+'.textContent'));
+    await click(batch+'[name=all]');
+    await searchBatch('');
+    assert.equal(await evaluate("document.querySelectorAll('.category-batch section input:checked').length"),1);
+    await click(batch+'[name=all]');
+    await click(batch+'.secondary');
+    await wait('cancel batch',"!document.querySelector('.category-batch')");
+    assert.equal(await count(),before);
+    await click(openBatch);
+    await click(batch+'section input');
+    await click(batch+'section label:nth-child(2) input');
+    await evaluate("(()=>{const s=document.querySelector('.category-batch select');s.selectedIndex=1;s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+    await click(batch+'.primary');
+    await wait('moved batch',"!document.querySelector('.category-batch')");
+    assert.equal(await count(),before-2);
+  }
+  await click('[data-view=overview]');
+  await wait('overview after batch',"!!document.querySelector('#quick-post')");
   await click('[data-compose=notes]');
   await wait('quick note', "!!document.querySelector('#content-form .note-editor')");
   await hasWidth('quick note');
