@@ -828,6 +828,9 @@ async function verify(socket, invalidImage) {
     editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
   })()`);
   for (const [html,plain,expected] of [
+    ['<ul><li>打开 <a href="https://www.ventoy.net/">官网</a></li><li>运行 <strong><code>程序</code></strong></li><li>选项<ul><li>分区</li><li>启动</li></ul></li><li>点击<strong>安装</strong></li></ul>',
+      '1. 打开 [官网](https://www.ventoy.net/)\n2. 运行 **`程序`**\n3. 选项  &#x20;\n   - 分区\n   - 启动\n4. 点击**安装**',
+      '1. 打开 [官网](https://www.ventoy.net/)\n2. 运行 **`程序`**\n3. 选项\n    - 分区\n    - 启动\n4. 点击**安装**'],
     ['<ul><li>甲</li><li>乙</li></ul>','• 甲\n• 乙','- 甲\n- 乙'],
     ['<ul><li>甲</li><li>乙</li></ul>','1. 其他标题\n• 甲\n• 乙','- 甲\n- 乙'],
     ['<ul style="list-style-type: decimal"><li>甲</li><li>乙</li></ul>','','1. 甲\n2. 乙'],
